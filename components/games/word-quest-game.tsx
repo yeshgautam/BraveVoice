@@ -18,13 +18,30 @@ import { MAX_ATTEMPTS_PER_WORD, getFeedbackTier } from '@/utils/speech-analysis'
 
 // Crossword skeleton (row,col) roughly matching the mockup, with the letter that fills each cell.
 const CELLS: { r: number; c: number; ch: string }[] = [
-  { r: 0, c: 0, ch: 'F' }, { r: 0, c: 1, ch: 'R' }, { r: 0, c: 2, ch: 'O' }, { r: 0, c: 3, ch: 'S' }, { r: 0, c: 4, ch: 'T' }, { r: 0, c: 5, ch: 'Y' },
+  { r: 0, c: 0, ch: 'F' },
+  { r: 0, c: 1, ch: 'R' },
+  { r: 0, c: 2, ch: 'O' },
+  { r: 0, c: 3, ch: 'S' },
+  { r: 0, c: 4, ch: 'T' },
+  { r: 0, c: 5, ch: 'Y' },
   { r: 1, c: 2, ch: 'C' },
-  { r: 2, c: 2, ch: 'E' }, { r: 2, c: 5, ch: 'S' },
-  { r: 3, c: 0, ch: 'P' }, { r: 3, c: 2, ch: 'A' }, { r: 3, c: 5, ch: 'N' },
-  { r: 4, c: 0, ch: 'O' }, { r: 4, c: 2, ch: 'N' }, { r: 4, c: 3, ch: 'O' }, { r: 4, c: 4, ch: 'W' }, { r: 4, c: 5, ch: 'Y' },
-  { r: 5, c: 0, ch: 'L' }, { r: 5, c: 2, ch: 'D' },
-  { r: 6, c: 0, ch: 'A' }, { r: 6, c: 1, ch: 'R' }, { r: 6, c: 2, ch: 'C' }, { r: 6, c: 3, ch: 'T' }, { r: 6, c: 4, ch: 'I' },
+  { r: 2, c: 2, ch: 'E' },
+  { r: 2, c: 5, ch: 'S' },
+  { r: 3, c: 0, ch: 'P' },
+  { r: 3, c: 2, ch: 'A' },
+  { r: 3, c: 5, ch: 'N' },
+  { r: 4, c: 0, ch: 'O' },
+  { r: 4, c: 2, ch: 'N' },
+  { r: 4, c: 3, ch: 'O' },
+  { r: 4, c: 4, ch: 'W' },
+  { r: 4, c: 5, ch: 'Y' },
+  { r: 5, c: 0, ch: 'L' },
+  { r: 5, c: 2, ch: 'D' },
+  { r: 6, c: 0, ch: 'A' },
+  { r: 6, c: 1, ch: 'R' },
+  { r: 6, c: 2, ch: 'C' },
+  { r: 6, c: 3, ch: 'T' },
+  { r: 6, c: 4, ch: 'I' },
 ];
 const WHEEL_LETTERS = ['W', 'R', 'T', 'G', 'I', 'M', 'T', 'E'];
 const WHEEL = 160;
@@ -39,7 +56,16 @@ function line(from: { x: number; y: number }, to: { x: number; y: number }, colo
   return (
     <View
       key={key}
-      style={{ position: 'absolute', left: from.x, top: from.y, width: len, height: 3, backgroundColor: color, borderRadius: 2, transform: [{ rotate: `${angle}deg` }] }}
+      style={{
+        position: 'absolute',
+        left: from.x,
+        top: from.y,
+        width: len,
+        height: 3,
+        backgroundColor: color,
+        borderRadius: 2,
+        transform: [{ rotate: `${angle}deg` }],
+      }}
     />
   );
 }
@@ -92,7 +118,9 @@ export function WordQuestGame() {
             wordsAttempted: statAttempt.current,
             wordsCorrect: statCorrect.current,
             durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-            strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+            strategyScore: scoresRef.current.length
+              ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+              : 0,
           });
           setTimeout(() => {
             setRevealed(0);
@@ -129,7 +157,9 @@ export function WordQuestGame() {
       <View style={styles.body}>
         <View style={styles.grid}>
           {CELLS.map((cell, i) => (
-            <View key={i} style={[styles.tile, { left: cell.c * 38, top: cell.r * 38 }, i < revealed && styles.tileFilled]}>
+            <View
+              key={i}
+              style={[styles.tile, { left: cell.c * 38, top: cell.r * 38 }, i < revealed && styles.tileFilled]}>
               {i < revealed && <Text style={styles.tileLetter}>{cell.ch}</Text>}
             </View>
           ))}

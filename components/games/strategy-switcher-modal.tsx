@@ -43,7 +43,11 @@ export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; 
                 return (
                   <Pressable
                     key={t.key}
-                    style={({ pressed }) => [styles.tierPill, active && styles.tierPillActive, pressed && styles.pressed]}
+                    style={({ pressed }) => [
+                      styles.tierPill,
+                      active && styles.tierPillActive,
+                      pressed && styles.pressed,
+                    ]}
                     onPress={() => setDifficultyTier(t.key)}>
                     <Text style={[styles.tierPillText, active && styles.tierPillTextActive]}>{t.label}</Text>
                   </Pressable>

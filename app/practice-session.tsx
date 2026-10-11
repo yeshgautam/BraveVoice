@@ -1,0 +1,288 @@
+// The Practice screen (Duolingo-style): the assignment's items one at a time.
+//
+//   • The item big and centered, its type ("Word" / "Phrase" / "Sentence") above, a progress bar
+//     on top. A speaker button lets Fin read it aloud — never auto-played, so the kid tries first.
+//   • Hold the mic and say it (hold-to-talk). While the mic is on, Fin tilts his head to listen.
+//   • Saying it at all is a win — stutters, repeats and pauses never count against the kid. Fin
+//     does a random fun motion, confetti bursts, he says a happy line, and the next item slides in.
+//   • Nothing heard: Fin just tilts his head — never sad — and the kid holds the mic again.
+//   • Finish: Fin celebrates, confetti, "Practice complete!", Back home. The run is saved on this
+//     device (date, code, items completed, attempts per item) for the therapist sheet.
+//
+// iPad-first and landscape-friendly; every tap target is at least 64pt.
+
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeInRight, FadeOutLeft, ZoomIn } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Bouncy, GlassBackground } from '@/components/app/glass';
+import { Icon, T } from '@/components/app/ui';
+import { MicButton, PermissionNote, pick, useSayWord } from '@/components/games/kit';
+import { ConfettiRain } from '@/components/onboarding/confetti-rain';
+import { FinCorner, FinCornerHandle, SUCCESS_ANIMATIONS } from '@/components/practice/fin-corner';
+import { CANDY, useAppTheme } from '@/constants/app-theme';
+import { STRATEGY_BY_KEY } from '@/constants/strategies';
+import { useOnboarding } from '@/contexts/onboarding-context';
+import { finSpeak } from '@/lib/fin-voice';
+import type { FinLineKey } from '@/lib/fin-voice-clips';
+import { savePracticeSession } from '@/lib/practice-session';
+import { getAssignmentFor, ITEM_TYPE_LABEL, PracticeItemType } from '@/src/data/practiceAssignments';
+
+const BRAND = '#1A6FA8';
+const CORAL = '#E8724A';
+const INK = '#1A2A3A';
+const TEXT_SIZE: Record<PracticeItemType, number> = { word: 110, phrase: 84, sentence: 60 };
+const HAPPY_LINES: FinLineKey[] = ['encourage_1', 'encourage_2', 'celebrate'];
+const NEXT_DELAY_MS = 1700;
+const TRY_AGAIN = 'Hold the mic and try again!';
+
+export default function PracticeSessionScreen() {
+  const t = useAppTheme();
+  const router = useRouter();
+  const { classCode } = useOnboarding();
+  const assignment = getAssignmentFor(classCode);
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+
+  const [index, setIndex] = useState(0);
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const [cheering, setCheering] = useState(false);
+  const [confetti, setConfetti] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const attempts = useRef<Record<string, number>>({});
+  const startedAt = useRef(Date.now());
+  const fin = useRef<FinCornerHandle>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voice = useSayWord();
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
+
+  // Fin listens (head tilt) while the mic is on.
+  useEffect(() => {
+    if (cheering || finished) return;
+    fin.current?.playAnimation(voice.listening ? 'listening' : 'idle');
+  }, [voice.listening, cheering, finished]);
+
+  const total = assignment?.items.length ?? 0;
+
+  if (!assignment) {
+    return (
+      <View style={[styles.fill, styles.center, { backgroundColor: t.bg }]}>
+        <GlassBackground />
+        <T size={32} weight="title">
+          No practice yet! Check back soon.
+        </T>
+        <BigButton label="Back home" color={BRAND} onPress={() => router.replace('/home')} />
+      </View>
+    );
+  }
+
+  const item = assignment.items[index];
+  const strategy = STRATEGY_BY_KEY[item.strategy];
+  const [c1, c2] = CANDY[strategy.color];
+
+  const onResult = (said: boolean) => {
+    attempts.current[item.id] = (attempts.current[item.id] ?? 0) + 1;
+    if (!said) {
+      // Nothing heard: a curious head tilt, never a sad face.
+      setNote(TRY_AGAIN);
+      fin.current?.playAnimation('headTilt');
+      return;
+    }
+    setNote(null);
+    setCheering(true);
+    setConfetti((n) => n + 1);
+    const done = [...completed, item.id];
+    setCompleted(done);
+    fin.current?.playAnimation(pick(SUCCESS_ANIMATIONS));
+    finSpeak(pick(HAPPY_LINES));
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    timer.current = setTimeout(() => {
+      setCheering(false);
+      if (index + 1 >= assignment.items.length) {
+        savePracticeSession(assignment, done, attempts.current, startedAt.current);
+        setFinished(true);
+        fin.current?.playAnimation('celebrate');
+        return;
+      }
+      setIndex(index + 1);
+    }, NEXT_DELAY_MS);
+  };
+
+  const readAloud = () => {
+    if (item.voice && !voice.listening) finSpeak(item.voice);
+  };
+
+  return (
+    <View style={[styles.fill, { backgroundColor: t.bg }]}>
+      <GlassBackground />
+      <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
+        {/* Top: close + progress bar */}
+        <View style={styles.topBar}>
+          <Bouncy onPress={() => router.back()} accessibilityLabel="Close practice">
+            <View style={[styles.square, { backgroundColor: '#FFFFFF', borderColor: t.border }]}>
+              <Icon name="close" size={30} color={INK} strokeWidth={2.6} />
+            </View>
+          </Bouncy>
+          <View style={styles.track}>
+            <View style={[styles.bar, { width: `${total ? (completed.length / total) * 100 : 0}%` }]} />
+          </View>
+          <T size={24} weight="fun" color={BRAND}>
+            {finished ? total : index + 1} / {total}
+          </T>
+        </View>
+
+        {finished ? (
+          <Animated.View entering={FadeIn.duration(300)} style={[styles.fill, styles.center, styles.finishBody]}>
+            <T size={landscape ? 92 : 80} weight="fun" color={CORAL} style={{ textAlign: 'center' }}>
+              Practice complete!
+            </T>
+            <T size={24} weight="bold" color={INK} style={{ textAlign: 'center' }}>
+              You said {completed.length} of {total}. Your brave voice is getting stronger!
+            </T>
+            <View style={styles.stars}>
+              {assignment.items.map((it, i) => (
+                <Animated.View key={it.id} entering={ZoomIn.delay(200 + i * 90).springify()}>
+                  <T size={46} weight="fun" color={completed.includes(it.id) ? '#F5A524' : '#D9D7E6'}>
+                    ★
+                  </T>
+                </Animated.View>
+              ))}
+            </View>
+            <BigButton label="Back home" color={BRAND} onPress={() => router.replace('/home')} />
+          </Animated.View>
+        ) : (
+          <View style={[styles.fill, styles.center]}>
+            <Animated.View
+              key={item.id}
+              entering={FadeInRight.springify().damping(16)}
+              exiting={FadeOutLeft.duration(200)}
+              style={styles.itemBlock}>
+              <View style={[styles.typePill, { backgroundColor: item.type === 'sentence' ? CORAL : BRAND }]}>
+                <T size={18} weight="heavy" color="#FFFFFF">
+                  {ITEM_TYPE_LABEL[item.type]}
+                </T>
+              </View>
+              <View style={styles.textRow}>
+                <T
+                  size={TEXT_SIZE[item.type]}
+                  weight="heavy"
+                  color={INK}
+                  style={{ textAlign: 'center', lineHeight: TEXT_SIZE[item.type] * 1.2, flexShrink: 1 }}>
+                  {item.text}
+                </T>
+                {item.voice ? (
+                  <Bouncy onPress={readAloud} waitForFlip={false} accessibilityLabel={`Hear Fin say ${item.text}`}>
+                    <View style={[styles.square, { backgroundColor: '#FFFFFF', borderColor: t.border }]}>
+                      <Icon name="volume" size={32} color={BRAND} strokeWidth={2.6} />
+                    </View>
+                  </Bouncy>
+                ) : null}
+              </View>
+              <View style={[styles.strategyChip, { backgroundColor: `${c1}33`, borderColor: `${c2}55` }]}>
+                <T size={18} weight="heavy" color={c2}>
+                  {strategy.name}
+                </T>
+                <T size={18} weight="semibold" color={INK}>
+                  · {strategy.tagline}
+                </T>
+              </View>
+            </Animated.View>
+
+            <View style={styles.micArea}>
+              <MicButton
+                word={item.text}
+                enabled={!cheering}
+                say={voice.say}
+                listening={voice.listening}
+                onResult={onResult}
+                showWord={false}
+              />
+              {note && !voice.listening ? (
+                <Animated.View key={`${item.id}-${attempts.current[item.id]}`} entering={ZoomIn.springify()}>
+                  <T size={20} weight="heavy" color={BRAND}>
+                    {note}
+                  </T>
+                </Animated.View>
+              ) : null}
+              {voice.denied ? <PermissionNote /> : null}
+            </View>
+          </View>
+        )}
+
+        {/* Fin in the bottom-right corner */}
+        <View style={finished ? styles.finStage : styles.finCorner} pointerEvents="none">
+          <FinCorner ref={fin} size={finished ? 340 : landscape ? 250 : 220} />
+        </View>
+      </SafeAreaView>
+      {confetti > 0 ? <ConfettiRain key={confetti} burst count={50} /> : null}
+      {finished ? <ConfettiRain key="finish" burst count={90} /> : null}
+    </View>
+  );
+}
+
+function BigButton({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+      <View style={[styles.bigButton, { backgroundColor: color }]}>
+        <Icon name="home" size={30} color="#FFFFFF" strokeWidth={2.6} />
+        <T size={30} weight="title" color="#FFFFFF">
+          {label}
+        </T>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingHorizontal: 32, paddingTop: 12 },
+  square: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  track: { flex: 1, height: 22, borderRadius: 11, backgroundColor: '#DCE6F2', overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: 11, backgroundColor: CANDY.green[1] },
+  itemBlock: { alignItems: 'center', gap: 22, maxWidth: 1000, width: '100%' },
+  typePill: { borderRadius: 999, paddingHorizontal: 20, paddingVertical: 7 },
+  textRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22, width: '100%' },
+  strategyChip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 18,
+    borderWidth: 2,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  micArea: { alignItems: 'center', gap: 12, marginTop: 40, minHeight: 260 },
+  finCorner: { position: 'absolute', right: 24, bottom: 16 },
+  // Finish: Fin big and centered above "Practice complete!".
+  finStage: { position: 'absolute', top: 170, left: 0, right: 0, alignItems: 'center' },
+  finishBody: { gap: 18, paddingTop: 360 },
+  stars: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  bigButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 80,
+    borderRadius: 999,
+    paddingHorizontal: 44,
+    marginTop: 12,
+  },
+});

@@ -92,9 +92,7 @@ function Boat({ roughness }: { roughness: number }) {
     transform: [{ translateY: bob.value }, { rotate: `${rock.value}deg` }],
   }));
 
-  return (
-    <Animated.Text style={[styles.boat, style]}>⛵</Animated.Text>
-  );
+  return <Animated.Text style={[styles.boat, style]}>⛵</Animated.Text>;
 }
 
 export function SmoothSailingSlider({ onSelect }: { onSelect: (rating: FluencyRating) => void }) {
@@ -127,7 +125,11 @@ export function SmoothSailingSlider({ onSelect }: { onSelect: (rating: FluencyRa
         {OPTIONS.map((opt) => (
           <Pressable
             key={opt.key}
-            style={({ pressed }) => [styles.option, selected === opt.key && styles.optionActive, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.option,
+              selected === opt.key && styles.optionActive,
+              pressed && styles.pressed,
+            ]}
             onPress={() => handleSelect(opt.key)}>
             <Text style={styles.optionEmoji}>{opt.emoji}</Text>
             <Text style={styles.optionLabel}>{FLUENCY_RATING_LABEL[opt.key]}</Text>

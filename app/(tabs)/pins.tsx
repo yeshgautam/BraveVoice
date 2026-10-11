@@ -1,8 +1,5 @@
-import { PinsOlderScreen } from '@/components/pins-tab/pins-older';
-import { PinsYoungScreen } from '@/components/pins-tab/pins-young';
-import { useOnboarding } from '@/contexts/onboarding-context';
+import { ComingSoon } from '@/components/app/coming-soon';
 
 export default function PinsScreen() {
-  const { mode } = useOnboarding();
-  return mode === 'older' ? <PinsOlderScreen /> : <PinsYoungScreen />;
+  return <ComingSoon title="Pins" icon="pin" blurb="Collect pins as you master each technique." />;
 }

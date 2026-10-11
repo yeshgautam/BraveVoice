@@ -35,7 +35,21 @@ export type SpeechBaseline = {
   naturalOnsetRate: number;
 };
 
+export type LevelsEvent = {
+  /** Loudness frames in dBFS, oldest first. */
+  frames: number[];
+  frameMs: number;
+};
+
+export type ListeningChangeEvent = {
+  listening: boolean;
+  /** 'started' | 'stopped' | 'background' | 'interrupted' */
+  reason: string;
+};
+
 export type StutterDetectorEvents = {
+  onLevels: (event: LevelsEvent) => void;
+  onListeningChange: (event: ListeningChangeEvent) => void;
   onAmplitudeChange: (event: AmplitudeChangeEvent) => void;
   onSpeechResult: (event: SpeechResultEvent) => void;
   onStutterDetected: (event: StutterEvent) => void;

@@ -75,7 +75,9 @@ export function DartsGame() {
       wordsAttempted: statAttempt.current,
       wordsCorrect: statCorrect.current,
       durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-      strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+      strategyScore: scoresRef.current.length
+        ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+        : 0,
     });
   };
 
@@ -106,7 +108,9 @@ export function DartsGame() {
     const t = throwDart();
     setLastThrow(t.label);
     setLastN(t.n);
-    Haptics.notificationAsync(t.pts > 0 ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+    Haptics.notificationAsync(
+      t.pts > 0 ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
+    );
     setP1((prev) => prev + t.pts);
     setDarts((d) => {
       const nd = d - 1;
@@ -164,7 +168,12 @@ export function DartsGame() {
       waveformLevels={speechMetric.liveWaveform}>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.board}>
-          <View style={[styles.ring, { width: BOARD, height: BOARD, borderRadius: BOARD / 2, backgroundColor: MockupPalette.lightBlue }]} />
+          <View
+            style={[
+              styles.ring,
+              { width: BOARD, height: BOARD, borderRadius: BOARD / 2, backgroundColor: MockupPalette.lightBlue },
+            ]}
+          />
           <View style={[styles.ring, ring(BOARD * 0.82, MockupPalette.yellow)]} />
           <View style={[styles.ring, ring(BOARD * 0.66, MockupPalette.coral)]} />
           <View style={[styles.ring, ring(BOARD * 0.5, MockupPalette.navy)]} />
@@ -174,7 +183,12 @@ export function DartsGame() {
           {ORDER.map((n, i) => {
             const a = (-90 + i * 18) * (Math.PI / 180);
             return (
-              <Text key={n} style={[styles.boardNum, { left: BOARD / 2 + NUM_R * Math.cos(a) - 8, top: BOARD / 2 + NUM_R * Math.sin(a) - 8 }]}>
+              <Text
+                key={n}
+                style={[
+                  styles.boardNum,
+                  { left: BOARD / 2 + NUM_R * Math.cos(a) - 8, top: BOARD / 2 + NUM_R * Math.sin(a) - 8 },
+                ]}>
                 {n}
               </Text>
             );

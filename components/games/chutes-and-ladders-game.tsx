@@ -48,7 +48,16 @@ function connector(a: number, b: number, color: string, key: string) {
     <View
       key={key}
       pointerEvents="none"
-      style={{ position: 'absolute', left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - 2, width: len, height: 4, borderRadius: 2, backgroundColor: color, transform: [{ rotate: `${angle}deg` }] }}
+      style={{
+        position: 'absolute',
+        left: (x1 + x2) / 2 - len / 2,
+        top: (y1 + y2) / 2 - 2,
+        width: len,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: color,
+        transform: [{ rotate: `${angle}deg` }],
+      }}
     />
   );
 }
@@ -105,7 +114,9 @@ export function ChutesAndLaddersGame() {
         wordsAttempted: statAttempt.current,
         wordsCorrect: statCorrect.current,
         durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-        strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+        strategyScore: scoresRef.current.length
+          ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+          : 0,
       });
       setTimeout(() => {
         setPos(1);
@@ -161,7 +172,12 @@ export function ChutesAndLaddersGame() {
             const n = i + 1;
             const xy = cellXY(n);
             return (
-              <View key={n} style={[styles.cell, { left: xy.x, top: xy.y, backgroundColor: CELL_COLORS[(xy.renderRow + xy.col) % CELL_COLORS.length] }]}>
+              <View
+                key={n}
+                style={[
+                  styles.cell,
+                  { left: xy.x, top: xy.y, backgroundColor: CELL_COLORS[(xy.renderRow + xy.col) % CELL_COLORS.length] },
+                ]}>
                 <Text style={styles.cellNum}>{n}</Text>
               </View>
             );

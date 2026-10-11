@@ -1,117 +1,55 @@
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// Therapist → Assign: pick a student to assign homework to.
 
+import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { Bouncy } from '@/components/app/glass';
+import { Avatar } from '@/components/app/grownup';
+import { Card, Icon, Screen, T } from '@/components/app/ui';
+import { CandyKey, useAppTheme } from '@/constants/app-theme';
 import { STUDENTS } from '@/constants/therapist-data';
-import { BodyBold, BodyFont, BodyMedium, TherapistPalette, TitleFont } from '@/constants/therapist-theme';
+
+const COLORS: CandyKey[] = ['blue', 'purple', 'teal', 'pink', 'orange'];
 
 export default function AssignTabScreen() {
+  const t = useAppTheme();
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
-
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 24 }]}
-        showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Assign Homework</Text>
-        <Text style={styles.subtitle}>Choose a student to assign homework to</Text>
-
-        <View style={styles.studentList}>
-          {STUDENTS.map((student) => (
-            <Pressable
-              key={student.id}
-              style={({ pressed }) => [styles.studentCard, pressed && styles.pressed]}
-              onPress={() => router.push(`/therapist/assign-homework/${student.id}` as never)}>
-              <View style={styles.studentAvatar}>
-                <Text style={styles.studentAvatarText}>{student.initials}</Text>
-              </View>
-              <View style={styles.studentInfo}>
-                <Text style={styles.studentName}>{student.name}</Text>
-                <Text style={styles.studentMeta}>
-                  Age {student.age} · {student.mode}
-                </Text>
-              </View>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <Screen title="Assign Homework" subtitle="Choose a student to assign homework to.">
+      <View style={styles.grid}>
+        {STUDENTS.map((s, i) => (
+          <Animated.View
+            key={s.id}
+            entering={FadeInDown.delay(i * 50)
+              .springify()
+              .damping(14)}
+            style={styles.cell}>
+            <Bouncy
+              onPress={() => router.push(`/therapist/assign-homework/${s.id}`)}
+              accessibilityLabel={`Assign to ${s.name}`}>
+              <Card style={styles.card}>
+                <Avatar initials={s.initials} size={62} color={COLORS[i % COLORS.length]} />
+                <View style={{ flex: 1 }}>
+                  <T size={21} weight="titleSoft">
+                    {s.name}
+                  </T>
+                  <T size={15} color={t.subtext}>
+                    Age {s.age} · {s.mode}
+                  </T>
+                </View>
+                <Icon name="pencil" size={22} color={t.label} strokeWidth={2.4} />
+              </Card>
+            </Bouncy>
+          </Animated.View>
+        ))}
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: TherapistPalette.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  title: {
-    fontFamily: TitleFont,
-    fontSize: 28,
-    color: TherapistPalette.textDark,
-  },
-  subtitle: {
-    fontFamily: BodyFont,
-    fontSize: 14,
-    color: TherapistPalette.textMuted,
-    marginTop: 4,
-    marginBottom: 20,
-  },
-  studentList: {
-    gap: 12,
-  },
-  studentCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: TherapistPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: TherapistPalette.border,
-    padding: 14,
-    gap: 12,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  studentAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: TherapistPalette.iceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  studentAvatarText: {
-    fontFamily: BodyBold,
-    fontSize: 15,
-    color: TherapistPalette.brandBlue,
-  },
-  studentInfo: {
-    flex: 1,
-  },
-  studentName: {
-    fontFamily: BodyMedium,
-    fontSize: 16,
-    color: TherapistPalette.textDark,
-  },
-  studentMeta: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: TherapistPalette.textMuted,
-    marginTop: 2,
-  },
-  chevron: {
-    fontSize: 20,
-    color: TherapistPalette.textMuted,
-  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  cell: { width: '48.8%' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18 },
 });

@@ -37,20 +37,20 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/images/splash-fin.png",
+          "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#EAF5FF",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#EAF5FF"
           }
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "BraveVoice needs your microphone to hear you practice speaking!",
-          "speechRecognitionPermission": "BraveVoice needs speech recognition to check the words you practice!"
+          "microphonePermission": "BraveVoice listens to your voice to help you practice speaking. Nothing is recorded, and your voice never leaves your device.",
+          "speechRecognitionPermission": "BraveVoice listens on this iPad to hear the words you practice. Your voice never leaves your device and is never saved."
         }
       ],
       "expo-asset",

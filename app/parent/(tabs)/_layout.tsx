@@ -1,47 +1,30 @@
+// Parent app — the same Liquid Dock as the kids' app, with the grown-up tabs.
+
 import { Tabs } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { ParentPalette } from '@/constants/parent-theme';
+import { LiquidDock } from '@/components/app/liquid-dock';
+import { IconName } from '@/components/app/ui';
+import { useAppTheme } from '@/constants/app-theme';
 
-export default function ParentTabLayout() {
+const TABS: { name: string; title: string; icon: IconName }[] = [
+  { name: 'index', title: 'Home', icon: 'home' },
+  { name: 'progress', title: 'Progress', icon: 'chart' },
+  { name: 'therapist', title: 'Therapist', icon: 'stethoscope' },
+  { name: 'settings', title: 'Settings', icon: 'gear' },
+];
+const ICONS = Object.fromEntries(TABS.map((tab) => [tab.name, tab.icon])) as Record<string, IconName>;
+
+export default function ParentTabsLayout() {
+  const t = useAppTheme();
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: ParentPalette.brandBlue,
-        tabBarInactiveTintColor: ParentPalette.textMuted,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarStyle: { backgroundColor: '#FFFFFF', borderTopColor: ParentPalette.border },
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="progress"
-        options={{
-          title: 'Progress',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="chart.line.uptrend.xyaxis" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="therapist"
-        options={{
-          title: 'Therapist',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="stethoscope" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="gearshape.fill" color={color} />,
-        }}
-      />
-    </Tabs>
+    <>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <LiquidDock {...props} icons={ICONS} />}>
+        {TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+        ))}
+      </Tabs>
+    </>
   );
 }

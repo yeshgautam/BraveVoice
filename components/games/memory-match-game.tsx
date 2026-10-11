@@ -229,7 +229,9 @@ export function MemoryMatchGame() {
         <Snowfall />
 
         <View style={styles.topBar}>
-          <Pressable style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} onPress={() => router.back()}>
+          <Pressable
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            onPress={() => router.back()}>
             <Text style={styles.iconButtonText}>← Back</Text>
           </Pressable>
           <Text style={styles.title}>Memory Match</Text>
@@ -246,7 +248,9 @@ export function MemoryMatchGame() {
 
         {phase === 'playing' && (
           <View style={styles.playArea}>
-            <Text style={styles.turnIndicator}>Pairs found: {matchedPairs} of {TOTAL_PAIRS}</Text>
+            <Text style={styles.turnIndicator}>
+              Pairs found: {matchedPairs} of {TOTAL_PAIRS}
+            </Text>
 
             <View style={styles.board}>
               {deck.map((card, i) => {
@@ -282,12 +286,20 @@ export function MemoryMatchGame() {
                   <LiveWaveform levels={speechMetric.liveWaveform} color={GamesPalette.navyAccent} height={30} />
                 )}
                 <Pressable
-                  style={({ pressed }) => [styles.micButton, speechMetric.isRecording && styles.micButtonActive, pressed && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.micButton,
+                    speechMetric.isRecording && styles.micButtonActive,
+                    pressed && styles.pressed,
+                  ]}
                   disabled={speechMetric.isPrepping || speechMetric.isProcessing}
                   onPress={handleMicPress}>
                   <Text style={styles.micIcon}>🎤</Text>
                 </Pressable>
-                {attempt > 0 && <Text style={styles.attemptHint}>Try {attempt + 1} of {MAX_ATTEMPTS_PER_WORD}</Text>}
+                {attempt > 0 && (
+                  <Text style={styles.attemptHint}>
+                    Try {attempt + 1} of {MAX_ATTEMPTS_PER_WORD}
+                  </Text>
+                )}
               </View>
             )}
           </View>
@@ -297,7 +309,9 @@ export function MemoryMatchGame() {
           <View style={styles.center}>
             <FinCharacter state="celebrating" size={150} />
             <Text style={styles.modeTitle}>You found every pair! 🎉</Text>
-            <Pressable style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]} onPress={() => setPhase('rating')}>
+            <Pressable
+              style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]}
+              onPress={() => setPhase('rating')}>
               <Text style={styles.modeButtonText}>Continue</Text>
             </Pressable>
           </View>
@@ -322,7 +336,9 @@ export function MemoryMatchGame() {
             <Pressable style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]} onPress={startMatch}>
               <Text style={styles.modeButtonText}>Play Again</Text>
             </Pressable>
-            <Pressable style={({ pressed }) => [styles.modeButtonSecondary, pressed && styles.pressed]} onPress={() => router.back()}>
+            <Pressable
+              style={({ pressed }) => [styles.modeButtonSecondary, pressed && styles.pressed]}
+              onPress={() => router.back()}>
               <Text style={styles.modeButtonSecondaryText}>Back to Games</Text>
             </Pressable>
           </View>

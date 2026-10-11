@@ -18,7 +18,16 @@ import { useSpeechMetric } from '@/game-engine/useSpeechMetric';
 import { MAX_ATTEMPTS_PER_WORD, getFeedbackTier } from '@/utils/speech-analysis';
 
 const CATS = ['Science', 'History', 'Sports', 'Music', 'Art', 'Nature', 'Movies', 'Food'];
-const RIM_COLORS = [MockupPalette.coral, MockupPalette.yellow, MockupPalette.navy, MockupPalette.yellow, MockupPalette.coral, MockupPalette.navy, MockupPalette.yellow, MockupPalette.coral];
+const RIM_COLORS = [
+  MockupPalette.coral,
+  MockupPalette.yellow,
+  MockupPalette.navy,
+  MockupPalette.yellow,
+  MockupPalette.coral,
+  MockupPalette.navy,
+  MockupPalette.yellow,
+  MockupPalette.coral,
+];
 const QUESTIONS = [
   { q: 'What is the largest planet in our solar system?', opts: ['Jupiter', 'Saturn', 'Mars', 'Venus'], correct: 0 },
   { q: 'Which animal lives at the South Pole?', opts: ['Penguin', 'Polar bear', 'Camel', 'Koala'], correct: 0 },
@@ -70,7 +79,9 @@ export function QuizWheelGame() {
       wordsAttempted: statAttempt.current,
       wordsCorrect: statCorrect.current,
       durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-      strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+      strategyScore: scoresRef.current.length
+        ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+        : 0,
     });
     setTimeout(() => {
       setAnswered(false);
@@ -127,8 +138,24 @@ export function QuizWheelGame() {
               const rim = (-90 + i * 45 + 22) * (Math.PI / 180);
               return (
                 <Fragment key={cat}>
-                  <View style={[styles.rimBlock, { backgroundColor: RIM_COLORS[i], left: WHEEL / 2 + RIM_R * Math.cos(rim) - 12, top: WHEEL / 2 + RIM_R * Math.sin(rim) - 6, transform: [{ rotate: `${i * 45}deg` }] }]} />
-                  <Text style={[styles.catLabel, { left: WHEEL / 2 + CAT_R * Math.cos(a) - 26, top: WHEEL / 2 + CAT_R * Math.sin(a) - 7 }]}>{cat}</Text>
+                  <View
+                    style={[
+                      styles.rimBlock,
+                      {
+                        backgroundColor: RIM_COLORS[i],
+                        left: WHEEL / 2 + RIM_R * Math.cos(rim) - 12,
+                        top: WHEEL / 2 + RIM_R * Math.sin(rim) - 6,
+                        transform: [{ rotate: `${i * 45}deg` }],
+                      },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.catLabel,
+                      { left: WHEEL / 2 + CAT_R * Math.cos(a) - 26, top: WHEEL / 2 + CAT_R * Math.sin(a) - 7 },
+                    ]}>
+                    {cat}
+                  </Text>
                 </Fragment>
               );
             })}

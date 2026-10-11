@@ -4,7 +4,14 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { StrategySwitcherModal } from '@/components/games/strategy-switcher-modal';
 import { Fonts } from '@/constants/theme';
@@ -58,11 +65,20 @@ function BalloonStage({ phase, roundIndex, lastResult, resultRevealKey }: GameSt
         <Text style={styles.counterText}>🎈 {count}</Text>
       </View>
       <View style={styles.balloonWrap}>
-        <Animated.View style={[styles.balloon, { backgroundColor: BALLOON_COLORS[roundIndex % BALLOON_COLORS.length] }, balloonStyle]}>
+        <Animated.View
+          style={[
+            styles.balloon,
+            { backgroundColor: BALLOON_COLORS[roundIndex % BALLOON_COLORS.length] },
+            balloonStyle,
+          ]}>
           <View style={styles.balloonHighlight} />
         </Animated.View>
         <View style={styles.particleOverlay} pointerEvents="none">
-          <ParticleBurst burstKey={popKey} size={160} colors={[BALLOON_COLORS[roundIndex % BALLOON_COLORS.length], '#FFFFFF']} />
+          <ParticleBurst
+            burstKey={popKey}
+            size={160}
+            colors={[BALLOON_COLORS[roundIndex % BALLOON_COLORS.length], '#FFFFFF']}
+          />
         </View>
       </View>
     </View>

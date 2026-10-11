@@ -63,13 +63,27 @@ export function DotsAndBoxesGame() {
     const [dir, rs, cs] = edge.split('-');
     const r = Number(rs);
     const c = Number(cs);
-    const candidates = dir === 'h' ? [[r - 1, c], [r, c]] : [[r, c - 1], [r, c]];
+    const candidates =
+      dir === 'h'
+        ? [
+            [r - 1, c],
+            [r, c],
+          ]
+        : [
+            [r, c - 1],
+            [r, c],
+          ];
     let completed = false;
     for (const [br, bc] of candidates) {
       if (br < 0 || br >= BH || bc < 0 || bc >= BW) continue;
       const key = `${br}-${bc}`;
       if (bx[key]) continue;
-      if (dr.has(`h-${br}-${bc}`) && dr.has(`h-${br + 1}-${bc}`) && dr.has(`v-${br}-${bc}`) && dr.has(`v-${br}-${bc + 1}`)) {
+      if (
+        dr.has(`h-${br}-${bc}`) &&
+        dr.has(`h-${br + 1}-${bc}`) &&
+        dr.has(`v-${br}-${bc}`) &&
+        dr.has(`v-${br}-${bc + 1}`)
+      ) {
         bx[key] = who;
         completed = true;
       }
@@ -88,7 +102,9 @@ export function DotsAndBoxesGame() {
         wordsAttempted: statAttempt.current,
         wordsCorrect: statCorrect.current,
         durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-        strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+        strategyScore: scoresRef.current.length
+          ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+          : 0,
       });
       setTimeout(() => {
         setDrawn(new Set());
@@ -165,7 +181,19 @@ export function DotsAndBoxesGame() {
             {/* filled boxes */}
             {Object.entries(boxes).map(([key, owner]) => {
               const [br, bc] = key.split('-').map(Number);
-              return <View key={key} style={[styles.box, { left: bc * SP + 4, top: br * SP + 4, backgroundColor: owner === 'red' ? 'rgba(232,105,74,0.5)' : 'rgba(43,75,142,0.5)' }]} />;
+              return (
+                <View
+                  key={key}
+                  style={[
+                    styles.box,
+                    {
+                      left: bc * SP + 4,
+                      top: br * SP + 4,
+                      backgroundColor: owner === 'red' ? 'rgba(232,105,74,0.5)' : 'rgba(43,75,142,0.5)',
+                    },
+                  ]}
+                />
+              );
             })}
             {/* drawn edges */}
             {[...drawn].map((e) => {

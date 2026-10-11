@@ -3,7 +3,13 @@ import { useRouter } from 'expo-router';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { bestStarsToTier, TIER_STYLES } from '@/components/games/game-badge';
@@ -94,7 +100,11 @@ export function MeterWordGame({
 
   useEffect(() => {
     if (phase === 'listening') {
-      micScale.value = withRepeat(withSequence(withTiming(1.15, { duration: 400 }), withTiming(1, { duration: 400 })), -1, true);
+      micScale.value = withRepeat(
+        withSequence(withTiming(1.15, { duration: 400 }), withTiming(1, { duration: 400 })),
+        -1,
+        true
+      );
     } else {
       micScale.value = withTiming(1, { duration: 200 });
     }
@@ -130,7 +140,11 @@ export function MeterWordGame({
     if (noSpeechTimeoutRef.current) clearTimeout(noSpeechTimeoutRef.current);
     const word = words[wordIndexRef.current];
     targetMsRef.current =
-      categoryKey === 'slow-speech' ? estimateSyllables(word) * 400 : categoryKey === 'stretchy-speech' ? 750 : MIN_TARGET_MS;
+      categoryKey === 'slow-speech'
+        ? estimateSyllables(word) * 400
+        : categoryKey === 'stretchy-speech'
+          ? 750
+          : MIN_TARGET_MS;
     targetMsRef.current = Math.max(MIN_TARGET_MS, targetMsRef.current);
     goodMsRef.current = 0;
     fullSamplesRef.current = [];
@@ -364,7 +378,9 @@ export function MeterWordGame({
           {badgeUnlock && (
             <View style={styles.badgeCard}>
               <Text style={styles.badgeCardEmoji}>🏅</Text>
-              <Text style={styles.badgeCardText}>New badge unlocked! {title} {badgeUnlock} 🏅</Text>
+              <Text style={styles.badgeCardText}>
+                New badge unlocked! {title} {badgeUnlock} 🏅
+              </Text>
             </View>
           )}
 

@@ -1,35 +1,48 @@
-// Phase 7 — parent-facing education page. Not child-facing: reached only from Parent Settings.
+// Parent education page (reached from Parent Settings, never child-facing): the three types of
+// disfluency, what not to say, what helps, and a reassurance that stuttering during practice is
+// part of the process.
 
-import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { BodyBold, BodyFont, BodySemibold, ParentPalette, TitleFont } from '@/constants/parent-theme';
+import { BRAND, CORAL, GREEN, Label } from '@/components/app/grownup';
+import { Card, Icon, IconTile, Screen, T } from '@/components/app/ui';
+import { WavingFin } from '@/components/onboarding/waving-fin';
+import { CandyKey, useAppTheme } from '@/constants/app-theme';
 
-const DISFLUENCY_TYPES = [
+const DISFLUENCY_TYPES: { key: string; label: string; example: string; body: string; color: CandyKey }[] = [
   {
     key: 'repetitions',
     label: 'Repetitions',
     example: '"p-p-p-pencil" or "my my my pencil"',
     body: 'Repeating a sound, syllable, or whole word one or more times before moving on.',
+    color: 'purple',
   },
   {
     key: 'prolongations',
     label: 'Prolongations',
     example: '"mmmmmustard"',
     body: 'Stretching a single sound out longer than usual before the rest of the word comes out.',
+    color: 'orange',
   },
   {
     key: 'blocks',
     label: 'Blocks',
     example: 'A silent pause mid-word, like the word is "stuck"',
     body: "Speech and airflow briefly stop entirely — your child may look like they're straining to get the word out.",
+    color: 'teal',
   },
 ];
 
 const DO_NOT_SAY = [
-  { phrase: '"Slow down"', why: "It puts attention on HOW they're talking instead of WHAT they're saying, which usually adds more pressure, not less." },
-  { phrase: 'Finishing their sentences', why: 'It signals impatience and takes away their chance to work through the moment themselves.' },
+  {
+    phrase: '"Slow down"',
+    why: "It puts attention on HOW they're talking instead of WHAT they're saying, which usually adds more pressure, not less.",
+  },
+  {
+    phrase: 'Finishing their sentences',
+    why: 'It signals impatience and takes away their chance to work through the moment themselves.',
+  },
 ];
 
 const WHAT_HELPS = [
@@ -39,181 +52,106 @@ const WHAT_HELPS = [
 ];
 
 export default function UnderstandingStutteringScreen() {
-  const router = useRouter();
-
+  const t = useAppTheme();
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.topRow}>
-        <Pressable style={({ pressed }) => [styles.backButton, pressed && styles.pressed]} onPress={() => router.back()}>
-          <Text style={styles.backButtonText}>‹ Settings</Text>
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Understanding Stuttering</Text>
-        <Text style={styles.intro}>
-          A quick guide to what you might notice at home, and how to support your child through it.
-        </Text>
-
-        <Text style={styles.sectionHeading}>Three types of disfluency</Text>
-        {DISFLUENCY_TYPES.map((type) => (
-          <View key={type.key} style={styles.card}>
-            <Text style={styles.cardLabel}>{type.label}</Text>
-            <Text style={styles.cardExample}>{type.example}</Text>
-            <Text style={styles.cardBody}>{type.body}</Text>
-          </View>
+    <Screen
+      title="Understanding Stuttering"
+      subtitle="A quick guide to what you might notice at home, and how to support your child through it."
+      back>
+      <Label text="Three types of disfluency" />
+      <View style={styles.types}>
+        {DISFLUENCY_TYPES.map((d, i) => (
+          <Animated.View
+            key={d.key}
+            entering={FadeInDown.delay(i * 70)
+              .springify()
+              .damping(14)}
+            style={{ flex: 1 }}>
+            <Card padded style={{ gap: 8, flex: 1 }} tint={d.color}>
+              <IconTile icon={i === 0 ? 'sparkle' : i === 1 ? 'music' : 'lock'} color={d.color} size={48} />
+              <T size={22} weight="title">
+                {d.label}
+              </T>
+              <T size={15} weight="bold" style={{ fontStyle: 'italic' }}>
+                {d.example}
+              </T>
+              <T size={15} color={t.subtext} style={{ lineHeight: 22 }}>
+                {d.body}
+              </T>
+            </Card>
+          </Animated.View>
         ))}
+      </View>
 
-        <Text style={styles.sectionHeading}>What not to say</Text>
-        <View style={styles.card}>
-          {DO_NOT_SAY.map((item, i) => (
-            <View key={item.phrase} style={[styles.doNotRow, i === DO_NOT_SAY.length - 1 && styles.doNotRowLast]}>
-              <Text style={styles.doNotPhrase}>❌ {item.phrase}</Text>
-              <Text style={styles.cardBody}>{item.why}</Text>
-            </View>
-          ))}
+      <View style={styles.cols}>
+        <View style={{ flex: 1 }}>
+          <Label text="What not to say" />
+          <Card>
+            {DO_NOT_SAY.map((d, i) => (
+              <View
+                key={d.phrase}
+                style={[
+                  styles.item,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.hairline },
+                ]}>
+                <View style={[styles.mark, { backgroundColor: `${CORAL}22` }]}>
+                  <Icon name="close" size={18} color={CORAL} strokeWidth={3} />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <T size={17} weight="bold">
+                    {d.phrase}
+                  </T>
+                  <T size={15} color={t.subtext} style={{ lineHeight: 22 }}>
+                    {d.why}
+                  </T>
+                </View>
+              </View>
+            ))}
+          </Card>
         </View>
-
-        <Text style={styles.sectionHeading}>What helps</Text>
-        <View style={styles.card}>
-          {WHAT_HELPS.map((item, i) => (
-            <Text key={item} style={[styles.helpItem, i === WHAT_HELPS.length - 1 && styles.helpItemLast]}>
-              💙 {item}
-            </Text>
-          ))}
+        <View style={{ flex: 1 }}>
+          <Label text="What helps" />
+          <Card>
+            {WHAT_HELPS.map((h, i) => (
+              <View
+                key={h}
+                style={[
+                  styles.item,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.hairline },
+                ]}>
+                <View style={[styles.mark, { backgroundColor: `${GREEN}22` }]}>
+                  <Icon name="heart" size={17} color={GREEN} strokeWidth={2.6} fill />
+                </View>
+                <T size={16} style={{ flex: 1, lineHeight: 23 }}>
+                  {h}
+                </T>
+              </View>
+            ))}
+          </Card>
         </View>
+      </View>
 
-        <View style={styles.reassuranceCard}>
-          <Text style={styles.reassuranceText}>
-            It&apos;s completely normal for your child to still stutter sometimes during practice — that&apos;s not a
-            failure, it&apos;s part of the process. Progress isn&apos;t about eliminating every bump; it&apos;s about
-            building confidence and real tools they can reach for.
-          </Text>
-        </View>
+      <Card style={styles.reassure} tint="blue">
+        <WavingFin size={150} routine={['encourage', 'proud', 'wave']} />
+        <T size={18} weight="bold" style={{ flex: 1, lineHeight: 27 }} color={BRAND}>
+          It&apos;s completely normal for your child to still stutter sometimes during practice — that&apos;s not a
+          failure, it&apos;s part of the process. Progress isn&apos;t about eliminating every bump; it&apos;s about
+          building confidence and real tools they can reach for.
+        </T>
+      </Card>
 
-        <Text style={styles.footerNote}>
-          If you have concerns about your child&apos;s speech, please stay in touch with their speech-language
-          pathologist — they know your child&apos;s specific plan best.
-        </Text>
-      </ScrollView>
-    </SafeAreaView>
+      <T size={14} color={t.subtext} style={{ textAlign: 'center', marginTop: 20, lineHeight: 21 }}>
+        If you have concerns about your child&apos;s speech, please stay in touch with their speech-language pathologist
+        — they know your child&apos;s specific plan best.
+      </T>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: ParentPalette.background,
-  },
-  topRow: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-  },
-  backButtonText: {
-    fontFamily: BodyBold,
-    fontSize: 15,
-    color: ParentPalette.brandBlue,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 40,
-  },
-  title: {
-    fontFamily: TitleFont,
-    fontSize: 28,
-    color: ParentPalette.textDark,
-  },
-  intro: {
-    fontFamily: BodyFont,
-    fontSize: 14,
-    color: ParentPalette.textMuted,
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  sectionHeading: {
-    fontFamily: BodyBold,
-    fontSize: 16,
-    color: ParentPalette.textDark,
-    marginTop: 26,
-    marginBottom: 10,
-  },
-  card: {
-    backgroundColor: ParentPalette.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: ParentPalette.border,
-    padding: 16,
-    marginBottom: 10,
-  },
-  cardLabel: {
-    fontFamily: BodyBold,
-    fontSize: 15,
-    color: ParentPalette.brandBlue,
-  },
-  cardExample: {
-    fontFamily: BodySemibold,
-    fontSize: 13,
-    color: ParentPalette.textDark,
-    marginTop: 4,
-    fontStyle: 'italic',
-  },
-  cardBody: {
-    fontFamily: BodyFont,
-    fontSize: 13,
-    color: ParentPalette.textMuted,
-    marginTop: 6,
-    lineHeight: 19,
-  },
-  doNotRow: {
-    paddingBottom: 14,
-    marginBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: ParentPalette.background,
-  },
-  doNotRowLast: {
-    paddingBottom: 0,
-    marginBottom: 0,
-    borderBottomWidth: 0,
-  },
-  doNotPhrase: {
-    fontFamily: BodyBold,
-    fontSize: 14,
-    color: ParentPalette.textDark,
-  },
-  helpItem: {
-    fontFamily: BodyFont,
-    fontSize: 13,
-    color: ParentPalette.textDark,
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  helpItemLast: {
-    marginBottom: 0,
-  },
-  reassuranceCard: {
-    backgroundColor: ParentPalette.iceLight,
-    borderRadius: 18,
-    padding: 18,
-    marginTop: 20,
-  },
-  reassuranceText: {
-    fontFamily: BodySemibold,
-    fontSize: 14,
-    color: ParentPalette.textDark,
-    lineHeight: 21,
-  },
-  footerNote: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-    lineHeight: 18,
-    marginTop: 18,
-    textAlign: 'center',
-  },
+  types: { flexDirection: 'row', gap: 16 },
+  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
+  item: { flexDirection: 'row', gap: 14, padding: 18, alignItems: 'flex-start' },
+  mark: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  reassure: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20, marginTop: 26 },
 });

@@ -138,7 +138,11 @@ export function PulseWordGame({
 
   useEffect(() => {
     if (phase === 'listening') {
-      micScale.value = withRepeat(withSequence(withTiming(1.15, { duration: 400 }), withTiming(1, { duration: 400 })), -1, true);
+      micScale.value = withRepeat(
+        withSequence(withTiming(1.15, { duration: 400 }), withTiming(1, { duration: 400 })),
+        -1,
+        true
+      );
     } else {
       micScale.value = withTiming(1, { duration: 200 });
     }
@@ -501,7 +505,9 @@ export function PulseWordGame({
                 <Text style={styles.backButtonText}>← Back</Text>
               </Pressable>
               <Text style={styles.screenTitle}>{title}</Text>
-              <Text style={styles.scoreText}>{score} / {WORDS_PER_ROUND}</Text>
+              <Text style={styles.scoreText}>
+                {score} / {WORDS_PER_ROUND}
+              </Text>
             </View>
 
             <View style={styles.wordCard}>
@@ -590,7 +596,9 @@ export function PulseWordGame({
             {badgeUnlock && (
               <View style={styles.badgeCard}>
                 <Text style={styles.badgeCardEmoji}>🏅</Text>
-                <Text style={styles.badgeCardText}>New badge unlocked! {title} {badgeUnlock} 🏅</Text>
+                <Text style={styles.badgeCardText}>
+                  New badge unlocked! {title} {badgeUnlock} 🏅
+                </Text>
               </View>
             )}
 

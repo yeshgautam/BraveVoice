@@ -5,7 +5,7 @@ export default function ParentLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="understanding-stuttering" />
-      <Stack.Screen name="diagnostic-assessment" />
+      <Stack.Screen name="diagnostic-assessment" options={{ gestureEnabled: false }} />
       <Stack.Screen name="self-grade" />
     </Stack>
   );

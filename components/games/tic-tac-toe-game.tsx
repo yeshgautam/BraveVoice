@@ -90,7 +90,9 @@ export function TicTacToeGame() {
   };
 
   const recordMatch = (stars: number) => {
-    const avg = scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0;
+    const avg = scoresRef.current.length
+      ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+      : 0;
     recordGameResult({
       gameKey: 'tic-tac-toe',
       categoryKey,
@@ -238,7 +240,9 @@ export function TicTacToeGame() {
                   resultLine?.includes(i) && styles.cellWin,
                 ]}>
                 {mark && (
-                  <Text style={[styles.mark, { color: mark === 'X' ? MockupPalette.navy : MockupPalette.coral }]}>{mark}</Text>
+                  <Text style={[styles.mark, { color: mark === 'X' ? MockupPalette.navy : MockupPalette.coral }]}>
+                    {mark}
+                  </Text>
                 )}
               </Pressable>
             );

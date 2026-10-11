@@ -3,7 +3,13 @@ import { useRouter } from 'expo-router';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { bestStarsToTier, TIER_STYLES } from '@/components/games/game-badge';
@@ -56,10 +62,16 @@ export type CancellationWordGameProps = {
   resultPartialText?: (score: number) => string;
   formatScore?: (completedCount: number) => string;
   renderVisual: (props: CancellationVisualProps) => ReactNode;
-  renderFinale?: (ctx: { score: number; stars: number; badgeUnlock: string | null; onPlayAgain: () => void }) => ReactNode;
+  renderFinale?: (ctx: {
+    score: number;
+    stars: number;
+    badgeUnlock: string | null;
+    onPlayAgain: () => void;
+  }) => ReactNode;
 };
 
-type Phase = 'ready-finish' | 'listening-finish' | 'pausing' | 'ready-retry' | 'listening-retry' | 'success' | 'finished';
+type Phase =
+  'ready-finish' | 'listening-finish' | 'pausing' | 'ready-retry' | 'listening-retry' | 'success' | 'finished';
 
 export function CancellationWordGame({
   gameKey,
@@ -148,7 +160,11 @@ export function CancellationWordGame({
 
   useEffect(() => {
     if (phase === 'listening-finish' || phase === 'listening-retry') {
-      micScale.value = withRepeat(withSequence(withTiming(1.15, { duration: 400 }), withTiming(1, { duration: 400 })), -1, true);
+      micScale.value = withRepeat(
+        withSequence(withTiming(1.15, { duration: 400 }), withTiming(1, { duration: 400 })),
+        -1,
+        true
+      );
     } else {
       micScale.value = withTiming(1, { duration: 200 });
     }
@@ -156,7 +172,11 @@ export function CancellationWordGame({
 
   useEffect(() => {
     if (phase === 'pausing') {
-      pauseScale.value = withRepeat(withSequence(withTiming(1.12, { duration: 700 }), withTiming(1, { duration: 700 })), -1, true);
+      pauseScale.value = withRepeat(
+        withSequence(withTiming(1.12, { duration: 700 }), withTiming(1, { duration: 700 })),
+        -1,
+        true
+      );
     }
   }, [phase, pauseScale]);
 
@@ -164,7 +184,8 @@ export function CancellationWordGame({
   const pauseAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: pauseScale.value }] }));
 
   useSpeechRecognitionEvent('result', (event) => {
-    if ((phaseRef.current !== 'listening-finish' && phaseRef.current !== 'listening-retry') || matchedRef.current) return;
+    if ((phaseRef.current !== 'listening-finish' && phaseRef.current !== 'listening-retry') || matchedRef.current)
+      return;
     const transcript = event.results[0]?.transcript ?? '';
     if (wordMatches(transcript, words[wordIndexRef.current])) {
       matchedRef.current = true;
@@ -536,7 +557,11 @@ export function CancellationWordGame({
             )}
             <Animated.View style={micAnimatedStyle}>
               <Pressable
-                style={({ pressed }) => [styles.micButton, isListening && styles.micButtonActive, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.micButton,
+                  isListening && styles.micButtonActive,
+                  pressed && styles.pressed,
+                ]}
                 disabled={micDisabled}
                 onPress={isListening ? stopListening : () => startListening(step === 'retry' ? 'retry' : 'finish')}>
                 <Text style={styles.micIcon}>🎤</Text>
@@ -551,7 +576,7 @@ export function CancellationWordGame({
                     ? feedbackMessage
                     : step === 'retry'
                       ? 'Now say it smooth!'
-                      : micHint ?? 'Tap to speak!'}
+                      : (micHint ?? 'Tap to speak!')}
             </Text>
           </View>
         </>
@@ -571,7 +596,9 @@ export function CancellationWordGame({
           {badgeUnlock && (
             <View style={styles.badgeCard}>
               <Text style={styles.badgeCardEmoji}>🏅</Text>
-              <Text style={styles.badgeCardText}>New badge unlocked! {title} {badgeUnlock} 🏅</Text>
+              <Text style={styles.badgeCardText}>
+                New badge unlocked! {title} {badgeUnlock} 🏅
+              </Text>
             </View>
           )}
 

@@ -27,7 +27,10 @@ const HEX: Record<UnoColor, string> = {
   green: MockupPalette.green,
 };
 const rand = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-const randomCard = (): Card => ({ color: rand(COLORS), value: Math.random() < 0.15 ? 'skip' : String(Math.floor(Math.random() * 10)) });
+const randomCard = (): Card => ({
+  color: rand(COLORS),
+  value: Math.random() < 0.15 ? 'skip' : String(Math.floor(Math.random() * 10)),
+});
 const label = (c: Card) => (c.value === 'skip' ? '⊘' : c.value);
 const playable = (c: Card, top: Card, color: UnoColor) => c.color === color || c.value === top.value;
 
@@ -71,7 +74,9 @@ export function UnoGame() {
       wordsAttempted: statAttempt.current,
       wordsCorrect: statCorrect.current,
       durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-      strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+      strategyScore: scoresRef.current.length
+        ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+        : 0,
     });
   };
 
@@ -194,7 +199,12 @@ export function UnoGame() {
                 key={i}
                 onPress={() => handleCardPress(i)}
                 disabled={busy}
-                style={[styles.card, { backgroundColor: HEX[c.color] }, selected === i && styles.cardSelected, !ok && styles.cardDim]}>
+                style={[
+                  styles.card,
+                  { backgroundColor: HEX[c.color] },
+                  selected === i && styles.cardSelected,
+                  !ok && styles.cardDim,
+                ]}>
                 <Text style={styles.cardText}>{label(c)}</Text>
               </Pressable>
             );
@@ -202,7 +212,10 @@ export function UnoGame() {
         </View>
 
         <View style={styles.btnRow}>
-          <Pressable onPress={draw} disabled={busy} style={({ pressed }) => [styles.drawBtn, pressed && styles.pressed]}>
+          <Pressable
+            onPress={draw}
+            disabled={busy}
+            style={({ pressed }) => [styles.drawBtn, pressed && styles.pressed]}>
             <Text style={styles.drawText}>DRAW</Text>
           </Pressable>
           <Pressable
@@ -215,7 +228,7 @@ export function UnoGame() {
         <View style={styles.divider} />
         {banner && (
           <Pressable onPress={newGame} style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
-            <Text style={styles.bannerText}>{banner}  ·  Tap to play again</Text>
+            <Text style={styles.bannerText}>{banner} · Tap to play again</Text>
           </Pressable>
         )}
       </View>

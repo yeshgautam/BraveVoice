@@ -4,8 +4,6 @@
 // pick its own silence-tolerance/poll-interval numbers, so a fix in one game never reached the
 // others. Now there is exactly one place these numbers live.
 
-import { RecordingOptions, RecordingPresets } from 'expo-audio';
-
 /** How long the brief "get ready" beat holds before the mic actually starts listening. */
 export const PREP_BEAT_MS = 500;
 
@@ -25,22 +23,3 @@ export const MIC_POLL_INTERVAL_MS = 60;
 
 /** Number of bars in the live waveform ring buffer. */
 export const WAVEFORM_BAR_COUNT = 16;
-
-/**
- * Recording preset shared by every expo-audio recorder in the app. Built on HIGH_QUALITY, with
- * one addition: on Android, `audioSource: 'voice_communication'` opts into the platform's
- * built-in echo cancellation and automatic gain control when the device supports it — real
- * noise suppression / gain normalization at the OS level, not just our own post-hoc rescaling.
- *
- * iOS has no equivalent JS-level switch in expo-audio's public API (AVAudioSession's voice-
- * processing mode isn't exposed here), so on iOS we rely on the software noise-gate + running
- * automatic-gain-normalization applied in speechScoring.ts / useVoiceRecorder instead. Worth
- * revisiting if expo-audio ever exposes AVAudioSession mode control.
- */
-export const VOICE_RECORDING_PRESET: RecordingOptions = {
-  ...RecordingPresets.HIGH_QUALITY,
-  android: {
-    ...RecordingPresets.HIGH_QUALITY.android,
-    audioSource: 'voice_communication',
-  },
-};

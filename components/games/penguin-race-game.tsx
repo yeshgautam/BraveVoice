@@ -79,7 +79,9 @@ export function PenguinRaceGame() {
       wordsAttempted: statAttempt.current,
       wordsCorrect: statCorrect.current,
       durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-      strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+      strategyScore: scoresRef.current.length
+        ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+        : 0,
     });
     setTimeout(() => {
       setSteps(Array(LANES).fill(0));
@@ -141,7 +143,13 @@ export function PenguinRaceGame() {
           ))}
           <View style={styles.flagCol}>
             {Array.from({ length: 20 }, (_, i) => (
-              <View key={i} style={[styles.flagSquare, (i % 2 === 0) === (Math.floor(i / 2) % 2 === 0) ? styles.flagDark : styles.flagLight]} />
+              <View
+                key={i}
+                style={[
+                  styles.flagSquare,
+                  (i % 2 === 0) === (Math.floor(i / 2) % 2 === 0) ? styles.flagDark : styles.flagLight,
+                ]}
+              />
             ))}
           </View>
         </View>

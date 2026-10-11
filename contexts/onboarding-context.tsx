@@ -9,6 +9,9 @@ import {
 
 export type OnboardingRole = 'child' | 'parent' | 'therapist';
 export type OnboardingMode = 'young' | 'older';
+/** Grown-up session from the onboarding Log In / Sign Up screens. TODO: real auth — this is a
+ * local flag only; no credentials are verified or stored. */
+export type OnboardingAuthSession = { kind: 'login' | 'signup'; username: string };
 
 type OnboardingState = {
   role: OnboardingRole | null;
@@ -16,6 +19,11 @@ type OnboardingState = {
   mode: OnboardingMode | null;
   classCode: string;
   therapistName: string | null;
+  /** Child's age (4–12) from onboarding — only used to suggest Little/Big Voices mode. */
+  age: number | null;
+  /** Speech types the child is practicing (FOCUS_OPTIONS values in onboarding-theme). */
+  focuses: string[];
+  authSession: OnboardingAuthSession | null;
 };
 
 type OnboardingContextValue = OnboardingState & {
@@ -25,6 +33,9 @@ type OnboardingContextValue = OnboardingState & {
   setClassCode: (code: string) => void;
   connectToTherapist: (code: string) => void;
   resetOnboarding: () => void;
+  setAge: (age: number | null) => void;
+  toggleFocus: (focus: string) => void;
+  setAuthSession: (session: OnboardingAuthSession | null) => void;
 };
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
@@ -35,6 +46,12 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<OnboardingMode | null>(null);
   const [classCode, setClassCode] = useState(getStoredClassCode);
   const [therapistName, setTherapistName] = useState<string | null>(null);
+  const [age, setAge] = useState<number | null>(null);
+  const [focuses, setFocuses] = useState<string[]>([]);
+  const [authSession, setAuthSession] = useState<OnboardingAuthSession | null>(null);
+
+  const toggleFocus = (focus: string) =>
+    setFocuses((prev) => (prev.includes(focus) ? prev.filter((f) => f !== focus) : [...prev, focus]));
 
   const setUsername = (next: string) => {
     setUsernameState(next);
@@ -54,6 +71,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     setClassCode('');
     setStoredClassCode('');
     setTherapistName(null);
+    setAge(null);
+    setFocuses([]);
+    setAuthSession(null);
   };
 
   return (
@@ -70,6 +90,12 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         setClassCode,
         connectToTherapist,
         resetOnboarding,
+        age,
+        setAge,
+        focuses,
+        toggleFocus,
+        authSession,
+        setAuthSession,
       }}>
       {children}
     </OnboardingContext.Provider>

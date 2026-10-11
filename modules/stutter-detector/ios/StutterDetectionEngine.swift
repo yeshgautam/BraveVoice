@@ -1,20 +1,30 @@
 import AVFoundation
 import Accelerate
 import Speech
+import UIKit
 
 protocol StutterDetectionEngineDelegate: AnyObject {
   func engine(_ engine: StutterDetectionEngine, didUpdateAmplitude amplitude: Float)
+  func engine(_ engine: StutterDetectionEngine, didProduceLevels frames: [Float], frameMs: Double)
   func engine(_ engine: StutterDetectionEngine, didReceiveSpeechResult transcript: String, isFinal: Bool)
   func engine(_ engine: StutterDetectionEngine, didDetectStutter event: StutterEvent)
   func engine(_ engine: StutterDetectionEngine, didFinishWordAttempt summary: [String: Any])
+  func engine(_ engine: StutterDetectionEngine, didChangeListening listening: Bool, reason: String)
   func engine(_ engine: StutterDetectionEngine, didFailWithError message: String)
 }
 
-/// Owns the single AVAudioEngine tap for a game session: feeds SFSpeechRecognizer for
-/// transcript matching AND runs on-device amplitude/frequency analysis for stutter
-/// detection from the very same buffer. Two separate audio consumers (this + a second
-/// recognizer) would fight over AVAudioSession, so this engine is the sole owner of the
-/// microphone whenever a Cancellations-strategy game is active.
+/// The app's single owner of the microphone (BraveVoice's "BraveMic").
+///
+/// One AVAudioEngine tap feeds, from the very same live buffer:
+///   - ~20ms loudness frames (dBFS) streamed to JS for voice activity, word counting and visuals
+///   - 100ms chunks into the stutter analysis (repetition / prolongation / block), surfaced to the
+///     app only as positive "fluency hints"
+///   - optionally SFSpeechRecognizer, ON-DEVICE ONLY (requiresOnDeviceRecognition), for loose
+///     target-word matching
+///
+/// Privacy: audio is analysed in memory and dropped. Nothing is written to disk, nothing is sent
+/// over the network, no transcript is stored. The session stops the instant the app leaves the
+/// foreground or iOS interrupts audio.
 final class StutterDetectionEngine {
   weak var delegate: StutterDetectionEngineDelegate?
 
@@ -22,13 +32,20 @@ final class StutterDetectionEngine {
   private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
   private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
   private var recognitionTask: SFSpeechRecognitionTask?
-  private let fftAnalyzer = FFTAnalyzer()
+  private var fftAnalyzer = FFTAnalyzer()
+  /// All analysis state lives on this queue (the tap runs on the audio thread, resets on main).
+  private let analysisQueue = DispatchQueue(label: "bravevoice.mic.analysis")
 
-  // Rolling buffers — last 3 seconds at ~100ms resolution (30 buffers).
+  // Rolling stutter-analysis buffers — last 3 seconds at 100ms resolution (30 chunks).
   private var amplitudeBuffer: [Float] = []
   private var frequencyBuffer: [Float] = []
   private var timestampBuffer: [Double] = []
   private let maxBufferCount = 30
+  private var chunkAccumulator: [Float] = []
+  private var chunkSize = 4410
+  private var levelFrameSize = 882
+  private var levelAccumulator: [Float] = []
+  private var sampleRate: Double = 44100
 
   private let silenceThreshold: Float = -40.0
   private let speechThreshold: Float = -30.0
@@ -38,11 +55,37 @@ final class StutterDetectionEngine {
   private var baseline: SpeechBaseline?
 
   private(set) var isListening = false
+  private var wantsRecognition = false
   private var stutterDetectedThisAttempt = false
   private var recordingStartTime: Date?
 
   private var wordAmplitudeSum: Float = 0
   private var wordAmplitudeCount = 0
+  private var observers: [NSObjectProtocol] = []
+
+  init() {
+    let center = NotificationCenter.default
+    // Hard privacy rule: the instant the app leaves the foreground, the mic goes off.
+    observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.stopListening(reason: "background")
+    })
+    observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.stopListening(reason: "background")
+    })
+    observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+      if raw == AVAudioSession.InterruptionType.began.rawValue {
+        self?.stopListening(reason: "interrupted")
+      }
+    })
+    observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.stopListening(reason: "interrupted")
+    })
+  }
+
+  deinit {
+    observers.forEach { NotificationCenter.default.removeObserver($0) }
+  }
 
   func setTargetWord(_ word: String, ageYears: Int) {
     currentTargetWord = word
@@ -51,6 +94,11 @@ final class StutterDetectionEngine {
 
   func setBaseline(_ baseline: SpeechBaseline?) {
     self.baseline = baseline
+  }
+
+  var onDeviceRecognitionSupported: Bool {
+    guard let recognizer = speechRecognizer else { return false }
+    return recognizer.supportsOnDeviceRecognition
   }
 
   func requestPermissions(completion: @escaping (Bool) -> Void) {
@@ -63,94 +111,157 @@ final class StutterDetectionEngine {
     }
   }
 
-  func startListening() {
+  func requestMicPermission(completion: @escaping (Bool) -> Void) {
+    AVAudioSession.sharedInstance().requestRecordPermission { granted in
+      DispatchQueue.main.async { completion(granted) }
+    }
+  }
+
+  func requestSpeechPermission(completion: @escaping (Bool) -> Void) {
+    SFSpeechRecognizer.requestAuthorization { status in
+      DispatchQueue.main.async { completion(status == .authorized) }
+    }
+  }
+
+  /// Starts the live tap. `recognize` turns on on-device speech recognition (target-word mode);
+  /// it is silently skipped if this device can't recognise speech without the network.
+  func startListening(recognize: Bool = true) {
     guard !isListening else { return }
-    resetBuffers()
-    stutterDetectedThisAttempt = false
+    guard UIApplication.shared.applicationState != .background else { return }
+    analysisQueue.sync {
+      resetBuffers()
+      chunkAccumulator.removeAll()
+      levelAccumulator.removeAll()
+      stutterDetectedThisAttempt = false
+    }
     recordingStartTime = Date()
     wordAmplitudeSum = 0
     wordAmplitudeCount = 0
+    wantsRecognition = recognize
 
     let session = AVAudioSession.sharedInstance()
     do {
-      try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .duckOthers])
+      try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .duckOthers, .allowBluetooth])
       try session.setActive(true, options: .notifyOthersOnDeactivation)
     } catch {
       delegate?.engine(self, didFailWithError: "Could not start the microphone session.")
       return
     }
 
-    guard let speechRecognizer = speechRecognizer, speechRecognizer.isAvailable else {
-      delegate?.engine(self, didFailWithError: "Speech recognition isn't available right now.")
+    // No input route (e.g. the simulator lost the Mac's mic): starting the engine would hang in
+    // CoreAudio and abort the app, so report it and stay off instead.
+    guard session.isInputAvailable, !(session.availableInputs ?? []).isEmpty else {
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
+      delegate?.engine(self, didFailWithError: "No microphone input is available.")
       return
     }
 
-    let request = SFSpeechAudioBufferRecognitionRequest()
-    request.shouldReportPartialResults = true
-    if #available(iOS 16, *) {
-      request.addsPunctuation = false
-    }
-    recognitionRequest = request
-
     let inputNode = audioEngine.inputNode
     let recordingFormat = inputNode.outputFormat(forBus: 0)
+    guard recordingFormat.sampleRate > 0, recordingFormat.channelCount > 0 else {
+      delegate?.engine(self, didFailWithError: "No microphone input is available.")
+      return
+    }
+    sampleRate = recordingFormat.sampleRate
+    chunkSize = max(1, Int(sampleRate * 0.1))
+    levelFrameSize = max(1, Int(sampleRate * 0.02))
+    fftAnalyzer = FFTAnalyzer(fftSize: 4096, sampleRate: Float(sampleRate))
+
+    if recognize { beginRecognition() }
 
     inputNode.removeTap(onBus: 0)
-    inputNode.installTap(onBus: 0, bufferSize: 4410, format: recordingFormat) { [weak self] buffer, time in
+    inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
       guard let self = self else { return }
       self.recognitionRequest?.append(buffer)
-      self.analyzeAudioBuffer(buffer, at: time)
+      guard let channel = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+      let copy = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+      self.analysisQueue.async { self.process(copy) }
     }
 
     audioEngine.prepare()
     do {
       try audioEngine.start()
     } catch {
+      inputNode.removeTap(onBus: 0)
+      endRecognition()
       delegate?.engine(self, didFailWithError: "Could not start listening.")
       return
     }
 
     isListening = true
-
-    recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
-      guard let self = self else { return }
-      if let result = result {
-        let transcript = result.bestTranscription.formattedString
-        DispatchQueue.main.async {
-          self.delegate?.engine(self, didReceiveSpeechResult: transcript, isFinal: result.isFinal)
-        }
-      }
-      if let error = error {
-        let nsError = error as NSError
-        // Code 216/1110-ish "no speech" cancellations are routine (timeouts, user stop) — not real errors.
-        if nsError.domain != "kAFAssistantErrorDomain" {
-          DispatchQueue.main.async {
-            self.delegate?.engine(self, didFailWithError: "Speech recognition had trouble hearing that.")
-          }
-        }
-      }
-    }
+    delegate?.engine(self, didChangeListening: true, reason: "started")
   }
 
-  func stopListening() {
+  func stopListening(reason: String = "stopped") {
     guard isListening else { return }
     audioEngine.stop()
     audioEngine.inputNode.removeTap(onBus: 0)
-    recognitionRequest?.endAudio()
-    recognitionTask?.cancel()
-    recognitionRequest = nil
-    recognitionTask = nil
+    endRecognition()
     isListening = false
+    analysisQueue.sync {
+      chunkAccumulator.removeAll()
+      levelAccumulator.removeAll()
+    }
 
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
     let avgAmplitude = wordAmplitudeCount > 0 ? wordAmplitudeSum / Float(wordAmplitudeCount) : silenceThreshold
     let durationMs = recordingStartTime.map { Date().timeIntervalSince($0) * 1000 } ?? 0
-    delegate?.engine(self, didFinishWordAttempt: [
-      "averageAmplitude": avgAmplitude,
-      "durationMs": durationMs,
-    ])
+    delegate?.engine(self, didFinishWordAttempt: ["averageAmplitude": avgAmplitude, "durationMs": durationMs])
+    delegate?.engine(self, didChangeListening: false, reason: reason)
   }
+
+  /// New utterance: fresh stutter-analysis window and a fresh recognition request, so the next
+  /// transcript only holds what was said after this point. The audio tap keeps running.
+  /// New utterance. Always clears the stutter engine's once-per-attempt latch; optionally its
+  /// audio window and the recognition request (so the next transcript only holds what's said
+  /// after this point). The audio tap keeps running.
+  func resetAttempt(clearBuffers: Bool = true, recognition: Bool = true) {
+    analysisQueue.sync {
+      if clearBuffers { resetBuffers() }
+      stutterDetectedThisAttempt = false
+      recordingStartTime = Date()
+    }
+    if recognition && isListening && wantsRecognition {
+      endRecognition()
+      beginRecognition()
+    }
+  }
+
+  // MARK: - Recognition (on-device only)
+
+  private func beginRecognition() {
+    guard let recognizer = speechRecognizer, recognizer.isAvailable, recognizer.supportsOnDeviceRecognition,
+      SFSpeechRecognizer.authorizationStatus() == .authorized
+    else { return }
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.shouldReportPartialResults = true
+    request.requiresOnDeviceRecognition = true // never the network
+    request.taskHint = .search
+    if #available(iOS 16, *) {
+      request.addsPunctuation = false
+    }
+    if !currentTargetWord.isEmpty { request.contextualStrings = [currentTargetWord] }
+    recognitionRequest = request
+    recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, _ in
+      guard let self = self, let result = result else { return }
+      let transcript = result.bestTranscription.formattedString
+      DispatchQueue.main.async {
+        self.delegate?.engine(self, didReceiveSpeechResult: transcript, isFinal: result.isFinal)
+      }
+      // Recognizer errors (timeouts, "no speech") are routine and never surfaced — the mic
+      // never turns them into a failure for the child.
+    }
+  }
+
+  private func endRecognition() {
+    recognitionRequest?.endAudio()
+    recognitionTask?.cancel()
+    recognitionRequest = nil
+    recognitionTask = nil
+  }
+
+  // MARK: - Live analysis
 
   private func resetBuffers() {
     amplitudeBuffer.removeAll()
@@ -158,17 +269,42 @@ final class StutterDetectionEngine {
     timestampBuffer.removeAll()
   }
 
-  private func analyzeAudioBuffer(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
-    guard let channelData = buffer.floatChannelData?[0] else { return }
-    let frameLength = Int(buffer.frameLength)
-    guard frameLength > 0 else { return }
+  private func process(_ samples: [Float]) {
 
+    // 20ms loudness frames for JS (voice activity, words, visuals).
+    levelAccumulator.append(contentsOf: samples)
+    var levels: [Float] = []
+    while levelAccumulator.count >= levelFrameSize {
+      var rms: Float = 0
+      levelAccumulator.withUnsafeBufferPointer { ptr in
+        vDSP_rmsqv(ptr.baseAddress!, 1, &rms, vDSP_Length(levelFrameSize))
+      }
+      levels.append(20 * log10(max(rms, 0.000_001)))
+      levelAccumulator.removeFirst(levelFrameSize)
+    }
+
+    // 100ms chunks for the stutter analysis (its thresholds count 100ms buffers).
+    chunkAccumulator.append(contentsOf: samples)
+    while chunkAccumulator.count >= chunkSize {
+      let chunk = Array(chunkAccumulator.prefix(chunkSize))
+      chunkAccumulator.removeFirst(chunkSize)
+      analyzeChunk(chunk)
+    }
+
+    if !levels.isEmpty {
+      DispatchQueue.main.async { [weak self] in
+        guard let self = self, self.isListening else { return }
+        self.delegate?.engine(self, didProduceLevels: levels, frameMs: 20)
+      }
+    }
+  }
+
+  private func analyzeChunk(_ chunk: [Float]) {
     var rms: Float = 0
-    vDSP_rmsqv(channelData, 1, &rms, vDSP_Length(frameLength))
+    vDSP_rmsqv(chunk, 1, &rms, vDSP_Length(chunk.count))
     let amplitudeDb = 20 * log10(max(rms, 0.000_001))
-
-    let dominantFreq = fftAnalyzer.dominantFrequency(samples: channelData, count: frameLength)
-    let timestamp = time.sampleRate > 0 ? Double(time.sampleTime) / time.sampleRate : Date().timeIntervalSince1970
+    let dominantFreq = chunk.withUnsafeBufferPointer { fftAnalyzer.dominantFrequency(samples: $0.baseAddress!, count: chunk.count) }
+    let timestamp = Date().timeIntervalSince1970
 
     amplitudeBuffer.append(amplitudeDb)
     frequencyBuffer.append(dominantFreq)

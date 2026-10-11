@@ -1,410 +1,190 @@
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// Parent Home — the child at a glance: profile + streak, this week's numbers, today's homework
+// (with a "remind to practice" nudge) and the week's practice calendar.
 
-import {
-  CHILD,
-  PARENT_NAME,
-  SUMMARY_CARDS,
-  TODAYS_HOMEWORK,
-  WEEKLY_CALENDAR,
-} from '@/constants/parent-data';
-import {
-  BodyBold,
-  BodyExtrabold,
-  BodyFont,
-  BodyMedium,
-  BodySemibold,
-  ParentPalette,
-  TitleFont,
-} from '@/constants/parent-theme';
+import { useRouter } from 'expo-router';
+import { Alert, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { Bouncy } from '@/components/app/glass';
+import { Avatar, BigButton, BRAND, CORAL, HomeworkRow, Label, Pill, StatTile } from '@/components/app/grownup';
+import { Card, CircleButton, Icon, IconName, Screen, T } from '@/components/app/ui';
+import { WavingFin } from '@/components/onboarding/waving-fin';
+import { CandyKey, useAppTheme } from '@/constants/app-theme';
+import { CHILD, PARENT_NAME, SUMMARY_CARDS, TODAYS_HOMEWORK, WEEKLY_CALENDAR } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
 
+const SUMMARY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
+  fluency: { icon: 'chart', color: 'blue' },
+  streak: { icon: 'flame', color: 'orange' },
+  xp: { icon: 'star', color: 'yellow' },
+  homework: { icon: 'clipboard', color: 'green' },
+};
+
 export default function ParentHomeScreen() {
+  const t = useAppTheme();
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
   const { resetOnboarding } = useOnboarding();
+  const done = TODAYS_HOMEWORK.filter((h) => h.completed).length;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 24 }]}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.topBar}>
-          <Text style={styles.greeting}>Hi, {PARENT_NAME}</Text>
-          <View style={styles.topBarIcons}>
-            <View style={styles.finCircle}>
-              <Text style={styles.finEmoji}>🐧</Text>
+    <Screen
+      title={`Hi, ${PARENT_NAME}`}
+      subtitle={`Here's how ${CHILD.name} is doing this week.`}
+      right={
+        <CircleButton
+          icon="bell"
+          label="Notifications"
+          onPress={() => Alert.alert('Notifications', 'No new notifications right now.')}
+        />
+      }>
+      {/* Child card */}
+      <Animated.View entering={FadeInDown.springify().damping(14)}>
+        <Card style={styles.child} tint="blue">
+          <Avatar initials={CHILD.initials} size={92} color="blue" />
+          <View style={{ flex: 1, gap: 6 }}>
+            <T size={34} weight="title">
+              {CHILD.name}
+            </T>
+            <T size={16} color={t.subtext}>
+              {CHILD.mode} · Age {CHILD.age}
+            </T>
+            <View style={styles.row}>
+              <View style={styles.streak}>
+                <Icon name="flame" size={16} color="#FFFFFF" fill />
+                <T size={14} weight="heavy" color="#FFFFFF">
+                  {CHILD.streakDays} Day Streak
+                </T>
+              </View>
+              <T size={14} color={t.subtext}>
+                {CHILD.lastActiveLabel}
+              </T>
             </View>
-            <Pressable
-              style={styles.iconButton}
-              onPress={() => Alert.alert('Notifications', 'No new notifications right now.')}>
-              <Text style={styles.iconButtonEmoji}>🔔</Text>
-            </Pressable>
+            <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+              <BigButton label="View Full Progress" icon="chart" onPress={() => router.push('/parent/progress')} />
+            </View>
+          </View>
+          <WavingFin size={190} routine={['wave', 'proud', 'cheer', 'lookAt']} />
+        </Card>
+      </Animated.View>
+
+      {/* This week's numbers */}
+      <Animated.View entering={FadeInDown.delay(60).springify().damping(14)} style={styles.stats}>
+        {SUMMARY_CARDS.map((c) => (
+          <StatTile
+            key={c.key}
+            icon={SUMMARY_LOOK[c.key].icon}
+            color={SUMMARY_LOOK[c.key].color}
+            value={c.value}
+            label={c.label}
+          />
+        ))}
+      </Animated.View>
+
+      <View style={styles.cols}>
+        {/* Today's homework */}
+        <View style={{ flex: 1.4 }}>
+          <Label
+            text="Today's homework"
+            right={<Pill label={`${done}/${TODAYS_HOMEWORK.length} done`} color={BRAND} />}
+          />
+          <Card>
+            {TODAYS_HOMEWORK.map((h, i) => (
+              <HomeworkRow
+                key={h.key}
+                done={h.completed}
+                divider={i > 0}
+                title={`${h.strategy} · ${h.gameName}`}
+                subtitle={h.completed ? `${h.dateLabel} · ${h.fluencyScore}% fluency · ${h.timeSpent}` : h.dateLabel}
+              />
+            ))}
+          </Card>
+          <View style={{ marginTop: 16 }}>
+            <BigButton
+              label={`Remind ${CHILD.name} to Practice!`}
+              icon="bell"
+              variant="coral"
+              onPress={() => Alert.alert('Reminder Sent!', `${CHILD.name} will get a nudge to practice.`)}
+            />
           </View>
         </View>
 
-        <View style={styles.childCard}>
-          <View style={styles.childCardTop}>
-            <View style={styles.childAvatar}>
-              <Text style={styles.childAvatarText}>{CHILD.initials}</Text>
-            </View>
-            <View style={styles.childInfo}>
-              <Text style={styles.childName}>{CHILD.name}</Text>
-              <Text style={styles.childMode}>
-                {CHILD.mode} · Age {CHILD.age}
-              </Text>
-              <View style={styles.childBadgeRow}>
-                <View style={styles.streakBadge}>
-                  <Text style={styles.streakBadgeText}>🔥 {CHILD.streakDays} Day Streak</Text>
+        {/* This week at a glance */}
+        <View style={{ flex: 1 }}>
+          <Label text="This week at a glance" />
+          <Card style={styles.week}>
+            {WEEKLY_CALENDAR.map((d) => (
+              <View key={d.label} style={styles.day}>
+                <View
+                  style={[
+                    styles.dayDot,
+                    d.status === 'practiced' && { backgroundColor: BRAND },
+                    d.status === 'today' && { borderWidth: 3, borderColor: CORAL, backgroundColor: t.cardSolid },
+                    d.status === 'upcoming' && { backgroundColor: t.track },
+                  ]}>
+                  {d.status === 'practiced' ? <Icon name="check" size={18} color="#FFFFFF" strokeWidth={3} /> : null}
                 </View>
+                <T size={13} weight="bold" color={d.status === 'today' ? CORAL : t.subtext}>
+                  {d.label}
+                </T>
               </View>
-              <Text style={styles.lastActive}>{CHILD.lastActiveLabel}</Text>
-            </View>
-          </View>
-          <Pressable
-            style={({ pressed }) => [styles.viewProgressButton, pressed && styles.pressed]}
-            onPress={() => router.push('/parent/progress' as never)}>
-            <Text style={styles.viewProgressButtonText}>View Full Progress</Text>
-          </Pressable>
+            ))}
+          </Card>
+          <Card style={styles.legend} padded>
+            <LegendDot color={BRAND} label="Practiced" />
+            <LegendDot color={CORAL} label="Today" ring />
+            <LegendDot color={t.track} label="Coming up" />
+          </Card>
         </View>
+      </View>
 
-        <View style={styles.summaryGrid}>
-          {SUMMARY_CARDS.map((card) => (
-            <View key={card.key} style={styles.summaryCard}>
-              <Text style={styles.summaryAccent}>{card.accent}</Text>
-              <Text style={styles.summaryValue}>{card.value}</Text>
-              <Text style={styles.summaryLabel}>{card.label}</Text>
-            </View>
-          ))}
-        </View>
+      <Bouncy
+        onPress={() => {
+          resetOnboarding();
+          router.replace('/onboarding/welcome');
+        }}
+        accessibilityLabel="Restart onboarding"
+        style={{ alignSelf: 'center', marginTop: 28 }}>
+        <T size={14} color={t.subtext}>
+          Restart Onboarding (dev)
+        </T>
+      </Bouncy>
+    </Screen>
+  );
+}
 
-        <View style={styles.pillLabel}>
-          <Text style={styles.pillLabelText}>TODAY&apos;S HOMEWORK</Text>
-        </View>
-        <View style={styles.homeworkList}>
-          {TODAYS_HOMEWORK.map((item) => (
-            <View key={item.key} style={styles.homeworkCard}>
-              <Text style={styles.homeworkStatusIcon}>{item.completed ? '✅' : '⭕️'}</Text>
-              <View style={styles.homeworkInfo}>
-                <Text style={styles.homeworkStrategy}>
-                  {item.icon} {item.strategy}
-                </Text>
-                <Text style={styles.homeworkGame}>{item.gameName}</Text>
-                <Text style={styles.homeworkMeta}>
-                  {item.completed
-                    ? `${item.dateLabel} · ${item.fluencyScore}% fluency · ${item.timeSpent}`
-                    : item.dateLabel}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.encourageButton, pressed && styles.pressed]}
-          onPress={() => Alert.alert('Reminder Sent!', `${CHILD.name} will get a nudge to practice.`)}>
-          <Text style={styles.encourageButtonText}>Remind {CHILD.name} to Practice! 🎯</Text>
-        </Pressable>
-
-        <View style={styles.pillLabel}>
-          <Text style={styles.pillLabelText}>THIS WEEK AT A GLANCE</Text>
-        </View>
-        <View style={styles.weekRow}>
-          {WEEKLY_CALENDAR.map((day) => (
-            <View key={day.label} style={styles.weekDayColumn}>
-              <View
-                style={[
-                  styles.weekDayCircle,
-                  day.status === 'practiced' && styles.weekDayCirclePracticed,
-                  day.status === 'today' && styles.weekDayCircleToday,
-                  day.status === 'upcoming' && styles.weekDayCircleUpcoming,
-                ]}>
-                {day.status === 'practiced' && <Text style={styles.weekDayCheck}>✓</Text>}
-              </View>
-              <Text style={styles.weekDayLabel}>{day.label}</Text>
-            </View>
-          ))}
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.devResetButton, pressed && styles.pressed]}
-          onPress={() => {
-            resetOnboarding();
-            router.replace('/onboarding/welcome');
-          }}>
-          <Text style={styles.devResetButtonText}>↺ Restart Onboarding (dev)</Text>
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+function LegendDot({ color, label, ring }: { color: string; label: string; ring?: boolean }) {
+  const t = useAppTheme();
+  return (
+    <View style={styles.row}>
+      <View
+        style={[
+          { width: 16, height: 16, borderRadius: 8 },
+          ring ? { borderWidth: 3, borderColor: color } : { backgroundColor: color },
+        ]}
+      />
+      <T size={14} color={t.subtext}>
+        {label}
+      </T>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: ParentPalette.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  topBar: {
+  child: { flexDirection: 'row', alignItems: 'center', gap: 22, padding: 24, paddingRight: 8, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  streak: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  greeting: {
-    fontFamily: BodyFont,
-    fontSize: 22,
-    color: ParentPalette.textDark,
-  },
-  topBarIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  finCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: ParentPalette.iceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  finEmoji: {
-    fontSize: 22,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: ParentPalette.card,
-    borderWidth: 1,
-    borderColor: ParentPalette.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconButtonEmoji: {
-    fontSize: 18,
-  },
-  childCard: {
-    backgroundColor: ParentPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: ParentPalette.border,
-    padding: 18,
-    marginTop: 20,
-  },
-  childCardTop: {
-    flexDirection: 'row',
-    gap: 14,
-  },
-  childAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: ParentPalette.iceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  childAvatarText: {
-    fontFamily: TitleFont,
-    fontSize: 22,
-    color: ParentPalette.brandBlue,
-  },
-  childInfo: {
-    flex: 1,
-  },
-  childName: {
-    fontFamily: TitleFont,
-    fontSize: 24,
-    color: ParentPalette.textDark,
-  },
-  childMode: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-    marginTop: 2,
-  },
-  childBadgeRow: {
-    flexDirection: 'row',
-    marginTop: 8,
-  },
-  streakBadge: {
-    backgroundColor: ParentPalette.yellow,
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  streakBadgeText: {
-    fontFamily: BodyBold,
-    fontSize: 12,
-    color: ParentPalette.textDark,
-  },
-  lastActive: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-    marginTop: 8,
-  },
-  viewProgressButton: {
-    backgroundColor: ParentPalette.brandBlue,
-    borderRadius: 32,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  viewProgressButtonText: {
-    fontFamily: BodyBold,
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  summaryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 20,
-  },
-  summaryCard: {
-    width: '47.5%',
-    backgroundColor: ParentPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: ParentPalette.border,
-    padding: 16,
-  },
-  summaryAccent: {
-    fontSize: 16,
-  },
-  summaryValue: {
-    fontFamily: TitleFont,
-    fontSize: 32,
-    color: ParentPalette.textDark,
-    marginTop: 6,
-  },
-  summaryLabel: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-    marginTop: 4,
-  },
-  pillLabel: {
-    alignSelf: 'flex-start',
-    backgroundColor: ParentPalette.pillBackground,
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    marginTop: 28,
-    marginBottom: 14,
-  },
-  pillLabelText: {
-    fontFamily: BodyExtrabold,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-    letterSpacing: 0.5,
-  },
-  homeworkList: {
-    gap: 12,
-  },
-  homeworkCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: ParentPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: ParentPalette.border,
-    padding: 14,
-    gap: 12,
-  },
-  homeworkStatusIcon: {
-    fontSize: 22,
-  },
-  homeworkInfo: {
-    flex: 1,
-  },
-  homeworkStrategy: {
-    fontFamily: BodyMedium,
-    fontSize: 16,
-    color: ParentPalette.textDark,
-  },
-  homeworkGame: {
-    fontFamily: BodyFont,
-    fontSize: 14,
-    color: ParentPalette.textMuted,
-    marginTop: 2,
-  },
-  homeworkMeta: {
-    fontFamily: BodySemibold,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-    marginTop: 4,
-  },
-  encourageButton: {
-    backgroundColor: ParentPalette.coral,
-    borderRadius: 32,
-    paddingVertical: 18,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  encourageButtonText: {
-    fontFamily: TitleFont,
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  weekRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  weekDayColumn: {
     alignItems: 'center',
     gap: 6,
+    backgroundColor: '#F97316',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
-  weekDayCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  weekDayCirclePracticed: {
-    backgroundColor: ParentPalette.brandBlue,
-  },
-  weekDayCircleToday: {
-    backgroundColor: ParentPalette.card,
-    borderWidth: 2,
-    borderColor: ParentPalette.coral,
-  },
-  weekDayCircleUpcoming: {
-    backgroundColor: ParentPalette.iceLight,
-  },
-  weekDayCheck: {
-    color: '#FFFFFF',
-    fontFamily: BodyBold,
-    fontSize: 16,
-  },
-  weekDayLabel: {
-    fontFamily: BodyFont,
-    fontSize: 11,
-    color: ParentPalette.textMuted,
-  },
-  devResetButton: {
-    alignSelf: 'center',
-    marginTop: 24,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  devResetButtonText: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: ParentPalette.textMuted,
-  },
+  stats: { flexDirection: 'row', gap: 16, marginTop: 18 },
+  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
+  week: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 22, paddingHorizontal: 18 },
+  day: { alignItems: 'center', gap: 8 },
+  dayDot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  legend: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-around' },
 });

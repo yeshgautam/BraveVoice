@@ -1,8 +1,5 @@
-import { ProgressOlderScreen } from '@/components/progress-tab/progress-older';
-import { ProgressYoungScreen } from '@/components/progress-tab/progress-young';
-import { useOnboarding } from '@/contexts/onboarding-context';
+import { ComingSoon } from '@/components/app/coming-soon';
 
 export default function ProgressScreen() {
-  const { mode } = useOnboarding();
-  return mode === 'older' ? <ProgressOlderScreen /> : <ProgressYoungScreen />;
+  return <ComingSoon title="Progress" icon="chart" blurb="See how your brave voice grows over time." />;
 }

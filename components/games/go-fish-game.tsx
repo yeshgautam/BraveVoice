@@ -74,7 +74,9 @@ export function GoFishGame() {
           wordsAttempted: statAttempt.current,
           wordsCorrect: statCorrect.current,
           durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-          strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+          strategyScore: scoresRef.current.length
+            ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+            : 0,
         });
         return { ...s, you };
       });
@@ -161,9 +163,16 @@ export function GoFishGame() {
         <Text style={styles.subLabel}>Your Hand</Text>
         <View style={styles.handRow}>
           {hand.slice(0, 6).map((c, i) => (
-            <Pressable key={i} onPress={() => setSelRank(i)} style={[styles.playCard, selRank === i && styles.playCardSel]}>
-              <Text style={[styles.playRank, { color: c.red ? MockupPalette.coral : MockupPalette.title }]}>{c.rank}</Text>
-              <Text style={[styles.playSuit, { color: c.red ? MockupPalette.coral : MockupPalette.title }]}>{c.suit}</Text>
+            <Pressable
+              key={i}
+              onPress={() => setSelRank(i)}
+              style={[styles.playCard, selRank === i && styles.playCardSel]}>
+              <Text style={[styles.playRank, { color: c.red ? MockupPalette.coral : MockupPalette.title }]}>
+                {c.rank}
+              </Text>
+              <Text style={[styles.playSuit, { color: c.red ? MockupPalette.coral : MockupPalette.title }]}>
+                {c.suit}
+              </Text>
             </Pressable>
           ))}
         </View>

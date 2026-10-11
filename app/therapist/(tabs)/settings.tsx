@@ -1,298 +1,162 @@
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+// Therapist Settings — profile, class code (copy / share), notification alerts, app defaults,
+// account and sign out.
+
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, View } from 'react-native';
 
-import { BodyBold, BodyFont, BodyMedium, BodySemibold, TherapistPalette, TitleFont } from '@/constants/therapist-theme';
+import { Avatar, BigButton, BRAND } from '@/components/app/grownup';
+import { Card, IconName, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
+import { useAppTheme } from '@/constants/app-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 
-const NOTIFICATION_SETTINGS = [
-  { key: 'homework', label: 'Homework completed alerts', default: true },
-  { key: 'inactivity', label: 'Student inactivity alerts', default: true },
-  { key: 'weekly', label: 'Weekly report email', default: true },
-  { key: 'reminders', label: 'Session reminders', default: false },
+const CLASS_CODE = 'ABC123';
+
+const NOTIFICATION_SETTINGS: { key: string; label: string; default: boolean; icon: IconName }[] = [
+  { key: 'homework', label: 'Homework completed alerts', default: true, icon: 'clipboard' },
+  { key: 'inactivity', label: 'Student inactivity alerts', default: true, icon: 'alert' },
+  { key: 'weekly', label: 'Weekly report email', default: true, icon: 'chart' },
+  { key: 'reminders', label: 'Session reminders', default: false, icon: 'calendar' },
 ];
 
-const APP_SETTINGS = [
-  { key: 'session-length', label: 'Default session length', value: '10 minutes' },
-  { key: 'reps', label: 'Default repetitions', value: '10' },
-  { key: 'target', label: 'Fluency target score', value: '80%' },
-  { key: 'language', label: 'Language', value: 'English' },
+const APP_SETTINGS: { key: string; label: string; value: string; icon: IconName }[] = [
+  { key: 'session-length', label: 'Default session length', value: '10 minutes', icon: 'timer' },
+  { key: 'reps', label: 'Default repetitions', value: '10', icon: 'sparkle' },
+  { key: 'target', label: 'Fluency target score', value: '80%', icon: 'trophy' },
+  { key: 'language', label: 'Language', value: 'English', icon: 'language' },
 ];
 
 const ACCOUNT_ROWS = ['Change password', 'Privacy policy', 'Terms of service', 'Contact support'];
 
 export default function TherapistSettingsScreen() {
+  const t = useAppTheme();
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
   const { resetOnboarding } = useOnboarding();
   const [notifications, setNotifications] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(NOTIFICATION_SETTINGS.map((n) => [n.key, n.default]))
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 24 }]}
-        showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Settings</Text>
-
-        <View style={styles.profileCard}>
-          <View style={styles.profileAvatar}>
-            <Text style={styles.profileAvatarText}>SJ</Text>
+    <Screen title="Settings" subtitle="Your profile, class code and notifications.">
+      <View style={styles.top}>
+        <Card style={styles.profile} tint="teal">
+          <Avatar initials="SJ" size={84} color="teal" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T size={26} weight="title">
+              Dr. Sarah Johnson
+            </T>
+            <T size={15} color={t.subtext}>
+              Speech Language Pathologist
+            </T>
           </View>
-          <Text style={styles.profileName}>Dr. Sarah Johnson</Text>
-          <Text style={styles.profileRole}>Speech Language Pathologist</Text>
-          <Pressable
-            style={({ pressed }) => [styles.editProfileButton, pressed && styles.pressed]}
-            onPress={() => Alert.alert('Edit Profile', 'Profile editing is coming soon.')}>
-            <Text style={styles.editProfileButtonText}>Edit Profile</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.pillLabel}>
-          <Text style={styles.pillLabelText}>MY CLASS</Text>
-        </View>
-        <View style={styles.classCard}>
-          <Text style={styles.classCode}>Class Code: ABC123</Text>
-          <Text style={styles.classCodeSubtitle}>Share this code with your students</Text>
-          <View style={styles.classCardButtons}>
-            <Pressable
-              style={({ pressed }) => [styles.classCardButton, pressed && styles.pressed]}
-              onPress={() => Alert.alert('Copied!', 'Class code copied to clipboard.')}>
-              <Text style={styles.classCardButtonText}>Copy Code</Text>
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [styles.classCardButton, pressed && styles.pressed]}
-              onPress={() => Alert.alert('Share', 'Sharing is coming soon.')}>
-              <Text style={styles.classCardButtonText}>Share</Text>
-            </Pressable>
+          <BigButton
+            label="Edit Profile"
+            icon="pencil"
+            variant="outline"
+            onPress={() => Alert.alert('Edit Profile', 'Profile editing is coming soon.')}
+          />
+        </Card>
+        <Card style={styles.code} tint="blue">
+          <T size={14} weight="heavy" color={t.subtext}>
+            MY CLASS CODE
+          </T>
+          <T size={44} weight="fun" color={BRAND} style={{ letterSpacing: 4 }}>
+            {CLASS_CODE}
+          </T>
+          <T size={14} color={t.subtext}>
+            Share this code with your students
+          </T>
+          <View style={styles.codeBtns}>
+            <BigButton
+              label="Copy Code"
+              icon="copy"
+              onPress={() => Alert.alert('Copied!', 'Class code copied to clipboard.')}
+            />
+            <BigButton
+              label="Share"
+              icon="share"
+              variant="outline"
+              onPress={() => Alert.alert('Share', 'Sharing is coming soon.')}
+            />
           </View>
-        </View>
+        </Card>
+      </View>
 
-        <View style={styles.pillLabel}>
-          <Text style={styles.pillLabelText}>NOTIFICATIONS</Text>
+      <View style={styles.cols}>
+        <View style={{ flex: 1 }}>
+          <Section label="Notifications" color="orange">
+            <Card>
+              {NOTIFICATION_SETTINGS.map((n, i) => (
+                <Row
+                  key={n.key}
+                  icon={n.icon}
+                  title={n.label}
+                  divider={i > 0}
+                  right={
+                    <Toggle
+                      label={n.label}
+                      value={notifications[n.key]}
+                      onChange={(v) => setNotifications((prev) => ({ ...prev, [n.key]: v }))}
+                    />
+                  }
+                />
+              ))}
+            </Card>
+          </Section>
         </View>
-        <View style={styles.listCard}>
-          {NOTIFICATION_SETTINGS.map((setting, index) => (
-            <View
-              key={setting.key}
-              style={[styles.listRow, index === NOTIFICATION_SETTINGS.length - 1 && styles.listRowLast]}>
-              <Text style={styles.listRowLabel}>{setting.label}</Text>
-              <Switch
-                value={notifications[setting.key]}
-                onValueChange={(value) => setNotifications((prev) => ({ ...prev, [setting.key]: value }))}
-                trackColor={{ false: TherapistPalette.border, true: TherapistPalette.brandBlue }}
-              />
-            </View>
-          ))}
+        <View style={{ flex: 1 }}>
+          <Section label="App settings" color="blue">
+            <Card>
+              {APP_SETTINGS.map((s, i) => (
+                <Row
+                  key={s.key}
+                  icon={s.icon}
+                  title={s.label}
+                  divider={i > 0}
+                  onPress={() => Alert.alert(s.label, 'Editing this setting is coming soon.')}
+                  right={
+                    <T size={16} weight="bold" color={t.subtext}>
+                      {s.value}
+                    </T>
+                  }
+                />
+              ))}
+            </Card>
+          </Section>
         </View>
+      </View>
 
-        <View style={styles.pillLabel}>
-          <Text style={styles.pillLabelText}>APP SETTINGS</Text>
-        </View>
-        <View style={styles.listCard}>
-          {APP_SETTINGS.map((setting, index) => (
-            <Pressable
-              key={setting.key}
-              style={[styles.listRow, index === APP_SETTINGS.length - 1 && styles.listRowLast]}
-              onPress={() => Alert.alert(setting.label, 'Editing this setting is coming soon.')}>
-              <Text style={styles.listRowLabel}>{setting.label}</Text>
-              <Text style={styles.listRowValue}>{setting.value}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={styles.pillLabel}>
-          <Text style={styles.pillLabelText}>ACCOUNT</Text>
-        </View>
-        <View style={styles.listCard}>
-          {ACCOUNT_ROWS.map((label, index) => (
-            <Pressable
+      <Section label="Account" color="green">
+        <Card>
+          {ACCOUNT_ROWS.map((label, i) => (
+            <Row
               key={label}
-              style={[styles.listRow, index === ACCOUNT_ROWS.length - 1 && styles.listRowLast]}
-              onPress={() => Alert.alert(label, 'Coming soon.')}>
-              <Text style={styles.listRowLabel}>{label}</Text>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+              icon={label === 'Change password' ? 'lock' : label === 'Contact support' ? 'message' : 'shield'}
+              title={label}
+              divider={i > 0}
+              onPress={() => Alert.alert(label, 'Coming soon.')}
+            />
           ))}
-        </View>
+        </Card>
+      </Section>
 
-        <Pressable
-          style={({ pressed }) => [styles.signOutButton, pressed && styles.pressed]}
-          onPress={() => {
-            resetOnboarding();
-            router.replace('/onboarding/welcome');
-          }}>
-          <Text style={styles.signOutButtonText}>Sign Out</Text>
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+      <BigButton
+        label="Sign Out"
+        icon="signout"
+        variant="coral"
+        onPress={() => {
+          resetOnboarding();
+          router.replace('/onboarding/welcome');
+        }}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: TherapistPalette.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  title: {
-    fontFamily: TitleFont,
-    fontSize: 32,
-    color: TherapistPalette.textDark,
-  },
-  profileCard: {
-    backgroundColor: TherapistPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: TherapistPalette.border,
-    paddingVertical: 24,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  profileAvatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: TherapistPalette.iceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileAvatarText: {
-    fontFamily: TitleFont,
-    fontSize: 24,
-    color: TherapistPalette.brandBlue,
-  },
-  profileName: {
-    fontFamily: BodyMedium,
-    fontSize: 20,
-    color: TherapistPalette.textDark,
-    marginTop: 12,
-  },
-  profileRole: {
-    fontFamily: BodyFont,
-    fontSize: 14,
-    color: TherapistPalette.textMuted,
-    marginTop: 2,
-  },
-  editProfileButton: {
-    backgroundColor: TherapistPalette.iceLight,
-    borderRadius: 16,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginTop: 14,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  editProfileButtonText: {
-    fontFamily: BodyBold,
-    fontSize: 13,
-    color: TherapistPalette.brandBlue,
-  },
-  pillLabel: {
-    alignSelf: 'flex-start',
-    backgroundColor: TherapistPalette.pillBackground,
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    marginTop: 28,
-    marginBottom: 14,
-  },
-  pillLabelText: {
-    fontFamily: BodyBold,
-    fontSize: 12,
-    color: TherapistPalette.textMuted,
-    letterSpacing: 0.5,
-  },
-  classCard: {
-    backgroundColor: TherapistPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: TherapistPalette.border,
-    padding: 18,
-  },
-  classCode: {
-    fontFamily: TitleFont,
-    fontSize: 24,
-    color: TherapistPalette.brandBlue,
-  },
-  classCodeSubtitle: {
-    fontFamily: BodyFont,
-    fontSize: 12,
-    color: TherapistPalette.textMuted,
-    marginTop: 4,
-  },
-  classCardButtons: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
-  },
-  classCardButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: TherapistPalette.brandBlue,
-    borderRadius: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  classCardButtonText: {
-    fontFamily: BodyBold,
-    fontSize: 13,
-    color: TherapistPalette.brandBlue,
-  },
-  listCard: {
-    backgroundColor: TherapistPalette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: TherapistPalette.border,
-    overflow: 'hidden',
-  },
-  listRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: TherapistPalette.background,
-  },
-  listRowLast: {
-    borderBottomWidth: 0,
-  },
-  listRowLabel: {
-    fontFamily: BodySemibold,
-    fontSize: 14,
-    color: TherapistPalette.textDark,
-  },
-  listRowValue: {
-    fontFamily: BodyFont,
-    fontSize: 13,
-    color: TherapistPalette.textMuted,
-  },
-  chevron: {
-    fontSize: 18,
-    color: TherapistPalette.textMuted,
-  },
-  signOutButton: {
-    backgroundColor: TherapistPalette.coral,
-    borderRadius: 32,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 28,
-  },
-  signOutButtonText: {
-    fontFamily: TitleFont,
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
+  top: { flexDirection: 'row', gap: 16, marginBottom: 26 },
+  profile: { flex: 1.2, flexDirection: 'row', alignItems: 'center', gap: 18, padding: 22 },
+  code: { flex: 1, alignItems: 'center', gap: 4, padding: 20 },
+  codeBtns: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
 });

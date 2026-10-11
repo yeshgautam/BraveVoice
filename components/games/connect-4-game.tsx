@@ -75,7 +75,10 @@ function TallyCard({ label, color, wins }: { label: string; color: string; wins:
       <Text style={[styles.tallyLabel, { color }]}>{label}</Text>
       <View style={styles.tallyGrid}>
         {Array.from({ length: Math.max(15, wins) }, (_, i) => (
-          <View key={i} style={[styles.tallyDot, { backgroundColor: i < wins ? color : 'transparent', borderColor: color }]} />
+          <View
+            key={i}
+            style={[styles.tallyDot, { backgroundColor: i < wins ? color : 'transparent', borderColor: color }]}
+          />
         ))}
       </View>
     </View>
@@ -122,7 +125,9 @@ export function Connect4Game() {
         wordsAttempted: wordsAttemptedRef.current,
         wordsCorrect: wordsCorrectRef.current,
         durationSeconds: Math.round((Date.now() - sessionStartRef.current) / 1000),
-        strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+        strategyScore: scoresRef.current.length
+          ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+          : 0,
       });
       setWins((w) => ({ ...w, [winner]: w[winner] + 1 }));
     }

@@ -26,40 +26,42 @@ export const SOUND_CATEGORY_HINT: Record<SoundCategory, string> = {
   liquids: 'l/r',
 };
 
-export type DiagnosticWord = { word: string; category: SoundCategory };
+// `emoji` is the kid-facing "picture" for each word — every word here is a concrete, picture-able
+// noun a 4-8 year old knows, shown large on the prompt screen so pre-readers can play too.
+export type DiagnosticWord = { word: string; category: SoundCategory; emoji: string };
 
 export const DIAGNOSTIC_WORDS: DiagnosticWord[] = [
-  { word: 'pencil', category: 'plosives' },
-  { word: 'ball', category: 'plosives' },
-  { word: 'table', category: 'plosives' },
-  { word: 'dog', category: 'plosives' },
-  { word: 'cat', category: 'plosives' },
-  { word: 'girl', category: 'plosives' },
+  { word: 'pencil', category: 'plosives', emoji: '✏️' },
+  { word: 'ball', category: 'plosives', emoji: '⚽' },
+  { word: 'table', category: 'plosives', emoji: '🪑' },
+  { word: 'dog', category: 'plosives', emoji: '🐶' },
+  { word: 'cat', category: 'plosives', emoji: '🐱' },
+  { word: 'girl', category: 'plosives', emoji: '👧' },
 
-  { word: 'sun', category: 'fricatives' },
-  { word: 'fish', category: 'fricatives' },
-  { word: 'van', category: 'fricatives' },
-  { word: 'shoe', category: 'fricatives' },
+  { word: 'sun', category: 'fricatives', emoji: '☀️' },
+  { word: 'fish', category: 'fricatives', emoji: '🐟' },
+  { word: 'van', category: 'fricatives', emoji: '🚐' },
+  { word: 'shoe', category: 'fricatives', emoji: '👟' },
 
-  { word: 'mouse', category: 'nasals' },
-  { word: 'nose', category: 'nasals' },
-  { word: 'moon', category: 'nasals' },
-  { word: 'nest', category: 'nasals' },
+  { word: 'mouse', category: 'nasals', emoji: '🐭' },
+  { word: 'nose', category: 'nasals', emoji: '👃' },
+  { word: 'moon', category: 'nasals', emoji: '🌙' },
+  { word: 'nest', category: 'nasals', emoji: '🪺' },
 
-  { word: 'apple', category: 'vowelInitial' },
-  { word: 'umbrella', category: 'vowelInitial' },
-  { word: 'elephant', category: 'vowelInitial' },
-  { word: 'ice cream', category: 'vowelInitial' },
+  { word: 'apple', category: 'vowelInitial', emoji: '🍎' },
+  { word: 'umbrella', category: 'vowelInitial', emoji: '☂️' },
+  { word: 'elephant', category: 'vowelInitial', emoji: '🐘' },
+  { word: 'ice cream', category: 'vowelInitial', emoji: '🍦' },
 
-  { word: 'star', category: 'blends' },
-  { word: 'tree', category: 'blends' },
-  { word: 'snake', category: 'blends' },
-  { word: 'cloud', category: 'blends' },
+  { word: 'star', category: 'blends', emoji: '⭐' },
+  { word: 'tree', category: 'blends', emoji: '🌳' },
+  { word: 'snake', category: 'blends', emoji: '🐍' },
+  { word: 'cloud', category: 'blends', emoji: '☁️' },
 
-  { word: 'lion', category: 'liquids' },
-  { word: 'rabbit', category: 'liquids' },
-  { word: 'lamp', category: 'liquids' },
-  { word: 'rain', category: 'liquids' },
+  { word: 'lion', category: 'liquids', emoji: '🦁' },
+  { word: 'rabbit', category: 'liquids', emoji: '🐰' },
+  { word: 'lamp', category: 'liquids', emoji: '💡' },
+  { word: 'rain', category: 'liquids', emoji: '🌧️' },
 ];
 
 export const SOUND_CATEGORIES: SoundCategory[] = ['plosives', 'fricatives', 'nasals', 'vowelInitial', 'blends', 'liquids'];

@@ -4,9 +4,10 @@ export type PinTier = Exclude<BadgeTier, 'locked'>;
 
 export const PIN_TIER_ORDER: PinTier[] = ['bronze', 'silver', 'gold'];
 
-export const PIN_LABELS = Object.fromEntries(
-  PIN_TIER_ORDER.map((tier) => [tier, TIER_STYLES[tier].label])
-) as Record<PinTier, string>;
+export const PIN_LABELS = Object.fromEntries(PIN_TIER_ORDER.map((tier) => [tier, TIER_STYLES[tier].label])) as Record<
+  PinTier,
+  string
+>;
 
 export function CollectorPin({
   source,

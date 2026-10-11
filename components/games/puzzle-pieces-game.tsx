@@ -106,7 +106,9 @@ export function PuzzlePiecesGame() {
             wordsAttempted: statAttempt.current,
             wordsCorrect: statCorrect.current,
             durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-            strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+            strategyScore: scoresRef.current.length
+              ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+              : 0,
           });
           setTimeout(() => {
             setPlaced(0);
@@ -138,7 +140,9 @@ export function PuzzlePiecesGame() {
       waveformLevels={speechMetric.liveWaveform}>
       <View style={styles.body}>
         <View style={styles.hud}>
-          <Text style={styles.hudTitle}>Pieces: {placed}/{TOTAL}</Text>
+          <Text style={styles.hudTitle}>
+            Pieces: {placed}/{TOTAL}
+          </Text>
           <Text style={styles.hudTime}>{mmss}</Text>
         </View>
 

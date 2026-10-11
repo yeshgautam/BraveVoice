@@ -1,159 +1,104 @@
 import { useRouter } from 'expo-router';
-import * as Speech from 'expo-speech';
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SharedValue } from 'react-native-reanimated';
+import { View } from 'react-native';
 
-import { OnboardingProgressBar } from '@/components/onboarding/progress-bar';
-import { SpeechBubble } from '@/components/onboarding/speech-bubble';
-import { OnboardingFonts, OnboardingPalette as PALETTE } from '@/constants/onboarding-theme';
+import {
+  Bubble,
+  Decor,
+  DText,
+  GradientButton,
+  OnboardingCanvas,
+  Ring,
+  useBox,
+  useCanvas,
+  FinArt,
+} from '@/components/onboarding/design-kit';
+import { useFinLine } from '@/components/onboarding/fin-voice';
+import { BV } from '@/constants/onboarding-theme';
 
-const BUBBLE_TEXT = "Hi! I'm Fin! Let's get you set up!";
+const GREETING = "Hi! I'm Fin!";
 
+const DECOR: { land: Decor[]; port: Decor[] } = {
+  land: [
+    { t: 'circle', x: 335, y: 265, r: 290 },
+    { t: 'circle', x: 1815, y: 1340, r: 350 },
+    { t: 'star', x: 215, y: 625, size: 70, color: BV.gold, rot: 10 },
+    { t: 'star', x: 1010, y: 320, size: 50, color: BV.coral, rot: -10 },
+    { t: 'star', x: 1888, y: 437, size: 60, color: BV.purple },
+    { t: 'dot', x: 1727, y: 219, d: 40, color: BV.gold },
+    { t: 'dot', x: 131, y: 1112, d: 34, color: BV.purple },
+    { t: 'dot', x: 937, y: 1288, d: 46, color: BV.success },
+  ],
+  port: [
+    { t: 'circle', x: 170, y: 210, r: 300 },
+    { t: 'circle', x: 1400, y: 1830, r: 340 },
+    { t: 'star', x: 188, y: 818, size: 70, color: BV.gold, rot: 10 },
+    { t: 'star', x: 1318, y: 688, size: 55, color: BV.coral, rot: -10 },
+    { t: 'star', x: 1377, y: 1287, size: 60, color: BV.purple },
+    { t: 'dot', x: 131, y: 1405, d: 40, color: BV.success },
+    { t: 'dot', x: 1308, y: 1498, d: 42, color: BV.gold },
+  ],
+};
+
+// Step 1 — welcome. Fin dances (hop-spin, claps, waves) and says hi out loud.
 export default function OnboardingWelcomeScreen() {
-  const router = useRouter();
-
-  const bounce = useSharedValue(0);
-  const wiggle = useSharedValue(0);
-
-  useEffect(() => {
-    bounce.value = withRepeat(
-      withSequence(
-        withTiming(-10, { duration: 700, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0, { duration: 700, easing: Easing.inOut(Easing.sin) })
-      ),
-      -1
-    );
-    wiggle.value = withRepeat(
-      withSequence(
-        withTiming(-4, { duration: 350, easing: Easing.inOut(Easing.sin) }),
-        withTiming(4, { duration: 700, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0, { duration: 350, easing: Easing.inOut(Easing.sin) })
-      ),
-      -1
-    );
-  }, [bounce, wiggle]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    Speech.getAvailableVoicesAsync().then((voices) => {
-      if (cancelled) return;
-      const ava = voices.find((v) => v.name.toLowerCase() === 'ava' && v.language.startsWith('en'));
-      Speech.speak(BUBBLE_TEXT, {
-        pitch: 1.15,
-        rate: 0.85,
-        voice: ava?.identifier,
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      Speech.stop();
-    };
-  }, []);
-
-  const finStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: bounce.value }, { rotate: `${wiggle.value}deg` }],
-  }));
+  const { jaw } = useFinLine('welcome');
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.container}>
-        <OnboardingProgressBar step={1} />
-
-        <View style={styles.header}>
-          <Text style={styles.title}>Welcome to BraveVoice</Text>
-          <Text style={styles.subtitle}>A speech practice app that makes talking feel like a game</Text>
-        </View>
-
-        <View style={styles.middle}>
-          <View style={styles.finRow}>
-            <Animated.Image
-              source={require('@/assets/images/fin-character.png')}
-              style={[styles.finImage, finStyle]}
-              resizeMode="contain"
-            />
-            <SpeechBubble text={BUBBLE_TEXT} style={styles.speechBubble} />
-          </View>
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={() => router.push('/onboarding/who-are-you')}>
-          <Text style={styles.buttonText}>Let&apos;s get started</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+    <OnboardingCanvas step="welcome" decor={DECOR}>
+      <WelcomeBody jaw={jaw} />
+    </OnboardingCanvas>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: PALETTE.background,
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 16,
-  },
-  header: {
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  title: {
-    fontFamily: OnboardingFonts.title,
-    fontSize: 26,
-    color: PALETTE.title,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontFamily: OnboardingFonts.bodySemiBold,
-    fontSize: 15,
-    color: PALETTE.subtitle,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  middle: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  finRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  finImage: {
-    width: 170,
-    height: 179,
-  },
-  speechBubble: {
-    flex: 1,
-    marginLeft: 4,
-    marginTop: 28,
-  },
-  button: {
-    backgroundColor: PALETTE.button,
-    borderRadius: 32,
-    paddingVertical: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  buttonText: {
-    fontFamily: OnboardingFonts.bodyBold,
-    fontSize: 17,
-    color: PALETTE.buttonText,
-  },
-});
+function WelcomeBody({ jaw }: { jaw: SharedValue<number> }) {
+  const router = useRouter();
+  const { landscape } = useCanvas();
+  const box = useBox();
+  const start = () => router.push('/onboarding/auth');
+
+  if (landscape) {
+    return (
+      <>
+        <Ring cx={585} cy={880} outer={440} inner={345} />
+        <FinArt cx={590} bottom={1160} width={450} pose="dance" jaw={jaw} />
+        <Bubble x={570} y={393} w={480} h={175} text={GREETING} size={48} tail={0.21} />
+        <View style={box(1085, 425, 880, 290)}>
+          <DText size={108} font="title" lineHeight={135}>
+            {'Welcome to\nBraveVoice'}
+          </DText>
+        </View>
+        <View style={box(1085, 722, 800, 110)}>
+          <DText size={38} color={BV.body} lineHeight={44}>
+            A speech practice app that makes talking feel like a game. Ready to play?
+          </DText>
+        </View>
+        <GradientButton label="Let's get started!" onPress={start} box={box(1085, 885, 627, 143)} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Ring cx={750} cy={1025} outer={440} inner={345} />
+      <View style={box(0, 245, 1500, 150)}>
+        <DText size={108} font="title" align="center">
+          Welcome to BraveVoice
+        </DText>
+      </View>
+      <View style={box(220, 535, 1060, 110)}>
+        <DText size={38} color={BV.body} align="center" lineHeight={46}>
+          A speech practice app that makes talking feel like a game. Ready to play?
+        </DText>
+      </View>
+      <FinArt cx={752} bottom={1325} width={450} pose="dance" jaw={jaw} />
+      <Bubble x={880} y={733} w={480} h={167} text={GREETING} size={48} tail={0.21} />
+      <GradientButton label="Let's get started!" onPress={start} box={box(435, 1532, 628, 163)} />
+      <View style={box(0, 1745, 1500, 50)}>
+        <DText size={27} color={BV.subtext} align="center">
+          Made for ages 4–12 • Private by design
+        </DText>
+      </View>
+    </>
+  );
+}

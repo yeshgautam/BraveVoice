@@ -92,7 +92,9 @@ export function TwentyQuestionsGame() {
             wordsAttempted: statAttempt.current,
             wordsCorrect: statCorrect.current,
             durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-            strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+            strategyScore: scoresRef.current.length
+              ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+              : 0,
           });
           setTimeout(() => {
             setMystery(MYSTERIES[Math.floor(Math.random() * MYSTERIES.length)]);
@@ -141,7 +143,9 @@ export function TwentyQuestionsGame() {
               <View key={i} style={styles.clueRow}>
                 <Text style={styles.clueQ}>{c.q}</Text>
                 <View style={[styles.ansPill, { backgroundColor: c.yes ? MockupPalette.yellow : MockupPalette.coral }]}>
-                  <Text style={[styles.ansText, { color: c.yes ? MockupPalette.title : '#FFFFFF' }]}>{c.yes ? 'YES' : 'NO'}</Text>
+                  <Text style={[styles.ansText, { color: c.yes ? MockupPalette.title : '#FFFFFF' }]}>
+                    {c.yes ? 'YES' : 'NO'}
+                  </Text>
                 </View>
               </View>
             ))

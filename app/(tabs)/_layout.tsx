@@ -1,77 +1,44 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
+import { StatusBar } from 'expo-status-bar';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { OnboardingPalette } from '@/constants/onboarding-theme';
-import { useOnboarding } from '@/contexts/onboarding-context';
+import { LiquidDock } from '@/components/app/liquid-dock';
+import { IconName } from '@/components/app/ui';
+import { useAppTheme } from '@/constants/app-theme';
+import { SHOW_GAMES } from '@/constants/features';
 
-const TAB_COLORS = {
-  progress: '#7C4DFF',
-  home: '#20C997',
-  games: '#4DABF7',
-  profile: '#9775FA',
-  rewards: '#F5B942',
-  pins: '#E64980',
-};
+export const unstable_settings = { initialRouteName: 'home' };
 
-export default function TabLayout() {
-  const { mode } = useOnboarding();
+// The dock — same tabs as the original app, now identical for Little Voices and Big Voices.
+const TABS: { name: string; title: string; icon: IconName }[] = [
+  { name: 'home', title: 'Home', icon: 'home' },
+  { name: 'practice', title: 'Practice', icon: 'mic' },
+  { name: 'favorites', title: 'Favorites', icon: 'heart' },
+  { name: 'library', title: 'Library', icon: 'book' },
+  { name: 'games', title: 'Games', icon: 'games' },
+  { name: 'progress', title: 'Progress', icon: 'chart' },
+  { name: 'rewards', title: 'Rewards', icon: 'trophy' },
+  { name: 'pins', title: 'Pins', icon: 'pin' },
+  { name: 'profile', title: 'Profile', icon: 'person' },
+];
 
+/** Tabs whose code stays in place but aren't shown in the dock. */
+// Library is reached from Home (under Practice), not the dock.
+const HIDDEN = new Set(SHOW_GAMES ? ['library'] : ['games', 'library']);
+
+const ICONS = Object.fromEntries(TABS.map((tab) => [tab.name, tab.icon])) as Record<string, IconName>;
+
+export default function TabsLayout() {
+  const t = useAppTheme();
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: OnboardingPalette.progressActive,
-        tabBarInactiveTintColor: '#7A9AB0',
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarStyle: { backgroundColor: '#FFFFFF', borderTopColor: '#C8DFF0', borderTopWidth: 1 },
-      }}>
-      <Tabs.Screen
-        name="progress"
-        options={{
-          title: 'Progress',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="chart.line.uptrend.xyaxis" color={TAB_COLORS.progress} />,
-        }}
-      />
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="house.fill" color={TAB_COLORS.home} />,
-        }}
-      />
-      <Tabs.Screen
-        name="games"
-        options={{
-          title: 'Games',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="gamecontroller.fill" color={TAB_COLORS.games} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="person.fill" color={TAB_COLORS.profile} />,
-        }}
-      />
-      <Tabs.Screen
-        name="rewards"
-        options={{
-          title: 'Rewards',
-          // Rewards is an 8+ ("older") feature only — hidden from the young (4-7) tab bar.
-          href: mode === 'young' ? null : undefined,
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="trophy.fill" color={TAB_COLORS.rewards} />,
-        }}
-      />
-      <Tabs.Screen
-        name="pins"
-        options={{
-          title: 'Pins',
-          href: mode === 'older' ? null : undefined,
-          tabBarIcon: ({ color }) => <IconSymbol size={26} name="rosette" color={TAB_COLORS.pins} />,
-        }}
-      />
-    </Tabs>
+    <>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => <LiquidDock {...props} icons={ICONS} hidden={HIDDEN} />}>
+        {TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+        ))}
+      </Tabs>
+    </>
   );
 }

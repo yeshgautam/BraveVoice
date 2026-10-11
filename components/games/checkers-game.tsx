@@ -109,7 +109,9 @@ export function CheckersGame() {
       wordsAttempted: statAttempt.current,
       wordsCorrect: statCorrect.current,
       durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-      strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+      strategyScore: scoresRef.current.length
+        ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+        : 0,
     });
   };
 
@@ -219,7 +221,12 @@ export function CheckersGame() {
                 key={i}
                 onPress={() => handleCell(i)}
                 disabled={!dark || banner !== null || movedThisTurn}
-                style={[styles.cell, dark ? styles.cellDark : styles.cellLight, selected === i && styles.cellSel, dests.has(i) && styles.cellDest]}>
+                style={[
+                  styles.cell,
+                  dark ? styles.cellDark : styles.cellLight,
+                  selected === i && styles.cellSel,
+                  dests.has(i) && styles.cellDest,
+                ]}>
                 {cell && <View style={[styles.piece, cell === 'you' ? styles.pieceYou : styles.pieceFin]} />}
               </Pressable>
             );
@@ -232,7 +239,19 @@ export function CheckersGame() {
           <Pressable onPress={undo} style={({ pressed }) => [styles.undoBtn, pressed && styles.pressed]}>
             <Text style={styles.undoText}>UNDO</Text>
           </Pressable>
-          <Pressable onPress={banner ? () => { setBoard(initial()); setCaptured({ you: 0, fin: 0 }); setBanner(null); setMovedThisTurn(false); startRef.current = Date.now(); } : endTurn} style={({ pressed }) => [styles.endBtn, pressed && styles.pressed]}>
+          <Pressable
+            onPress={
+              banner
+                ? () => {
+                    setBoard(initial());
+                    setCaptured({ you: 0, fin: 0 });
+                    setBanner(null);
+                    setMovedThisTurn(false);
+                    startRef.current = Date.now();
+                  }
+                : endTurn
+            }
+            style={({ pressed }) => [styles.endBtn, pressed && styles.pressed]}>
             <Text style={styles.endText}>{banner ? 'NEW GAME' : 'END TURN'}</Text>
           </Pressable>
         </View>

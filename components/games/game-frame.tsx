@@ -75,18 +75,28 @@ export function GameFrame({
       <View style={styles.content}>{children}</View>
 
       <SafeAreaView edges={['bottom']} style={styles.bottomSafe}>
+        {/* Two parallel columns matching the design: mic ↔ Fin (top), waveform ↔ pill (bottom).
+            The mic column is centered in the space between the left edge and the RAINBOW block. */}
         <View style={styles.bottomBar}>
-          <View style={styles.micCol}>
-            <Pressable
-              onPress={onMicPress}
-              disabled={micDisabled}
-              style={({ pressed }) => [styles.micButton, isRecording && styles.micButtonActive, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Speak">
-              <Text style={styles.micIcon}>🎤</Text>
-            </Pressable>
-            <View style={styles.waveSlot}>
-              {waveformLevels ? <LiveWaveform levels={waveformLevels} color={MockupPalette.navy} height={22} /> : null}
+          <View style={styles.micWrap}>
+            <View style={styles.micCol}>
+              <Pressable
+                onPress={onMicPress}
+                disabled={micDisabled}
+                style={({ pressed }) => [
+                  styles.micButton,
+                  isRecording && styles.micButtonActive,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Speak">
+                <Text style={styles.micIcon}>🎤</Text>
+              </Pressable>
+              <View style={styles.waveSlot}>
+                {waveformLevels ? (
+                  <LiveWaveform levels={waveformLevels} color={MockupPalette.navy} height={20} />
+                ) : null}
+              </View>
             </View>
           </View>
 
@@ -108,7 +118,9 @@ export function GameFrame({
           <View style={styles.helpCard}>
             <Text style={styles.helpTitle}>How to play</Text>
             <Text style={styles.helpBody}>{helpText}</Text>
-            <Pressable style={({ pressed }) => [styles.helpDoneBtn, pressed && styles.pressed]} onPress={() => setShowHelp(false)}>
+            <Pressable
+              style={({ pressed }) => [styles.helpDoneBtn, pressed && styles.pressed]}
+              onPress={() => setShowHelp(false)}>
               <Text style={styles.helpDoneText}>Got it!</Text>
             </Pressable>
           </View>
@@ -185,30 +197,35 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     flexDirection: 'row',
-    // Align the mic+waveform column's BOTTOM with the pill/penguin column's bottom; the pill's
-    // marginBottom then lifts it so the mic and pill share the same horizontal line.
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingLeft: 26,
+    // Center the two columns against each other so the mic aligns with Fin and the waveform aligns
+    // with the pill (the design's two parallel rows).
+    alignItems: 'center',
+    paddingLeft: 8,
     paddingRight: 14,
-    paddingTop: 2,
-    paddingBottom: 4,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  micWrap: {
+    // Takes the space left of the penguin/pill and centers the mic column within it, so the mic
+    // sits midway between the screen's left edge and the RAINBOW block.
+    flex: 1,
+    alignItems: 'center',
   },
   micCol: {
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   waveSlot: {
-    width: 64,
-    height: 22,
+    width: 72,
+    height: 20,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   micButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: MockupPalette.lightBlue,
@@ -225,14 +242,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF4F0',
   },
   micIcon: {
-    fontSize: 26,
+    fontSize: 28,
   },
   rightCol: {
     alignItems: 'center',
   },
   penguin: {
-    width: 86,
-    height: 98,
+    width: 78,
+    height: 88,
     marginBottom: -8,
     zIndex: 2,
   },
@@ -246,9 +263,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     paddingVertical: 12,
     paddingHorizontal: 26,
-    // Lift the pill off the bottom so its vertical center lines up with the mic on the left,
-    // leaving the waveform to sit under the mic below the pill's line.
-    marginBottom: 37,
   },
   rainbowDot: {
     fontSize: 16,

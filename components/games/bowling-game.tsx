@@ -6,7 +6,14 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { StrategySwitcherModal } from '@/components/games/strategy-switcher-modal';
 import { Fonts } from '@/constants/theme';
@@ -28,14 +35,28 @@ function BowlingStage({ phase, lastResult, resultRevealKey }: GameStageProps) {
     if (resultRevealKey === 0) return;
     if (lastResult?.success) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      ballY.value = withSequence(withTiming(-360, { duration: 700, easing: Easing.out(Easing.cubic) }), withDelay(500, withTiming(0, { duration: 0 })));
-      pinsScale.value = withSequence(withTiming(1.3, { duration: 160 }), withTiming(0.4, { duration: 260 }), withDelay(700, withTiming(1, { duration: 0 })));
-      pinsOpacity.value = withSequence(withTiming(1, { duration: 300 }), withTiming(0, { duration: 260 }), withDelay(700, withTiming(1, { duration: 0 })));
+      ballY.value = withSequence(
+        withTiming(-360, { duration: 700, easing: Easing.out(Easing.cubic) }),
+        withDelay(500, withTiming(0, { duration: 0 }))
+      );
+      pinsScale.value = withSequence(
+        withTiming(1.3, { duration: 160 }),
+        withTiming(0.4, { duration: 260 }),
+        withDelay(700, withTiming(1, { duration: 0 }))
+      );
+      pinsOpacity.value = withSequence(
+        withTiming(1, { duration: 300 }),
+        withTiming(0, { duration: 260 }),
+        withDelay(700, withTiming(1, { duration: 0 }))
+      );
       setBurstKey((k) => k + 1);
       setStrikeCount((c) => c + 1);
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      ballY.value = withSequence(withTiming(-70, { duration: 320, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 260 }));
+      ballY.value = withSequence(
+        withTiming(-70, { duration: 320, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 260 })
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultRevealKey]);

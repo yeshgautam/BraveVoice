@@ -1,0 +1,116 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { Card, DayNightSwitch, IconTile, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
+import { ACCENTS, DESIGNS, LANGUAGES, TEXT_SIZES, useAppTheme, WHO_SEES } from '@/constants/app-theme';
+import { useSettings } from '@/contexts/settings-context';
+import { isMicDebugEnabled, onMicDebugToggle, setMicDebugEnabled } from '@/lib/brave-mic';
+
+export default function SettingsScreen() {
+  const t = useAppTheme();
+  const router = useRouter();
+  const { settings, update } = useSettings();
+  const n = settings.notifications;
+  const alertsOn = [n.practiceReminders && 'Reminders', n.streakAlerts && 'Streaks', n.newGames && 'New games'].filter(
+    Boolean
+  );
+
+  return (
+    <Screen title="Settings" subtitle="Make the app feel like yours." back showPending>
+      <Card style={{ marginBottom: 24 }}>
+        <Row
+          icon={settings.dark ? 'moon' : 'sun'}
+          title={settings.dark ? 'Dark mode' : 'Light mode'}
+          subtitle={settings.dark ? 'Tap for daylight' : 'Tap to go dark'}
+          right={<DayNightSwitch dark={settings.dark} onChange={(dark) => update((s) => ({ ...s, dark }))} />}
+        />
+      </Card>
+
+      <Section color="pink" label="Personalization">
+        <Card>
+          <Row
+            icon="brush"
+            title="Appearance"
+            subtitle={`${DESIGNS[settings.design].name} · ${ACCENTS[settings.accent].name} · ${TEXT_SIZES[settings.textSize].name} text`}
+            onPress={() => router.push('/profile/settings/appearance')}
+          />
+          <Row
+            divider
+            icon="language"
+            title="Language"
+            subtitle={LANGUAGES[settings.language].native}
+            onPress={() => router.push('/profile/settings/language')}
+          />
+        </Card>
+      </Section>
+
+      <Section color="orange" label="Alerts">
+        <Card>
+          <Row
+            icon="bell"
+            title="Notifications"
+            subtitle={!n.push ? 'Off' : alertsOn.length ? alertsOn.join(', ') : 'On, nothing selected'}
+            onPress={() => router.push('/profile/settings/notifications')}
+          />
+        </Card>
+      </Section>
+
+      <Section color="blue" label="Privacy & Security">
+        <Card>
+          <Row
+            icon="globe"
+            title="Privacy"
+            subtitle={WHO_SEES[settings.privacy.whoSees].summary}
+            onPress={() => router.push('/profile/settings/privacy')}
+          />
+          <Row
+            divider
+            icon="shield"
+            title="Security"
+            subtitle={settings.security.grownUpLock ? 'Grown-up lock on' : 'Basic protection'}
+            onPress={() => router.push('/profile/settings/security')}
+          />
+        </Card>
+      </Section>
+
+      <Card>
+        <Row
+          icon="sparkle"
+          title="Your experience"
+          subtitle="See it all together before saving"
+          onPress={() => router.push('/profile/settings/experience')}
+        />
+      </Card>
+
+      {__DEV__ ? <DevMicDebugRow /> : null}
+
+      <View style={{ alignItems: 'center', marginTop: 28, gap: 10 }}>
+        <IconTile icon="heart" size={36} />
+        <T size={13} color={t.subtext}>
+          BraveVoice · Every voice is a brave voice
+        </T>
+      </View>
+    </Screen>
+  );
+}
+
+/** Developer builds only: live BraveMic readout for tuning thresholds in the simulator. */
+function DevMicDebugRow() {
+  const [on, setOn] = useState(isMicDebugEnabled);
+  useEffect(() => onMicDebugToggle(setOn), []);
+  return (
+    <View style={{ marginTop: 24 }}>
+      <Section color="purple" label="Developer">
+        <Card>
+          <Row
+            icon="mic"
+            title="Mic debug overlay"
+            subtitle="Live volume, noise floor, word ticks, what the recognizer heard"
+            right={<Toggle label="Mic debug overlay" value={on} onChange={setMicDebugEnabled} />}
+          />
+        </Card>
+      </Section>
+    </View>
+  );
+}

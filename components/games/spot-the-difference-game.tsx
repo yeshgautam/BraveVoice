@@ -39,12 +39,19 @@ function Scene({ variant, found }: { variant: 'top' | 'bottom'; found: number })
       {variant === 'bottom' && <View style={[styles.cloud, { left: 24, top: 22 }]} />}
       {/* tree */}
       <View style={[styles.treeTop, { left: 130 }]} />
-      <View style={[styles.treeTrunk, { left: 150, backgroundColor: variant === 'top' ? MockupPalette.navy : MockupPalette.coral }]} />
+      <View
+        style={[
+          styles.treeTrunk,
+          { left: 150, backgroundColor: variant === 'top' ? MockupPalette.navy : MockupPalette.coral },
+        ]}
+      />
       {/* box */}
       <View style={[styles.box, { left: 236 }]} />
       {variant === 'bottom' && <View style={[styles.boxWindow, { left: 268, top: 96 }]} />}
       {variant === 'bottom' && <View style={[styles.smallBox, { left: 250, top: 58 }]} />}
-      {variant === 'top' && <View style={[styles.smallBox, { left: 250, top: 58, backgroundColor: MockupPalette.navy }]} />}
+      {variant === 'top' && (
+        <View style={[styles.smallBox, { left: 250, top: 58, backgroundColor: MockupPalette.navy }]} />
+      )}
       {variant === 'bottom' &&
         MARKS.slice(0, found).map((m, i) => <View key={i} style={[styles.mark, { left: m.left, top: m.top }]} />)}
     </View>
@@ -106,7 +113,9 @@ export function SpotTheDifferenceGame() {
             wordsAttempted: statAttempt.current,
             wordsCorrect: statCorrect.current,
             durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-            strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+            strategyScore: scoresRef.current.length
+              ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+              : 0,
           });
           setTimeout(() => {
             setFound(0);
@@ -138,7 +147,9 @@ export function SpotTheDifferenceGame() {
       waveformLevels={speechMetric.liveWaveform}>
       <View style={styles.body}>
         <View style={styles.hud}>
-          <Text style={styles.hudTitle}>Found: {found}/{TOTAL} differences</Text>
+          <Text style={styles.hudTitle}>
+            Found: {found}/{TOTAL} differences
+          </Text>
           <Text style={styles.hudTime}>Time: {mmss}</Text>
         </View>
 

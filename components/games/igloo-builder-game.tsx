@@ -5,7 +5,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { StrategySwitcherModal } from '@/components/games/strategy-switcher-modal';
 import { GamesPalette } from '@/constants/games-theme';
@@ -63,7 +69,11 @@ function IglooStage({ lastResult, resultRevealKey }: GameStageProps) {
           return <Brick key={rowIndex} width={row.width} revealed={rowIndex < builtCount} />;
         })}
         <View style={styles.particleOverlay} pointerEvents="none">
-          <ParticleBurst burstKey={burstKey} size={200} colors={['#FFFFFF', GamesPalette.iceBorder, GamesPalette.amberAccent]} />
+          <ParticleBurst
+            burstKey={burstKey}
+            size={200}
+            colors={['#FFFFFF', GamesPalette.iceBorder, GamesPalette.amberAccent]}
+          />
         </View>
       </View>
       <FinCharacter state={finished ? 'celebrating' : 'idle'} size={100} />

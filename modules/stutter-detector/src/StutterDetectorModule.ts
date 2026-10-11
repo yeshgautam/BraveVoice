@@ -8,7 +8,12 @@ declare class StutterDetectorModuleType extends NativeModule<StutterDetectorEven
   isAvailable(): boolean;
   setTargetWord(word: string, ageYears: number): void;
   setChildBaseline(baseline: SpeechBaseline | null): void;
-  startListening(): void;
+  requestMicPermissionAsync(): Promise<{ granted: boolean }>;
+  requestSpeechPermissionAsync(): Promise<{ granted: boolean }>;
+  isOnDeviceRecognitionAvailable(): boolean;
+  isListening(): boolean;
+  resetAttempt(options?: { clearBuffers?: boolean; recognition?: boolean }): void;
+  startListening(options?: { recognize?: boolean }): void;
   stopListening(): void;
 }
 

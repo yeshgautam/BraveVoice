@@ -3,10 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 export type BadgeTier = 'locked' | 'bronze' | 'silver' | 'gold';
 
-export const TIER_STYLES: Record<
-  BadgeTier,
-  { border: string; background: string; accent: string; label: string }
-> = {
+export const TIER_STYLES: Record<BadgeTier, { border: string; background: string; accent: string; label: string }> = {
   locked: { border: '#D7DAE2', background: '#EDEFF3', accent: '#C3C8D1', label: 'Locked' },
   bronze: { border: '#C97C3F', background: '#F5E1CC', accent: '#8B5A2B', label: 'Bronze' },
   silver: { border: '#AEB7C2', background: '#EAEDF1', accent: '#7C8894', label: 'Silver' },
@@ -66,9 +63,7 @@ export function GameBadge({
           style={[{ width: size * 0.72, height: size * 0.72 }, tier === 'locked' && styles.locked]}
           contentFit="contain"
         />
-        {tier === 'locked' && showLockIcon && (
-          <Text style={[styles.lockIcon, { fontSize: size * 0.36 }]}>🔒</Text>
-        )}
+        {tier === 'locked' && showLockIcon && <Text style={[styles.lockIcon, { fontSize: size * 0.36 }]}>🔒</Text>}
       </View>
 
       {tier !== 'locked' &&

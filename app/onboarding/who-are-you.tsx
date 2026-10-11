@@ -1,116 +1,200 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ReactNode } from 'react';
+import { View } from 'react-native';
 
-import { OnboardingActions } from '@/components/onboarding/onboarding-actions';
-import { OnboardingProgressBar } from '@/components/onboarding/progress-bar';
-import { SpeechBubble } from '@/components/onboarding/speech-bubble';
-import { OnboardingFonts, OnboardingPalette } from '@/constants/onboarding-theme';
+import {
+  Bubble,
+  Decor,
+  Disc,
+  DText,
+  FinArt,
+  HandHeartIcon,
+  OnboardingCanvas,
+  SelectCard,
+  SmileIcon,
+  TextLink,
+  useBox,
+  useCanvas,
+  UsersIcon,
+} from '@/components/onboarding/design-kit';
+import { useFinLine } from '@/components/onboarding/fin-voice';
+import { RunawayButton } from '@/components/onboarding/onboarding-animations';
+import { BV } from '@/constants/onboarding-theme';
 import { OnboardingRole, useOnboarding } from '@/contexts/onboarding-context';
 
-const ROLE_OPTIONS: { value: OnboardingRole; label: string }[] = [
-  { value: 'child', label: "I'm a Child" },
-  { value: 'parent', label: "I'm a Parent" },
-  { value: 'therapist', label: "I'm a Therapist" },
+const DECOR: { land: Decor[]; port: Decor[] } = {
+  land: [
+    { t: 'circle', x: 180, y: 180, r: 290 },
+    { t: 'circle', x: 1890, y: 1400, r: 380 },
+    { t: 'dot', x: 1745, y: 310, d: 36, color: BV.success },
+    { t: 'star', x: 1828, y: 292, size: 70, color: BV.gold, rot: 8 },
+    { t: 'dot', x: 1918, y: 762, d: 42, color: BV.coral },
+    { t: 'star', x: 103, y: 907, size: 50, color: BV.purple, rot: -12 },
+  ],
+  port: [
+    { t: 'circle', x: 190, y: 190, r: 280 },
+    { t: 'circle', x: 1400, y: 1830, r: 340 },
+    { t: 'dot', x: 1405, y: 1025, d: 40, color: BV.coral },
+    { t: 'star', x: 103, y: 1228, size: 50, color: BV.purple, rot: -12 },
+    { t: 'dot', x: 175, y: 1727, d: 36, color: BV.success },
+  ],
+};
+
+const ROLES: {
+  value: OnboardingRole;
+  title: string;
+  subtitle: string;
+  chip: string;
+  icon: (size: number) => ReactNode;
+}[] = [
+  {
+    value: 'child',
+    title: "I'm a Child",
+    subtitle: "Let's play some games!",
+    chip: BV.chipBlue,
+    icon: (size) => <SmileIcon size={size} color={BV.primary} />,
+  },
+  {
+    value: 'parent',
+    title: "I'm a Parent",
+    subtitle: 'Set up for my child',
+    chip: BV.chipGold,
+    icon: (size) => <UsersIcon size={size} color={BV.goldInk} />,
+  },
+  {
+    value: 'therapist',
+    title: "I'm a Therapist",
+    subtitle: 'Connect my students',
+    chip: BV.chipGreen,
+    icon: (size) => <HandHeartIcon size={size} color={BV.successDark} />,
+  },
 ];
 
+// Step 2 — role. Children continue through the flow; parents and therapists go to their apps
+// Welcome (their dashboards aren't part of this onboarding-only build).
 export default function WhoAreYouScreen() {
-  const router = useRouter();
-  const { role, setRole } = useOnboarding();
-
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.container}>
-        <OnboardingProgressBar step={2} />
-
-        <View style={styles.header}>
-          <SpeechBubble text="Who's using BraveVoice today?" style={styles.bubble} />
-          <Image
-            source={require('@/assets/images/fin-whoareyou.png')}
-            style={styles.finImage}
-            contentFit="contain"
-          />
-        </View>
-
-        <View style={styles.options}>
-          {ROLE_OPTIONS.map((option) => {
-            const selected = role === option.value;
-            return (
-              <Pressable
-                key={option.value}
-                style={[styles.card, selected && styles.cardSelected]}
-                onPress={() => setRole(option.value)}>
-                <Text style={[styles.cardText, selected && styles.cardTextSelected]}>{option.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.spacer} />
-
-        <OnboardingActions
-          onContinue={() =>
-            router.push(
-              role === 'therapist' ? '/therapist' : role === 'parent' ? '/parent' : '/onboarding/name-age'
-            )
-          }
-          continueDisabled={!role}
-          onBack={() => router.back()}
-        />
-      </View>
-    </SafeAreaView>
+    <OnboardingCanvas step="who-are-you" decor={DECOR}>
+      <WhoBody />
+    </OnboardingCanvas>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: OnboardingPalette.background,
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 16,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  bubble: {
-    marginTop: 24,
-    maxWidth: '48%',
-  },
-  finImage: {
-    width: 180,
-    height: 159,
-  },
-  options: {
-    marginTop: 32,
-    gap: 14,
-  },
-  card: {
-    borderWidth: 1.5,
-    borderColor: OnboardingPalette.cardBorder,
-    backgroundColor: OnboardingPalette.cardBackground,
-    borderRadius: 18,
-    paddingVertical: 20,
-    alignItems: 'center',
-  },
-  cardSelected: {
-    borderColor: OnboardingPalette.cardBorderSelected,
-  },
-  cardText: {
-    fontFamily: OnboardingFonts.bodyBold,
-    fontSize: 17,
-    color: OnboardingPalette.title,
-  },
-  cardTextSelected: {
-    color: OnboardingPalette.cardBorderSelected,
-  },
-  spacer: {
-    flex: 1,
-  },
-});
+function WhoBody() {
+  const router = useRouter();
+  const { landscape, s } = useCanvas();
+  const box = useBox();
+  const { jaw } = useFinLine('who');
+  const { role, setRole } = useOnboarding();
+
+  const next = () => {
+    // Parent/therapist areas were removed from this build — those choices loop back to Welcome.
+    if (role === 'child') router.push('/onboarding/name-age');
+    else if (role === 'parent') router.replace('/parent');
+    else router.replace('/therapist');
+  };
+
+  const chip = (cx: number, cy: number, bg: string, icon: ReactNode) => (
+    <View
+      style={[
+        box(cx - 70, cy - 70, 140, 140),
+        { borderRadius: 70 * s, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' },
+      ]}>
+      {icon}
+    </View>
+  );
+
+  if (landscape) {
+    const xs = [140, 737, 1335];
+    return (
+      <>
+        <Disc cx={308} cy={438} r={220} />
+        <FinArt pose="idle" cx={308} bottom={592} width={271} jaw={jaw} />
+        <Bubble x={540} y={293} w={905} h={199} text="Who's using BraveVoice today?" />
+        {ROLES.map((r, i) => (
+          <SelectCard
+            spin
+            key={r.value}
+            x={xs[i]}
+            y={732}
+            w={525}
+            h={438}
+            radius={60}
+            label={`${r.title}. ${r.subtitle}`}
+            selected={role === r.value}
+            onPress={() => setRole(r.value)}
+            check={{ dx: -50, dy: 46 }}>
+            {chip(262, 120, r.chip, r.icon(64 * s))}
+            <View style={box(0, 210, 525, 70)}>
+              <DText size={54} font="title" align="center">
+                {r.title}
+              </DText>
+            </View>
+            <View style={box(0, 290, 525, 50)}>
+              <DText size={31} color={BV.subtext} align="center">
+                {r.subtitle}
+              </DText>
+            </View>
+          </SelectCard>
+        ))}
+        <RunawayButton
+          label="Continue"
+          isValid={!!role}
+          onValidPress={next}
+          hint="Tap who's using BraveVoice!"
+          x={685}
+          y={1260}
+          w={630}
+          h={145}
+        />
+        <TextLink label="Back" onPress={() => router.back()} cx={1000} cy={1455} />
+      </>
+    );
+  }
+
+  const ys = [732, 1020, 1310];
+  return (
+    <>
+      <Disc cx={315} cy={425} r={212} />
+      <FinArt pose="idle" cx={315} bottom={572} width={266} jaw={jaw} />
+      <Bubble x={540} y={293} w={845} h={262} text={"Who's using BraveVoice\ntoday?"} />
+      {ROLES.map((r, i) => (
+        <SelectCard
+          spin
+          key={r.value}
+          x={165}
+          y={ys[i]}
+          w={1170}
+          h={240}
+          radius={60}
+          label={`${r.title}. ${r.subtitle}`}
+          selected={role === r.value}
+          onPress={() => setRole(r.value)}
+          check={{ dx: -60, dy: 45 }}>
+          {chip(120, 120, r.chip, r.icon(64 * s))}
+          <View style={box(230, 40, 900, 75)}>
+            <DText size={54} font="title">
+              {r.title}
+            </DText>
+          </View>
+          <View style={box(230, 115, 900, 50)}>
+            <DText size={31} color={BV.subtext}>
+              {r.subtitle}
+            </DText>
+          </View>
+        </SelectCard>
+      ))}
+      <RunawayButton
+        label="Continue"
+        isValid={!!role}
+        onValidPress={next}
+        hint="Tap who's using BraveVoice!"
+        x={435}
+        y={1655}
+        w={628}
+        h={155}
+      />
+      <TextLink label="Back" onPress={() => router.back()} cx={750} cy={1878} />
+    </>
+  );
+}

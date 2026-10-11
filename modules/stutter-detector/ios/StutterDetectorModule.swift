@@ -11,12 +11,37 @@ public class StutterDetectorModule: Module, StutterDetectionEngineDelegate {
   public func definition() -> ModuleDefinition {
     Name("StutterDetectorModule")
 
-    Events("onAmplitudeChange", "onSpeechResult", "onStutterDetected", "onWordAttemptSummary", "onError")
+    Events(
+      "onAmplitudeChange", "onLevels", "onSpeechResult", "onStutterDetected", "onWordAttemptSummary", "onListeningChange",
+      "onError")
 
     AsyncFunction("requestPermissionsAsync") { (promise: Promise) in
       self.engine.requestPermissions { granted in
         promise.resolve(["granted": granted])
       }
+    }
+
+    AsyncFunction("requestMicPermissionAsync") { (promise: Promise) in
+      self.engine.requestMicPermission { granted in promise.resolve(["granted": granted]) }
+    }
+
+    AsyncFunction("requestSpeechPermissionAsync") { (promise: Promise) in
+      self.engine.requestSpeechPermission { granted in promise.resolve(["granted": granted]) }
+    }
+
+    /// True when speech can be recognised fully on-device (we never fall back to the network).
+    Function("isOnDeviceRecognitionAvailable") { () -> Bool in
+      self.engine.onDeviceRecognitionSupported
+    }
+
+    Function("isListening") { () -> Bool in
+      self.engine.isListening
+    }
+
+    Function("resetAttempt") { (options: [String: Any]?) in
+      let clearBuffers = options?["clearBuffers"] as? Bool ?? true
+      let recognition = options?["recognition"] as? Bool ?? true
+      self.engine.resetAttempt(clearBuffers: clearBuffers, recognition: recognition)
     }
 
     Function("isAvailable") { () -> Bool in
@@ -39,8 +64,9 @@ public class StutterDetectorModule: Module, StutterDetectionEngineDelegate {
       }
     }
 
-    Function("startListening") {
-      self.engine.startListening()
+    Function("startListening") { (options: [String: Any]?) in
+      let recognize = options?["recognize"] as? Bool ?? true
+      self.engine.startListening(recognize: recognize)
     }
 
     Function("stopListening") {
@@ -56,6 +82,14 @@ public class StutterDetectorModule: Module, StutterDetectionEngineDelegate {
 
   func engine(_ engine: StutterDetectionEngine, didUpdateAmplitude amplitude: Float) {
     sendEvent("onAmplitudeChange", ["amplitude": amplitude])
+  }
+
+  func engine(_ engine: StutterDetectionEngine, didProduceLevels frames: [Float], frameMs: Double) {
+    sendEvent("onLevels", ["frames": frames, "frameMs": frameMs])
+  }
+
+  func engine(_ engine: StutterDetectionEngine, didChangeListening listening: Bool, reason: String) {
+    sendEvent("onListeningChange", ["listening": listening, "reason": reason])
   }
 
   func engine(_ engine: StutterDetectionEngine, didReceiveSpeechResult transcript: String, isFinal: Bool) {

@@ -74,7 +74,10 @@ export function BattleshipGame() {
   const finFire = (hits: Set<number>) => {
     const avail = YOUR_FLEET.filter((c) => !hits.has(c));
     const all = Array.from({ length: N * N }, (_, i) => i).filter((c) => !hits.has(c));
-    const pick = avail.length && Math.random() < 0.5 ? avail[Math.floor(Math.random() * avail.length)] : all[Math.floor(Math.random() * all.length)];
+    const pick =
+      avail.length && Math.random() < 0.5
+        ? avail[Math.floor(Math.random() * avail.length)]
+        : all[Math.floor(Math.random() * all.length)];
     if (pick != null) {
       const next = new Set(hits);
       next.add(pick);
@@ -88,7 +91,9 @@ export function BattleshipGame() {
     next.add(target);
     setEnemyHits(next);
     const hit = shipCells.has(target);
-    Haptics.notificationAsync(hit ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+    Haptics.notificationAsync(
+      hit ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
+    );
     setTarget(null);
     const left = ships.filter((s) => !s.every((c) => next.has(c))).length;
     if (left === 0) {
@@ -101,7 +106,9 @@ export function BattleshipGame() {
         wordsAttempted: statAttempt.current,
         wordsCorrect: statCorrect.current,
         durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-        strategyScore: scoresRef.current.length ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100 : 0,
+        strategyScore: scoresRef.current.length
+          ? scoresRef.current.reduce((a, b) => a + b, 0) / scoresRef.current.length / 100
+          : 0,
       });
       setTimeout(reset, 1600);
       return;
@@ -149,7 +156,9 @@ export function BattleshipGame() {
       <View style={styles.headerRow}>
         <View style={styles.rowLabel} />
         {COLS.map((c) => (
-          <Text key={c} style={styles.colLabel}>{c}</Text>
+          <Text key={c} style={styles.colLabel}>
+            {c}
+          </Text>
         ))}
       </View>
       {Array.from({ length: N }, (_, r) => (
@@ -161,7 +170,11 @@ export function BattleshipGame() {
               const fired = enemyHits.has(i);
               const isHit = fired && shipCells.has(i);
               return (
-                <Pressable key={c} onPress={() => !banner && !fired && setTarget(i)} disabled={!!banner || fired} style={[styles.cell, target === i && styles.cellTarget]}>
+                <Pressable
+                  key={c}
+                  onPress={() => !banner && !fired && setTarget(i)}
+                  disabled={!!banner || fired}
+                  style={[styles.cell, target === i && styles.cellTarget]}>
                   {fired && (isHit ? <Text style={styles.hit}>✕</Text> : <View style={styles.miss} />)}
                 </Pressable>
               );

@@ -1,19 +1,25 @@
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { FredokaOne_400Regular } from '@expo-google-fonts/fredoka-one';
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-} from '@expo-google-fonts/nunito';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { LuckiestGuy_400Regular } from '@expo-google-fonts/luckiest-guy';
+import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
+import { PatrickHand_400Regular } from '@expo-google-fonts/patrick-hand';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, LogBox } from 'react-native';
+
+// Harmless iOS notice for dashed borders in some game art; keep it off the kids' screen.
+LogBox.ignoreLogs(['Unsupported dashed / dotted border style', 'may be overwritten by a layout animation']);
 import 'react-native-reanimated';
 
+import { MicDebugOverlay } from '@/components/app/mic-debug-overlay';
+import { LaunchLoadingScreen } from '@/components/onboarding/launch-screen';
 import { CheckInProvider } from '@/contexts/check-in-context';
 import { DiagnosticProvider } from '@/contexts/diagnostic-context';
 import { FluencyRatingProvider } from '@/contexts/fluency-rating-context';
@@ -22,25 +28,43 @@ import { MicCalibrationProvider } from '@/contexts/mic-calibration-context';
 import { OnboardingProvider } from '@/contexts/onboarding-context';
 import { ProgressProvider } from '@/contexts/progress-context';
 import { RewardsProvider } from '@/contexts/rewards-context';
+import { FavoritesProvider } from '@/contexts/favorites-context';
+import { SettingsProvider } from '@/contexts/settings-context';
 import { StrategyProvider } from '@/contexts/strategy-context';
 import { TabThemeProvider } from '@/contexts/tab-theme-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { preloadFinVoice } from '@/lib/fin-voice';
 import { startMonitoring, syncIfPossible } from '@/lib/session-sync/sync-service';
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: 'onboarding',
 };
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // Entrance loading screen shown over the app right after the native splash; it stays at
+  // least ~2.4s and then fades into onboarding (see LaunchLoadingScreen).
+  const [launching, setLaunching] = useState(true);
   const [fontsLoaded] = useFonts({
     FredokaOne_400Regular,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    LuckiestGuy_400Regular,
     Nunito_400Regular,
     Nunito_600SemiBold,
     Nunito_700Bold,
     Nunito_800ExtraBold,
+    // UI design styles (Settings → Appearance → UI design)
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    PatrickHand_400Regular,
+    SpaceGrotesk_700Bold,
+    SpaceMono_400Regular,
+    SpaceMono_700Bold,
   });
 
   useEffect(() => {
@@ -54,6 +78,8 @@ export default function RootLayout() {
     // HomeworkProvider on launch.
     startMonitoring();
     syncIfPossible();
+    // Load every Fin voice clip up front so lines start instantly.
+    preloadFinVoice();
 
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') syncIfPossible();
@@ -67,33 +93,47 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <OnboardingProvider>
-        <ProgressProvider>
-          <RewardsProvider>
-            <HomeworkProvider>
-              <TabThemeProvider>
-                <StrategyProvider>
-                  <FluencyRatingProvider>
-                    <CheckInProvider>
-                      <DiagnosticProvider>
-                        <MicCalibrationProvider>
-                          <Stack>
-                            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-                            <Stack.Screen name="therapist" options={{ headerShown: false }} />
-                            <Stack.Screen name="parent" options={{ headerShown: false }} />
-                            <Stack.Screen name="stutter-ok" options={{ headerShown: false }} />
-                          </Stack>
-                        </MicCalibrationProvider>
-                      </DiagnosticProvider>
-                    </CheckInProvider>
-                  </FluencyRatingProvider>
-                </StrategyProvider>
-              </TabThemeProvider>
-            </HomeworkProvider>
-          </RewardsProvider>
-        </ProgressProvider>
-      </OnboardingProvider>
+      <SettingsProvider>
+        <FavoritesProvider>
+          <OnboardingProvider>
+            <ProgressProvider>
+              <RewardsProvider>
+                <HomeworkProvider>
+                  <TabThemeProvider>
+                    <StrategyProvider>
+                      <FluencyRatingProvider>
+                        <CheckInProvider>
+                          <DiagnosticProvider>
+                            <MicCalibrationProvider>
+                              <Stack>
+                                <Stack.Screen name="index" options={{ headerShown: false }} />
+                                <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+                                <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
+                                <Stack.Screen name="parent" options={{ headerShown: false, animation: 'fade' }} />
+                                <Stack.Screen name="therapist" options={{ headerShown: false, animation: 'fade' }} />
+                                <Stack.Screen
+                                  name="play/[id]"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
+                                <Stack.Screen
+                                  name="practice-session"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
+                              </Stack>
+                              {launching ? <LaunchLoadingScreen onDone={() => setLaunching(false)} /> : null}
+                              <MicDebugOverlay />
+                            </MicCalibrationProvider>
+                          </DiagnosticProvider>
+                        </CheckInProvider>
+                      </FluencyRatingProvider>
+                    </StrategyProvider>
+                  </TabThemeProvider>
+                </HomeworkProvider>
+              </RewardsProvider>
+            </ProgressProvider>
+          </OnboardingProvider>
+        </FavoritesProvider>
+      </SettingsProvider>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

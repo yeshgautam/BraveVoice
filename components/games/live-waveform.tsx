@@ -8,7 +8,17 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import { WAVEFORM_BAR_COUNT } from '@/game-engine/audioRecordingConfig';
 
-function WaveformBar({ index, levels, color, maxHeight }: { index: number; levels: SharedValue<number[]>; color: string; maxHeight: number }) {
+function WaveformBar({
+  index,
+  levels,
+  color,
+  maxHeight,
+}: {
+  index: number;
+  levels: SharedValue<number[]>;
+  color: string;
+  maxHeight: number;
+}) {
   const style = useAnimatedStyle(() => {
     const level = levels.value[index] ?? 0;
     return { height: 4 + level * (maxHeight - 4) };

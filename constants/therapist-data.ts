@@ -75,15 +75,50 @@ export type HomeworkItem = {
 
 export const HOMEWORK_BY_STUDENT: Record<string, HomeworkItem[]> = {
   'alex-l': [
-    { key: 'hw1', strategy: 'Easy Onset', gameName: 'Bubble Pop', completed: true, fluencyScore: 88, dateLabel: 'Monday' },
-    { key: 'hw2', strategy: 'Slow Speech', gameName: 'Glacier Glide', completed: true, fluencyScore: 76, dateLabel: 'Tuesday' },
-    { key: 'hw3', strategy: 'Stretchy Speech', gameName: 'Rainbow Stretch', completed: false, fluencyScore: null, dateLabel: 'Due today' },
+    {
+      key: 'hw1',
+      strategy: 'Easy Onset',
+      gameName: 'Bubble Pop',
+      completed: true,
+      fluencyScore: 88,
+      dateLabel: 'Monday',
+    },
+    {
+      key: 'hw2',
+      strategy: 'Slow Speech',
+      gameName: 'Glacier Glide',
+      completed: true,
+      fluencyScore: 76,
+      dateLabel: 'Tuesday',
+    },
+    {
+      key: 'hw3',
+      strategy: 'Stretchy Speech',
+      gameName: 'Rainbow Stretch',
+      completed: false,
+      fluencyScore: null,
+      dateLabel: 'Due today',
+    },
   ],
 };
 
 const DEFAULT_HOMEWORK: HomeworkItem[] = [
-  { key: 'hw1', strategy: 'Easy Onset', gameName: 'Bubble Pop', completed: true, fluencyScore: 80, dateLabel: 'Monday' },
-  { key: 'hw2', strategy: 'Slow Speech', gameName: 'Glacier Glide', completed: false, fluencyScore: null, dateLabel: 'Due today' },
+  {
+    key: 'hw1',
+    strategy: 'Easy Onset',
+    gameName: 'Bubble Pop',
+    completed: true,
+    fluencyScore: 80,
+    dateLabel: 'Monday',
+  },
+  {
+    key: 'hw2',
+    strategy: 'Slow Speech',
+    gameName: 'Glacier Glide',
+    completed: false,
+    fluencyScore: null,
+    dateLabel: 'Due today',
+  },
 ];
 
 export function getHomework(studentId: string): HomeworkItem[] {
@@ -115,14 +150,44 @@ export type FluencyTechnique = {
 };
 
 export const FLUENCY_SHAPING_TECHNIQUES: FluencyTechnique[] = [
-  { key: 'easy-onset', name: 'Easy Onset', description: 'Start every word with a smooth, gentle attack', icon: '🌬️', color: '#1A6FA8' },
-  { key: 'slow-speech', name: 'Slow Speech', description: 'Slow, deliberate speech for total control', icon: '🐢', color: '#3BA776' },
-  { key: 'stretchy-speech', name: 'Stretchy Speech', description: 'Stretch words out long and smooth', icon: '🎈', color: '#F5C842' },
+  {
+    key: 'easy-onset',
+    name: 'Easy Onset',
+    description: 'Start every word with a smooth, gentle attack',
+    icon: '🌬️',
+    color: '#1A6FA8',
+  },
+  {
+    key: 'slow-speech',
+    name: 'Slow Speech',
+    description: 'Slow, deliberate speech for total control',
+    icon: '🐢',
+    color: '#3BA776',
+  },
+  {
+    key: 'stretchy-speech',
+    name: 'Stretchy Speech',
+    description: 'Stretch words out long and smooth',
+    icon: '🎈',
+    color: '#F5C842',
+  },
 ];
 
 export const STUTTERING_MODIFICATION_TECHNIQUES: FluencyTechnique[] = [
-  { key: 'cancellations', name: 'Cancellations', description: 'Stumble, pause, and restart smoothly', icon: '🔁', color: '#E8724A' },
-  { key: 'light-contact', name: 'Light Contact', description: 'Keep articulation light and easy', icon: '🪶', color: '#E8724A' },
+  {
+    key: 'cancellations',
+    name: 'Cancellations',
+    description: 'Stumble, pause, and restart smoothly',
+    icon: '🔁',
+    color: '#E8724A',
+  },
+  {
+    key: 'light-contact',
+    name: 'Light Contact',
+    description: 'Keep articulation light and easy',
+    icon: '🪶',
+    color: '#E8724A',
+  },
 ];
 
 export const GAME_OPTIONS: Record<string, string[]> = {

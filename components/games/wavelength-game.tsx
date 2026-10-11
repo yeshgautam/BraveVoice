@@ -64,7 +64,9 @@ export function WavelengthGame() {
     const closeness = 1 - Math.abs(pos - target);
     const pts = Math.round(closeness * 4);
     const finGain = Math.round(Math.random() * 3);
-    Haptics.notificationAsync(pts >= 3 ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+    Haptics.notificationAsync(
+      pts >= 3 ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
+    );
     setTeams((t) => {
       const a = t.a + pts;
       const b = t.b + finGain;
@@ -77,7 +79,9 @@ export function WavelengthGame() {
           wordsAttempted: statAttempt.current,
           wordsCorrect: statCorrect.current,
           durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-          strategyScore: scoresRef.current.length ? scoresRef.current.reduce((x, y) => x + y, 0) / scoresRef.current.length / 100 : 0,
+          strategyScore: scoresRef.current.length
+            ? scoresRef.current.reduce((x, y) => x + y, 0) / scoresRef.current.length / 100
+            : 0,
         });
         setBanner(a >= b ? `Team A wins, ${a}–${b}! 🎉` : `Team B wins, ${b}–${a}.`);
       }
@@ -147,7 +151,12 @@ export function WavelengthGame() {
             <Text style={[styles.endLabel, { color: MockupPalette.coral }]}>Hot</Text>
           </View>
           <View style={styles.barWrap}>
-            <LinearGradient colors={['#3E5C8A', '#9B6E86', MockupPalette.coral]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.bar} />
+            <LinearGradient
+              colors={['#3E5C8A', '#9B6E86', MockupPalette.coral]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.bar}
+            />
             <Animated.View style={[styles.knob, knobStyle]} />
           </View>
         </View>
@@ -158,7 +167,8 @@ export function WavelengthGame() {
               <Text style={{ color: MockupPalette.navy }}>● </Text>Team A: {teams.a}
             </Text>
             <Text style={styles.teamText}>
-              Team B: {teams.b}<Text style={{ color: MockupPalette.coral }}> ●</Text>
+              Team B: {teams.b}
+              <Text style={{ color: MockupPalette.coral }}> ●</Text>
             </Text>
           </View>
           <Text style={styles.roundText}>{banner ?? `Round ${Math.min(round, 10)}/10`}</Text>
@@ -168,7 +178,9 @@ export function WavelengthGame() {
           <Pressable onPress={() => move(-0.08)} style={({ pressed }) => [styles.arrowBtn, pressed && styles.pressed]}>
             <Text style={styles.arrowText}>←</Text>
           </Pressable>
-          <Pressable onPress={banner ? handleMic : lockIn} style={({ pressed }) => [styles.lockBtn, pressed && styles.pressed]}>
+          <Pressable
+            onPress={banner ? handleMic : lockIn}
+            style={({ pressed }) => [styles.lockBtn, pressed && styles.pressed]}>
             <Text style={styles.lockText}>{banner ? 'PLAY AGAIN' : 'LOCK IN'}</Text>
           </Pressable>
           <Pressable onPress={() => move(0.08)} style={({ pressed }) => [styles.arrowBtn, pressed && styles.pressed]}>

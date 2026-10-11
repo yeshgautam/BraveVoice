@@ -42,7 +42,9 @@ function ConnectedEdge({ from, to }: { from: { x: number; y: number }; to: { x: 
   }, [targetWidth]);
   const animStyle = useAnimatedStyle(() => ({ width: width.value }));
   const base = edgeStyle(from, to);
-  return <Animated.View style={[styles.edge, { left: base.left, top: base.top, transform: base.transform }, animStyle]} />;
+  return (
+    <Animated.View style={[styles.edge, { left: base.left, top: base.top, transform: base.transform }, animStyle]} />
+  );
 }
 
 function DotsStage({ lastResult, resultRevealKey }: GameStageProps) {

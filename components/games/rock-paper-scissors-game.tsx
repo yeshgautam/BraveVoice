@@ -4,7 +4,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { StrategySwitcherModal } from '@/components/games/strategy-switcher-modal';
 import { Fonts } from '@/constants/theme';
@@ -65,7 +71,9 @@ function RpsStage({ roundIndex, lastResult, resultRevealKey }: GameStageProps) {
         </View>
       </View>
 
-      <Text style={styles.outcome}>{reveal ? (reveal.won ? 'You win the round! 🎉' : "It's a tie — try again!") : ' '}</Text>
+      <Text style={styles.outcome}>
+        {reveal ? (reveal.won ? 'You win the round! 🎉' : "It's a tie — try again!") : ' '}
+      </Text>
     </View>
   );
 }

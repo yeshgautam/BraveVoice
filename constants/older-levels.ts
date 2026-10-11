@@ -17,8 +17,6 @@ export function getLevelProgress(totalXP: number) {
   }
   const level = LEVELS[currentIndex];
   const next = LEVELS[currentIndex + 1] ?? null;
-  const ratio = next
-    ? Math.min(1, (totalXP - level.xpRequired) / (next.xpRequired - level.xpRequired))
-    : 1;
+  const ratio = next ? Math.min(1, (totalXP - level.xpRequired) / (next.xpRequired - level.xpRequired)) : 1;
   return { level, levelNumber: currentIndex + 1, next, ratio };
 }

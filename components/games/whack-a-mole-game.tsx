@@ -4,7 +4,14 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { StrategySwitcherModal } from '@/components/games/strategy-switcher-modal';
 import { GamesPalette } from '@/constants/games-theme';
@@ -29,7 +36,10 @@ function MoleStage({ phase, lastResult, resultRevealKey }: GameStageProps) {
     if (resultRevealKey === 0) return;
     if (lastResult?.success) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      popY.value = withSequence(withSpring(-18, { damping: 8, stiffness: 180 }), withSpring(0, { damping: 10, stiffness: 140 }));
+      popY.value = withSequence(
+        withSpring(-18, { damping: 8, stiffness: 180 }),
+        withSpring(0, { damping: 10, stiffness: 140 })
+      );
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       popY.value = withTiming(50, { duration: 320, easing: Easing.in(Easing.quad) });
@@ -43,7 +53,10 @@ function MoleStage({ phase, lastResult, resultRevealKey }: GameStageProps) {
     <View style={styles.stage}>
       <View style={styles.iceHole} />
       <Animated.View style={[styles.moleWrap, moleStyle]}>
-        <FinCharacter state={lastResult?.success ? 'celebrating' : phase === 'recording' ? 'listening' : 'idle'} size={130} />
+        <FinCharacter
+          state={lastResult?.success ? 'celebrating' : phase === 'recording' ? 'listening' : 'idle'}
+          size={130}
+        />
       </Animated.View>
     </View>
   );

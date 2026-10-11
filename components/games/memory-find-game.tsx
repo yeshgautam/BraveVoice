@@ -89,7 +89,9 @@ export function MemoryFindGame() {
               wordsAttempted: statAttempt.current,
               wordsCorrect: statCorrect.current,
               durationSeconds: Math.round((Date.now() - startRef.current) / 1000),
-              strategyScore: scoresRef.current.length ? scoresRef.current.reduce((x, y) => x + y, 0) / scoresRef.current.length / 100 : 0,
+              strategyScore: scoresRef.current.length
+                ? scoresRef.current.reduce((x, y) => x + y, 0) / scoresRef.current.length / 100
+                : 0,
             });
             setTimeout(() => {
               setDeck(makeDeck());

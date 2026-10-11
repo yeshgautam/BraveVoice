@@ -1,0 +1,147 @@
+// Practice mode — the assignment the child's speech therapist set for their student code
+// (src/data/practiceAssignments.ts). Shows what's in it and a big Start button that opens the
+// one-item-at-a-time practice screen; with no assignment, a friendly empty state.
+
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { Bouncy } from '@/components/app/glass';
+import { Card, Icon, Screen, T } from '@/components/app/ui';
+import { Character } from '@/components/characters/character';
+import { CANDY, useAppTheme } from '@/constants/app-theme';
+import { STRATEGY_BY_KEY } from '@/constants/strategies';
+import { useOnboarding } from '@/contexts/onboarding-context';
+import { lastPracticeSession } from '@/lib/practice-session';
+import { getAssignmentFor, ITEM_TYPE_LABEL } from '@/src/data/practiceAssignments';
+
+const BRAND = '#1A6FA8';
+const CORAL = '#E8724A';
+
+export default function PracticeScreen() {
+  const t = useAppTheme();
+  const router = useRouter();
+  const { classCode } = useOnboarding();
+  const assignment = getAssignmentFor(classCode);
+
+  // Re-read after a practice run so the card shows it's done.
+  const [last, setLast] = useState(() => (assignment ? lastPracticeSession(assignment.studentCode) : null));
+  useFocusEffect(
+    useCallback(() => {
+      setLast(assignment ? lastPracticeSession(assignment.studentCode) : null);
+    }, [assignment])
+  );
+
+  if (!assignment) {
+    return (
+      <Screen title="Practice">
+        <Card padded style={styles.empty}>
+          <Character kind="fin" size={240} routine={['thinking', 'lookAt', 'wave']} />
+          <T size={34} weight="title" style={{ textAlign: 'center' }}>
+            No practice yet! Check back soon.
+          </T>
+          <T size={18} color={t.subtext} style={{ textAlign: 'center' }}>
+            When your speech coach sends practice to your code, it shows up here.
+          </T>
+        </Card>
+      </Screen>
+    );
+  }
+
+  const doneToday = !!last && new Date(last.date).toDateString() === new Date().toDateString();
+  const counts = assignment.items.reduce<Record<string, number>>((acc, i) => {
+    acc[i.type] = (acc[i.type] ?? 0) + 1;
+    return acc;
+  }, {});
+  const summary = (['word', 'phrase', 'sentence'] as const)
+    .filter((k) => counts[k])
+    .map((k) => `${counts[k]} ${ITEM_TYPE_LABEL[k].toLowerCase()}${counts[k] > 1 ? 's' : ''}`)
+    .join(' · ');
+
+  return (
+    <Screen title="Practice" subtitle={`From ${assignment.therapist} · Code ${assignment.studentCode}`}>
+      <Card padded style={styles.hero}>
+        <Character
+          kind="fin"
+          size={200}
+          routine={doneToday ? ['celebrate', 'proud', 'dance'] : ['wave', 'encourage']}
+        />
+        <View style={{ flex: 1, gap: 12 }}>
+          <T size={36} weight="title">
+            {assignment.title}
+          </T>
+          <T size={19} color={t.subtext}>
+            {summary}. Say each one — every try counts!
+          </T>
+          {doneToday ? (
+            <View style={[styles.doneRow, { backgroundColor: `${CANDY.green[1]}22` }]}>
+              <Icon name="check" size={22} color={CANDY.green[1]} strokeWidth={3} />
+              <T size={17} weight="heavy" color={CANDY.green[1]}>
+                Done today — {last!.itemsCompleted} of {last!.itemsTotal} said. Go again for more stars!
+              </T>
+            </View>
+          ) : null}
+          <Bouncy onPress={() => router.push('/practice-session')} accessibilityLabel="Start practice">
+            <View style={[styles.start, { backgroundColor: BRAND }]}>
+              <Icon name="mic" size={30} color="#FFFFFF" strokeWidth={2.6} />
+              <T size={30} weight="title" color="#FFFFFF">
+                {doneToday ? 'Practice again' : 'Start practice'}
+              </T>
+            </View>
+          </Bouncy>
+        </View>
+      </Card>
+
+      <T size={22} weight="title" style={{ marginBottom: 12 }}>
+        What you&apos;ll say
+      </T>
+      <View style={styles.items}>
+        {assignment.items.map((item, i) => {
+          const s = STRATEGY_BY_KEY[item.strategy];
+          return (
+            <Animated.View key={item.id} entering={FadeInDown.delay(40 * i).springify()}>
+              <Card style={styles.item}>
+                <View style={[styles.num, { backgroundColor: CANDY[s.color][1] }]}>
+                  <T size={17} weight="fun" color="#FFFFFF">
+                    {i + 1}
+                  </T>
+                </View>
+                <T size={20} weight="heavy" style={{ flex: 1 }} numberOfLines={1}>
+                  {item.text}
+                </T>
+                <T size={14} weight="heavy" color={item.type === 'sentence' ? CORAL : t.subtext}>
+                  {ITEM_TYPE_LABEL[item.type].toUpperCase()}
+                </T>
+                <T size={14} weight="bold" color={CANDY[s.color][1]} style={styles.strategy}>
+                  {s.name}
+                </T>
+              </Card>
+            </Animated.View>
+          );
+        })}
+      </View>
+      <View style={{ height: 150 }} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  empty: { alignItems: 'center', gap: 16, paddingVertical: 48 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 28, marginBottom: 28 },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
+  start: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    minHeight: 80,
+    borderRadius: 999,
+    paddingHorizontal: 36,
+    marginTop: 4,
+  },
+  items: { gap: 10 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, minHeight: 64 },
+  num: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  strategy: { width: 130, textAlign: 'right' },
+});
