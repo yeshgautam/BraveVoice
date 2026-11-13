@@ -3,7 +3,7 @@
 // 7 pieces and the animal comes alive with a wiggle — that wins the badge.
 
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -16,9 +16,11 @@ import Animated, {
   ZoomIn,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { T } from '@/components/app/ui';
 import {
+  type AreaSize,
   GameStage,
   MicButton,
   PermissionNote,
@@ -143,7 +145,8 @@ export default function ShapePuzzles({ game }: { game: GameInfo }) {
     } else fin.cheer(n === total - 1 ? 'Just one more shape!' : 'Snap! It fits!');
   };
 
-  const w = Math.min(area.width - 20, (area.height - 30) * 1.33, 780);
+  // The 4:3 puzzle fills the play rect.
+  const w = Math.floor(Math.min(area.width, area.height / 0.75));
   const h = w * 0.75;
   const next = animal.pieces[placed];
 
@@ -154,6 +157,7 @@ export default function ShapePuzzles({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${placed} / ${total}`}
+      scene={<PuzzleScene area={area} bg={animal.bg} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -168,11 +172,8 @@ export default function ShapePuzzles({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <Animated.View style={[styles.board, { width: w, height: h, backgroundColor: animal.bg[0] }, wiggleStyle]}>
+      <Animated.View style={[{ width: w, height: h }, wiggleStyle]}>
         <Svg width={w} height={h} viewBox="0 0 400 300" style={StyleSheet.absoluteFill}>
-          <Circle cx={360} cy={40} r={24} fill="#FFFFFF" fillOpacity={0.6} />
-          <Circle cx={40} cy={270} r={60} fill={animal.bg[1]} />
-          <Circle cx={380} cy={290} r={46} fill={animal.bg[1]} />
           {animal.pieces.map((p, i) =>
             i >= placed ? (
               <Polygon
@@ -211,16 +212,16 @@ export default function ShapePuzzles({ game }: { game: GameInfo }) {
         ) : null}
         {next ? (
           <Animated.View key={`n${placed}`} entering={FadeIn} style={styles.next}>
-            <T size={12} weight="heavy" color="#475569">
+            <T size={18} weight="heavy" color="#475569">
               NEXT SHAPE
             </T>
-            <Svg width={64} height={56} viewBox={bbox(next.points)}>
+            <Svg width={110} height={96} viewBox={bbox(next.points)}>
               <Polygon points={next.points} fill={next.color} stroke="#FFFFFF" strokeWidth={3} strokeLinejoin="round" />
             </Svg>
           </Animated.View>
         ) : (
           <Animated.View entering={ZoomIn.delay(500)} style={styles.reveal}>
-            <T size={28} weight="fun" color="#1A6FA8">
+            <T size={44} weight="fun" color="#1A6FA8">
               {animal.name}!
             </T>
           </Animated.View>
@@ -230,35 +231,42 @@ export default function ShapePuzzles({ game }: { game: GameInfo }) {
   );
 }
 
+/** The animal's colored world, filling the whole screen: a soft sky, a sun and rolling hills. */
+function PuzzleScene({ area, bg }: { area: AreaSize; bg: readonly [string, string] }) {
+  const W = area.fullWidth;
+  const H = area.fullHeight;
+  return (
+    <>
+      <LinearGradient colors={[bg[0], '#FFFFFF', bg[0]]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={area.x + area.width - 70} cy={area.y + 60} r={44} fill="#FFFFFF" fillOpacity={0.7} />
+        <Circle cx={W * 0.06} cy={H * 0.98} r={H * 0.2} fill={bg[1]} />
+        <Circle cx={W * 0.97} cy={H * 1.02} r={H * 0.16} fill={bg[1]} />
+        <Circle cx={W * 0.5} cy={H * 1.12} r={H * 0.18} fill={bg[1]} fillOpacity={0.6} />
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  board: {
-    borderRadius: 32,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    shadowColor: '#1A1F3A',
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-  },
   next: {
     position: 'absolute',
     top: 14,
     left: 14,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 10,
+    borderRadius: 22,
+    padding: 14,
     alignItems: 'center',
-    gap: 4,
-    minWidth: 96,
+    gap: 6,
+    minWidth: 140,
   },
   reveal: {
     position: 'absolute',
     bottom: 14,
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingHorizontal: 20,
-    paddingVertical: 4,
+    borderRadius: 24,
+    paddingHorizontal: 28,
+    paddingVertical: 6,
   },
 });

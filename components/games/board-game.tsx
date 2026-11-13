@@ -23,25 +23,33 @@ import { pickWords } from '@/lib/game-words';
 
 const SPACES = 30;
 const VB_W = 1000;
-const VB_H = 700;
 const SPACE_COLORS = ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7', '#EC4899'];
 
-/** Space centers in viewBox units: three snaking rows of ten. */
-const POINTS: [number, number][] = Array.from({ length: SPACES + 1 }, (_, i) => {
-  if (i === 0) return [60, 600];
-  const k = i - 1;
-  const row = Math.floor(k / 10);
-  const col = k % 10;
-  const x = 110 + (row % 2 === 0 ? col : 9 - col) * 86;
-  const y = 600 - row * 225 + Math.sin(col * 0.9) * 18;
-  return [x, y];
-});
+type Pt = [number, number];
 
-function trailPath() {
-  let d = `M${POINTS[0][0]} ${POINTS[0][1]}`;
-  for (let i = 1; i < POINTS.length; i++) {
-    const [px, py] = POINTS[i - 1];
-    const [x, y] = POINTS[i];
+/**
+ * Space centers in viewBox units: three snaking rows of ten. The viewBox is always 1000 wide; its
+ * height follows the play rect's shape so the trail fills it in landscape and portrait alike.
+ */
+function makePoints(vbH: number): Pt[] {
+  const bottom = vbH - 100;
+  const gap = (vbH - 250) / 2;
+  return Array.from({ length: SPACES + 1 }, (_, i) => {
+    if (i === 0) return [60, bottom] as Pt;
+    const k = i - 1;
+    const row = Math.floor(k / 10);
+    const col = k % 10;
+    const x = 110 + (row % 2 === 0 ? col : 9 - col) * 86;
+    const y = bottom - row * gap + Math.sin(col * 0.9) * 18;
+    return [x, y] as Pt;
+  });
+}
+
+function trailPath(points: Pt[]) {
+  let d = `M${points[0][0]} ${points[0][1]}`;
+  for (let i = 1; i < points.length; i++) {
+    const [px, py] = points[i - 1];
+    const [x, y] = points[i];
     if (Math.abs(py - y) > 100) {
       const side = x > 500 ? 1 : -1;
       d += ` C${px + side * 110} ${py} ${x + side * 110} ${y} ${x} ${y}`;
@@ -67,10 +75,12 @@ export default function BoardGame({ game }: { game: GameInfo }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
 
-  const scale = Math.min(area.width / VB_W, (area.height - 10) / VB_H);
+  const vbH = Math.round(Math.min(1300, Math.max(640, (VB_W * area.height) / area.width)));
+  const scale = Math.min(area.width / VB_W, area.height / vbH);
   const w = VB_W * scale;
-  const h = VB_H * scale;
-  const path = useMemo(trailPath, []);
+  const h = vbH * scale;
+  const points = useMemo(() => makePoints(vbH), [vbH]);
+  const path = useMemo(() => trailPath(points), [points]);
 
   const reset = useCallback(() => {
     setWords(pickWords(SPACES + 1));
@@ -136,6 +146,7 @@ export default function BoardGame({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${kid} / ${SPACES}`}
+      scene={<SnowWorld width={area.fullWidth} height={area.fullHeight} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -191,57 +202,35 @@ export default function BoardGame({ game }: { game: GameInfo }) {
           <MicButton word={words[target]} enabled say={voice.say} listening={voice.listening} onResult={onResult} />
         )
       }>
-      <View style={[styles.board, { width: w, height: h }]}>
-        <Svg width={w} height={h} viewBox={`0 0 ${VB_W} ${VB_H}`}>
-          <Defs>
-            <LinearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#D8F0FF" />
-              <Stop offset="1" stopColor="#F4FBFF" />
-            </LinearGradient>
-          </Defs>
-          <Rect width={VB_W} height={VB_H} rx={40} fill="url(#bgSky)" />
-          {/* snowy hills + trees */}
-          <Path d="M0 520 Q250 430 500 500 T1000 470 L1000 700 L0 700 Z" fill="#FFFFFF" opacity={0.8} />
-          {[
-            [40, 150],
-            [960, 380],
-            [470, 260],
-            [930, 140],
-            [50, 380],
-          ].map(([x, y], i) => (
-            <G key={i}>
-              <Path d={`M${x} ${y - 46} L${x - 26} ${y} L${x + 26} ${y} Z`} fill="#16A34A" />
-              <Path d={`M${x} ${y - 70} L${x - 20} ${y - 30} L${x + 20} ${y - 30} Z`} fill="#22C55E" />
-              <Rect x={x - 5} y={y} width={10} height={12} fill="#92400E" />
-            </G>
-          ))}
+      <View style={{ width: w, height: h }}>
+        <Svg width={w} height={h} viewBox={`0 0 ${VB_W} ${vbH}`}>
           {/* trail */}
-          <Path d={path} stroke="#BFDBFE" strokeWidth={66} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <Path d={path} stroke="#FFFFFF" strokeWidth={50} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={path} stroke="#93C5FD" strokeWidth={80} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={path} stroke="#FFFFFF" strokeWidth={62} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           {/* igloo goal */}
-          <G transform={`translate(${POINTS[SPACES][0]} ${POINTS[SPACES][1] - 6})`}>
+          <G transform={`translate(${points[SPACES][0]} ${points[SPACES][1] - 6}) scale(1.2)`}>
             <Path d="M-60 26 A60 60 0 0 1 60 26 Z" fill="#FFFFFF" stroke="#93C5FD" strokeWidth={5} />
             <Path d="M-50 4 H50 M-58 18 H58 M-30 -20 H30" stroke="#BFDBFE" strokeWidth={4} />
             <Path d="M-16 26 V8 A16 16 0 0 1 16 8 V26 Z" fill="#1E3A8A" />
           </G>
-          {POINTS.slice(1, SPACES).map(([x, y], i) => {
+          {points.slice(1, SPACES).map(([x, y], i) => {
             const n = i + 1;
             const on = n === target;
             return (
               <G key={n}>
-                <Circle cx={x} cy={y + 4} r={30} fill="#000000" opacity={0.12} />
+                <Circle cx={x} cy={y + 5} r={35} fill="#000000" opacity={0.12} />
                 <Circle
                   cx={x}
                   cy={y}
-                  r={on ? 34 : 29}
+                  r={on ? 40 : 35}
                   fill={SPACE_COLORS[n % SPACE_COLORS.length]}
                   stroke={on ? '#E8724A' : '#FFFFFF'}
-                  strokeWidth={on ? 7 : 4}
+                  strokeWidth={on ? 8 : 5}
                 />
                 <SvgText
                   x={x}
-                  y={y + 10}
-                  fontSize={28}
+                  y={y + 12}
+                  fontSize={34}
                   fontFamily="LuckiestGuy_400Regular"
                   fill="#FFFFFF"
                   textAnchor="middle">
@@ -251,19 +240,19 @@ export default function BoardGame({ game }: { game: GameInfo }) {
             );
           })}
           <SvgText
-            x={POINTS[0][0]}
-            y={POINTS[0][1] + 60}
-            fontSize={26}
+            x={points[0][0]}
+            y={points[0][1] + 64}
+            fontSize={30}
             fontFamily="Fredoka_700Bold"
             fill="#1A6FA8"
             textAnchor="middle">
             START
           </SvgText>
         </Svg>
-        <Token pos={finPos} scale={scale} dx={-18}>
+        <Token points={points} pos={finPos} scale={scale} dx={-18}>
           <Character kind="fin" size={84 * Math.max(0.7, scale)} still action="idle" outfit={game.outfit} />
         </Token>
-        <Token pos={kid} scale={scale} dx={18}>
+        <Token points={points} pos={kid} scale={scale} dx={18}>
           <View style={[styles.kid, { transform: [{ scale: Math.max(0.7, scale) }] }]}>
             <T size={28} weight="fun" color="#FFFFFF">
               ★
@@ -276,45 +265,108 @@ export default function BoardGame({ game }: { game: GameInfo }) {
 }
 
 /** A piece on the board that hops space by space when `pos` changes. */
-function Token({ pos, scale, dx, children }: { pos: number; scale: number; dx: number; children: React.ReactNode }) {
+function Token({
+  points,
+  pos,
+  scale,
+  dx,
+  children,
+}: {
+  points: Pt[];
+  pos: number;
+  scale: number;
+  dx: number;
+  children: React.ReactNode;
+}) {
   const prev = useRef(pos);
-  const x = useSharedValue(POINTS[pos][0] * scale);
-  const y = useSharedValue(POINTS[pos][1] * scale);
+  const x = useSharedValue(points[pos][0] * scale);
+  const y = useSharedValue(points[pos][1] * scale);
   useEffect(() => {
     const from = prev.current;
     prev.current = pos;
     if (pos === from) {
-      x.value = POINTS[pos][0] * scale;
-      y.value = POINTS[pos][1] * scale;
+      x.value = points[pos][0] * scale;
+      y.value = points[pos][1] * scale;
       return;
     }
     const step = pos > from ? 1 : -1;
     const path: number[] = [];
     for (let i = from + step; step > 0 ? i <= pos : i >= pos; i += step) path.push(i);
-    const xs = path.map((i) => withTiming(POINTS[i][0] * scale, { duration: 260 }));
+    const xs = path.map((i) => withTiming(points[i][0] * scale, { duration: 260 }));
     const ys = path.flatMap((i) => [
-      withTiming(POINTS[i][1] * scale - 40 * scale, { duration: 130, easing: Easing.out(Easing.quad) }),
-      withSpring(POINTS[i][1] * scale, { damping: 9, stiffness: 260 }),
+      withTiming(points[i][1] * scale - 40 * scale, { duration: 130, easing: Easing.out(Easing.quad) }),
+      withSpring(points[i][1] * scale, { damping: 9, stiffness: 260 }),
     ]);
     x.value = withSequence(...(xs as [number, ...number[]]));
     y.value = withSequence(...(ys as [number, ...number[]]));
-  }, [pos, scale, x, y]);
+  }, [points, pos, scale, x, y]);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value + dx * scale - 42 }, { translateY: y.value - 70 }],
   }));
   return <Animated.View style={[styles.token, style]}>{children}</Animated.View>;
 }
 
+/** The snowy world behind the trail: sky, far mountains, rolling snow, pines and falling snow. */
+function SnowWorld({ width, height }: { width: number; height: number }) {
+  const horizon = height * 0.42;
+  const trees: [number, number, number][] = [
+    [0.03, 0.5, 1],
+    [0.075, 0.47, 0.75],
+    [0.93, 0.46, 1.1],
+    [0.975, 0.5, 0.8],
+    [0.97, 0.94, 1.3],
+  ];
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <LinearGradient id="snowSky" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#B9E2FF" />
+          <Stop offset="0.6" stopColor="#E3F4FF" />
+          <Stop offset="1" stopColor="#F7FCFF" />
+        </LinearGradient>
+      </Defs>
+      <Rect width={width} height={height} fill="url(#snowSky)" />
+      {/* far mountains */}
+      <Path
+        d={`M0 ${horizon} L${width * 0.14} ${horizon - 150} L${width * 0.27} ${horizon - 40} L${width * 0.42} ${horizon - 190} L${width * 0.58} ${horizon - 30} L${width * 0.74} ${horizon - 170} L${width * 0.88} ${horizon - 50} L${width} ${horizon - 120} V${height} H0 Z`}
+        fill="#C7DDF5"
+      />
+      {/* rolling snow */}
+      <Path
+        d={`M0 ${horizon + 40} Q${width * 0.25} ${horizon - 20} ${width * 0.5} ${horizon + 30} T${width} ${horizon + 10} V${height} H0 Z`}
+        fill="#F1F8FF"
+      />
+      <Path
+        d={`M0 ${height * 0.78} Q${width * 0.3} ${height * 0.7} ${width * 0.6} ${height * 0.77} T${width} ${height * 0.74} V${height} H0 Z`}
+        fill="#FFFFFF"
+      />
+      {trees.map(([fx, fy, k], i) => {
+        const x = fx * width;
+        const y = fy * height;
+        return (
+          <G key={i} transform={`translate(${x} ${y}) scale(${k * 1.4})`}>
+            <Path d="M0 -46 L-26 0 L26 0 Z" fill="#16A34A" />
+            <Path d="M0 -70 L-20 -30 L20 -30 Z" fill="#22C55E" />
+            <Path d="M0 -70 L-8 -55 L8 -55 Z" fill="#FFFFFF" />
+            <Rect x={-5} y={0} width={10} height={12} fill="#92400E" />
+          </G>
+        );
+      })}
+      {Array.from({ length: 40 }, (_, i) => (
+        <Circle
+          key={`f${i}`}
+          cx={((i * 137) % 100) * 0.01 * width}
+          cy={((i * 61) % 100) * 0.01 * height * 0.8}
+          r={3 + (i % 3) * 1.5}
+          fill="#FFFFFF"
+          opacity={0.8}
+        />
+      ))}
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  board: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    shadowColor: '#1A1F3A',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-  },
   token: {
     position: 'absolute',
     left: 0,

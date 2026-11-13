@@ -46,10 +46,15 @@ export default function AnimalRace({ game }: { game: GameInfo }) {
   );
 
   const kidPos = pos[1];
-  const trackW = Math.min(area.width - 20, 1000);
-  const laneH = Math.min(150, (area.height - 70) / LANES.length);
-  const runW = trackW - 150; // from start to the finish line
+  // The track runs edge to edge across the whole screen; lanes fill the play rect's height.
+  const w = area.width;
+  const h = area.height;
+  const laneH = Math.min(220, (h - 90) / LANES.length, w * 0.2);
+  const trackH = laneH * LANES.length;
+  const trackTop = Math.max(70, (h - trackH) / 2 + 20);
   const racer = laneH * 1.05;
+  const startX = Math.max(90, racer * 0.3 + 20);
+  const runW = w - startX - racer * 0.7 - 10; // from start to the finish line
 
   const reset = useCallback(() => {
     setWords(pickWords(STEPS));
@@ -81,6 +86,7 @@ export default function AnimalRace({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${kidPos} / ${STEPS}`}
+      scene={<RaceWorld width={area.fullWidth} height={area.fullHeight} top={area.y + trackTop} laneH={laneH} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -95,46 +101,31 @@ export default function AnimalRace({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.track, { width: trackW, height: laneH * LANES.length + 60 }]}>
-        <LinearGradient colors={['#DFF3FF', '#F7FCFF']} style={StyleSheet.absoluteFill} />
-        {/* crowd flags */}
-        <View style={styles.bunting}>
-          {Array.from({ length: 14 }, (_, i) => (
-            <View
-              key={i}
-              style={[styles.flag, { borderTopColor: ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7'][i % 5] }]}
-            />
-          ))}
-        </View>
+      <View style={{ width: w, height: h }}>
         {LANES.map((lane, i) => (
-          <View
-            key={lane.kind}
-            style={[
-              styles.lane,
-              { top: 60 + i * laneH, height: laneH, backgroundColor: i % 2 ? '#FFFFFF' : '#EEF7FF' },
-            ]}>
+          <View key={lane.kind} style={[styles.lane, { top: trackTop + i * laneH, height: laneH }]}>
             <View style={[styles.tag, { backgroundColor: lane.color }]}>
-              <T size={13} weight="heavy" color="#FFFFFF">
+              <T size={18} weight="heavy" color="#FFFFFF">
                 {lane.name.toUpperCase()}
               </T>
             </View>
             {Array.from({ length: STEPS - 1 }, (_, k) => (
-              <View key={k} style={[styles.tick, { left: 90 + ((k + 1) * runW) / STEPS }]} />
+              <View key={k} style={[styles.tick, { left: startX + ((k + 1) * runW) / STEPS }]} />
             ))}
           </View>
         ))}
         {/* start + finish lines */}
-        <View style={[styles.start, { left: 90, top: 60, height: laneH * LANES.length }]} />
-        <View style={[styles.finish, { left: 90 + runW, top: 60, height: laneH * LANES.length }]}>
-          {Array.from({ length: Math.ceil((laneH * LANES.length) / 14) }, (_, r) => (
+        <View style={[styles.start, { left: startX, top: trackTop, height: trackH }]} />
+        <View style={[styles.finish, { left: startX + runW, top: trackTop, height: trackH }]}>
+          {Array.from({ length: Math.ceil(trackH / 14) }, (_, r) => (
             <View key={r} style={{ flexDirection: 'row' }}>
               <View style={[styles.check, { backgroundColor: r % 2 ? '#1F2433' : '#FFFFFF' }]} />
               <View style={[styles.check, { backgroundColor: r % 2 ? '#FFFFFF' : '#1F2433' }]} />
             </View>
           ))}
         </View>
-        <View style={[styles.goalFlag, { left: 90 + runW + 10 }]}>
-          <Svg width={60} height={60} viewBox="0 0 60 60">
+        <View style={[styles.goalFlag, { left: startX + runW + 6, top: trackTop - 78 }]}>
+          <Svg width={80} height={80} viewBox="0 0 60 60">
             <Rect x={6} y={6} width={5} height={52} fill="#475569" />
             <Path d="M11 8 L54 18 L11 30 Z" fill="#E8724A" />
             <Circle cx={8.5} cy={6} r={5} fill="#F2B705" />
@@ -146,7 +137,8 @@ export default function AnimalRace({ game }: { game: GameInfo }) {
             kind={lane.kind}
             step={pos[i]}
             stepW={runW / STEPS}
-            top={60 + i * laneH + laneH - racer + 6}
+            left={startX - racer * 0.3}
+            top={trackTop + i * laneH + laneH - racer + 6}
             size={racer}
             outfit={lane.kind === 'fin' ? game.outfit : undefined}
             winner={won && i === 1}
@@ -161,6 +153,7 @@ function Racer({
   kind,
   step,
   stepW,
+  left,
   top,
   size,
   outfit,
@@ -169,6 +162,7 @@ function Racer({
   kind: CharacterKind;
   step: number;
   stepW: number;
+  left: number;
   top: number;
   size: number;
   outfit?: GameInfo['outfit'];
@@ -197,7 +191,7 @@ function Racer({
   }, [winner]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }] }));
   return (
-    <Animated.View style={[{ position: 'absolute', left: 40, top, width: size, height: size }, style]}>
+    <Animated.View style={[{ position: 'absolute', left, top, width: size, height: size }, style]}>
       <Svg width={size} height={size * 0.2} style={{ position: 'absolute', bottom: 0 }}>
         <G>
           <Rect
@@ -216,19 +210,57 @@ function Racer({
   );
 }
 
+/**
+ * The race ground, edge to edge: winter sky, snowy hills, a bunting line over the track, and the
+ * three lane stripes running the full width of the screen (aligned to the play-rect lanes via `top`).
+ */
+function RaceWorld({ width, height, top, laneH }: { width: number; height: number; top: number; laneH: number }) {
+  const trackH = laneH * LANES.length;
+  const flags = Math.ceil(width / 56);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LinearGradient colors={['#A8DBFF', '#DFF3FF', '#F7FCFF']} style={StyleSheet.absoluteFill} />
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        <Path
+          d={`M0 ${top - 40} Q${width * 0.2} ${top - 130} ${width * 0.45} ${top - 60} T${width} ${top - 90} V${height} H0 Z`}
+          fill="#FFFFFF"
+          opacity={0.85}
+        />
+        {[0.12, 0.3, 0.68, 0.86].map((fx, i) => (
+          <G key={i} transform={`translate(${fx * width} ${top - 70 - (i % 2) * 30})`}>
+            <Circle cx={0} cy={0} r={34} fill="#FFFFFF" />
+            <Circle cx={34} cy={8} r={26} fill="#FFFFFF" />
+            <Circle cx={-32} cy={10} r={22} fill="#FFFFFF" />
+          </G>
+        ))}
+      </Svg>
+      {/* lanes, full width */}
+      {LANES.map((lane, i) => (
+        <View
+          key={lane.kind}
+          style={[
+            styles.laneStripe,
+            { top: top + i * laneH, height: laneH, backgroundColor: i % 2 ? '#FFFFFF' : '#EAF5FF' },
+          ]}
+        />
+      ))}
+      <View style={[styles.laneEdge, { top: top + trackH }]} />
+      {/* bunting strung across the top of the track */}
+      <View style={[styles.bunting, { top: top - 34 }]}>
+        <View style={styles.string} />
+        {Array.from({ length: flags }, (_, i) => (
+          <View
+            key={i}
+            style={[styles.flag, { borderTopColor: ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7'][i % 5] }]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  track: { borderRadius: 30, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF' },
-  bunting: { position: 'absolute', top: 8, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-around' },
-  flag: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: 16,
-    borderRightWidth: 16,
-    borderTopWidth: 28,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-  },
-  lane: {
+  laneStripe: {
     position: 'absolute',
     left: 0,
     right: 0,
@@ -236,18 +268,31 @@ const styles = StyleSheet.create({
     borderTopColor: '#BFDBFE',
     borderStyle: 'dashed',
   },
+  laneEdge: { position: 'absolute', left: 0, right: 0, height: 6, backgroundColor: '#BFDBFE' },
+  bunting: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-around' },
+  string: { position: 'absolute', left: 0, right: 0, top: 0, height: 3, backgroundColor: '#94A3B8' },
+  flag: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 18,
+    borderRightWidth: 18,
+    borderTopWidth: 32,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+  },
+  lane: { position: 'absolute', left: 0, right: 0 },
   tag: {
     position: 'absolute',
     left: 10,
-    top: 8,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    top: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     zIndex: 2,
   },
-  tick: { position: 'absolute', bottom: 8, width: 4, height: 16, borderRadius: 2, backgroundColor: '#BFDBFE' },
+  tick: { position: 'absolute', bottom: 10, width: 5, height: 22, borderRadius: 3, backgroundColor: '#BFDBFE' },
   start: { position: 'absolute', width: 6, backgroundColor: '#1A6FA8', borderRadius: 3 },
   finish: { position: 'absolute', width: 28, overflow: 'hidden' },
   check: { width: 14, height: 14 },
-  goalFlag: { position: 'absolute', top: 2 },
+  goalFlag: { position: 'absolute' },
 });

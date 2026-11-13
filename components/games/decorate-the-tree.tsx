@@ -206,9 +206,15 @@ export default function DecorateTheTree({ game }: { game: GameInfo }) {
     setTimeout(() => setWon(true), 2200);
   };
 
-  const h = Math.min(area.height - 20, area.width * 1.1, 680);
+  // The tree (viewBox 400×500) stands at the bottom of the play rect, as big as it fits.
+  const h = Math.min(area.height - 10, (area.width - 20) * 1.25, 1000);
   const w = h * 0.8;
   const k = w / 400;
+  const treeTop = area.height - h;
+  const spotSize = Math.max(68, 50 * k);
+  const starSize = Math.max(80, 62 * k);
+  // The snowy ground starts at the tree's snow mound (viewBox y 452), in screen points.
+  const groundY = area.y + treeTop + h * (452 / 500);
   const used = new Set(placed.map((p) => p.spot));
 
   return (
@@ -218,6 +224,7 @@ export default function DecorateTheTree({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${placedCount} / ${GOAL}`}
+      scene={<WinterNight lit={lit} width={area.fullWidth} height={area.fullHeight} groundY={groundY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -232,13 +239,8 @@ export default function DecorateTheTree({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.scene, { width: Math.min(area.width - 10, w * 1.35), height: h }]}>
-        <LinearGradient
-          colors={lit ? ['#1E1B4B', '#312E81'] : ['#BFDBFE', '#E0F2FE']}
-          style={StyleSheet.absoluteFill}
-        />
-        <Snow lit={lit} />
-        <View style={{ width: w, height: h }}>
+      <View style={{ width: area.width, height: area.height }}>
+        <View style={{ position: 'absolute', left: (area.width - w) / 2, top: treeTop, width: w, height: h }}>
           <Svg width={w} height={h} viewBox="0 0 400 500" style={StyleSheet.absoluteFill}>
             <Ellipse cx={200} cy={478} rx={200} ry={34} fill="#FFFFFF" />
             <Rect x={176} y={420} width={48} height={52} rx={6} fill="#92400E" />
@@ -272,19 +274,33 @@ export default function DecorateTheTree({ game }: { game: GameInfo }) {
           {/* tap spots */}
           {waiting && !nextIsStar
             ? SPOTS.map(([x, y], i) =>
-                used.has(i) ? null : <Spot key={i} left={x * k - 34} top={y * k - 34} onPress={() => place(i)} />
+                used.has(i) ? null : (
+                  <Spot
+                    key={i}
+                    left={x * k - spotSize / 2}
+                    top={y * k - spotSize / 2}
+                    size={spotSize}
+                    onPress={() => place(i)}
+                  />
+                )
               )
             : null}
           {waiting && nextIsStar ? (
-            <Spot left={STAR_SPOT[0] * k - 40} top={STAR_SPOT[1] * k - 40} size={80} onPress={placeStar} star />
+            <Spot
+              left={STAR_SPOT[0] * k - starSize / 2}
+              top={STAR_SPOT[1] * k - starSize / 2}
+              size={starSize}
+              onPress={placeStar}
+              star
+            />
           ) : null}
         </View>
         {waiting && !nextIsStar ? (
           <Animated.View entering={ZoomIn} style={styles.holding}>
-            <Svg width={56} height={56} viewBox="170 110 60 70">
+            <Svg width={84} height={84} viewBox="170 110 60 70">
               <OrnamentArt o={ornaments[placed.length]} x={200} y={150} />
             </Svg>
-            <T size={14} weight="heavy" color="#15803D">
+            <T size={20} weight="heavy" color="#15803D">
               TAP A SPOT
             </T>
           </Animated.View>
@@ -354,6 +370,38 @@ function Bulb({ x, y, color, lit, delay }: { x: number; y: number; color: string
   );
 }
 
+/** Snowy winter sky (night once the lights are on) with snowy ground along the bottom of the screen. */
+function WinterNight({
+  lit,
+  width: W,
+  height: H,
+  groundY,
+}: {
+  lit: boolean;
+  width: number;
+  height: number;
+  groundY: number;
+}) {
+  const g = Math.min(groundY, H - 60);
+  return (
+    <>
+      <LinearGradient colors={lit ? ['#1E1B4B', '#312E81'] : ['#BFDBFE', '#E0F2FE']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        {lit ? <Circle cx={W * 0.12} cy={H * 0.18} r={44} fill="#FEF9C3" opacity={0.9} /> : null}
+        <Path
+          d={`M0 ${g - 10} Q${W * 0.25} ${g - 50} ${W * 0.5} ${g - 14} T${W} ${g - 24} L${W} ${H} L0 ${H} Z`}
+          fill={lit ? '#E0E7FF' : '#F8FAFC'}
+        />
+        <Path
+          d={`M0 ${g + 40} Q${W * 0.3} ${g + 10} ${W * 0.6} ${g + 36} T${W} ${g + 30} L${W} ${H} L0 ${H} Z`}
+          fill="#FFFFFF"
+        />
+      </Svg>
+      <Snow lit={lit} />
+    </>
+  );
+}
+
 function Snow({ lit }: { lit: boolean }) {
   const t = useSharedValue(0);
   useEffect(() => {
@@ -379,21 +427,17 @@ function Snow({ lit }: { lit: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  scene: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   holding: {
     position: 'absolute',
-    top: 14,
-    left: 14,
+    top: 8,
+    left: 8,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 8,
+    borderRadius: 22,
+    padding: 12,
     alignItems: 'center',
+    shadowColor: '#1A1F3A',
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
 });

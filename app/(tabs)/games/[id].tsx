@@ -1,4 +1,4 @@
-// One game (not built yet): Fin wearing its outfit and doing his moves, the badge you'll earn, and
+// One game: Fin wearing its outfit and doing his moves, the badge you'll earn, and
 // how speech drives the game.
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -18,7 +18,9 @@ export default function GameDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const game = GAME_BY_ID[id];
   const router = useRouter();
-  const playable = !!game && !game.premium && isPlayable(game.id);
+  const playable = !!game && isPlayable(game.id);
+  // Premium games stay locked until they're built.
+  const locked = !!game?.premium && !playable;
 
   if (!game) {
     return (
@@ -32,12 +34,14 @@ export default function GameDetailScreen() {
     <Screen
       title={game.name}
       subtitle={
-        game.premium
+        locked
           ? 'Premium game · locked'
-          : `Game ${game.n} of ${GAMES.length} · ${playable ? 'ready to play!' : 'coming soon'}`
+          : game.premium
+            ? 'Premium adventure · ready to play!'
+            : `Game ${game.n} of ${GAMES.length} · ${playable ? 'ready to play!' : 'coming soon'}`
       }
       back>
-      {game.premium ? (
+      {locked ? (
         <View style={styles.lockBanner}>
           <View style={styles.lockIcon}>
             <Icon name="lock" size={26} color="#FFFFFF" strokeWidth={2.6} />
@@ -58,7 +62,7 @@ export default function GameDetailScreen() {
           <View style={styles.side}>
             <View>
               <GameBadge badge={game.badge} id={`${game.id}-big`} size={190} name={game.name} />
-              {game.premium ? (
+              {locked ? (
                 <View style={styles.badgeLock}>
                   <Icon name="lock" size={22} color="#FFFFFF" strokeWidth={2.8} />
                 </View>

@@ -2,9 +2,11 @@
 // tap a color and say its word, and every square of that color fills in. Paint every color to
 // solve the mystery picture and win the badge.
 
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Bouncy } from '@/components/app/glass';
 import { Icon, T } from '@/components/app/ui';
@@ -144,7 +146,13 @@ export default function MysteryPictures({ game }: { game: GameInfo }) {
       fin.cheer(next.length >= paints.length - 1 ? 'Almost there! What do you think it is?' : 'Splash! More colors!');
   };
 
-  const grid = Math.min(area.height - 130, area.width - 20, 620);
+  // Landscape: the paint tray stands in a column beside the picture; portrait: it wraps underneath.
+  const side = area.width - area.height > 100;
+  const trayW = 250;
+  const trayH = 190;
+  const grid = side
+    ? Math.min(area.height - 24, area.width - trayW - 32)
+    : Math.min(area.width, area.height - trayH - 24);
   const cell = grid / 12;
   const selPaint = paints.find((p) => p.key === sel);
 
@@ -155,6 +163,7 @@ export default function MysteryPictures({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${painted.length} / ${paints.length}`}
+      scene={<PaintScene w={area.fullWidth} h={area.fullHeight} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -169,43 +178,53 @@ export default function MysteryPictures({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={{ alignItems: 'center', gap: 16 }}>
-        <View style={[styles.canvas, { width: grid + 16, height: grid + 16 }]}>
-          {mystery.rows.map((row, r) => (
-            <View key={r} style={{ flexDirection: 'row' }}>
-              {row.split('').map((k, c) => {
-                const on = painted.includes(k);
-                const order = painted.indexOf(k);
-                return (
-                  <View key={c} style={[styles.cell, { width: cell, height: cell }]}>
-                    {on ? (
-                      <Animated.View
-                        key={`${mystery.name}-${order}`}
-                        entering={ZoomIn.delay((r + c) * 18)
-                          .springify()
-                          .damping(12)}
-                        style={{ width: cell, height: cell, backgroundColor: mystery.colors[k] }}
-                      />
-                    ) : (
-                      <T size={cell * 0.38} weight="bold" color={sel === k ? '#E8724A' : '#94A3B8'}>
-                        {indexOf[k]}
-                      </T>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          ))}
+      <View
+        style={{
+          width: area.width,
+          height: area.height,
+          flexDirection: side ? 'row' : 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: side ? 32 : 24,
+        }}>
+        <View>
+          <View style={[styles.canvas, { width: grid + 6, height: grid + 6 }]}>
+            {mystery.rows.map((row, r) => (
+              <View key={r} style={{ flexDirection: 'row' }}>
+                {row.split('').map((k, c) => {
+                  const on = painted.includes(k);
+                  const order = painted.indexOf(k);
+                  return (
+                    <View key={c} style={[styles.cell, { width: cell, height: cell }]}>
+                      {on ? (
+                        <Animated.View
+                          key={`${mystery.name}-${order}`}
+                          entering={ZoomIn.delay((r + c) * 18)
+                            .springify()
+                            .damping(12)}
+                          style={{ width: cell, height: cell, backgroundColor: mystery.colors[k] }}
+                        />
+                      ) : (
+                        <T size={cell * 0.38} weight="bold" color={sel === k ? '#E8724A' : '#94A3B8'}>
+                          {indexOf[k]}
+                        </T>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
           {done ? (
             <Animated.View entering={FadeInDown.delay(900).springify()} style={styles.solved}>
-              <T size={26} weight="fun" color="#4338CA">
+              <T size={34} weight="fun" color="#4338CA">
                 {mystery.name}!
               </T>
             </Animated.View>
           ) : null}
         </View>
 
-        <View style={styles.tray}>
+        <View style={[styles.tray, side ? { width: trayW, flexDirection: 'column' } : { maxWidth: area.width }]}>
           {paints.map((p, i) => {
             const isDone = painted.includes(p.key);
             const on = sel === p.key;
@@ -221,13 +240,13 @@ export default function MysteryPictures({ game }: { game: GameInfo }) {
                     {isDone ? (
                       <Icon
                         name="check"
-                        size={20}
+                        size={28}
                         color={p.key === 'W' || p.key === 'P' || p.key === 'G' || p.key === 'Y' ? '#1F2433' : '#FFFFFF'}
                         strokeWidth={3}
                       />
                     ) : (
                       <T
-                        size={16}
+                        size={22}
                         weight="fun"
                         color={
                           p.key === 'W' || p.key === 'P' || p.key === 'G' || p.key === 'Y' ? '#1F2433' : '#FFFFFF'
@@ -236,7 +255,7 @@ export default function MysteryPictures({ game }: { game: GameInfo }) {
                       </T>
                     )}
                   </View>
-                  <T size={18} weight="title" color={on ? '#FFFFFF' : '#1F2433'}>
+                  <T size={24} weight="title" color={on ? '#FFFFFF' : '#1F2433'}>
                     {p.word}
                   </T>
                 </View>
@@ -249,15 +268,43 @@ export default function MysteryPictures({ game }: { game: GameInfo }) {
   );
 }
 
+/** A painter's wall: soft lavender with big splashes of paint in the corners, filling the screen. */
+function PaintScene({ w, h }: { w: number; h: number }) {
+  const k = Math.min(w, h) / 400;
+  const splat = (x: number, y: number, r: number, color: string) => (
+    <>
+      <Circle cx={x} cy={y} r={r * k} fill={color} opacity={0.28} />
+      <Circle cx={x + r * 1.1 * k} cy={y + r * 0.6 * k} r={r * 0.28 * k} fill={color} opacity={0.28} />
+      <Circle cx={x - r * 0.9 * k} cy={y + r * 0.9 * k} r={r * 0.18 * k} fill={color} opacity={0.28} />
+    </>
+  );
+  return (
+    <>
+      <LinearGradient colors={['#E0E7FF', '#F5F3FF', '#FCE7F3']} style={StyleSheet.absoluteFill} />
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        {splat(w * 0.92, h * 0.16, 60, '#38BDF8')}
+        {splat(w * 0.06, h * 0.9, 70, '#F97316')}
+        {splat(w * 0.95, h * 0.94, 50, '#E5484D')}
+        {splat(w * 0.04, h * 0.3, 40, '#FACC15')}
+        <Path
+          d={`M0 ${h * 0.62} C${w * 0.3} ${h * 0.58} ${w * 0.6} ${h * 0.68} ${w} ${h * 0.6}`}
+          stroke="#A5B4FC"
+          strokeOpacity={0.35}
+          strokeWidth={22 * k}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   canvas: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 8,
-    shadowColor: '#312E81',
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#A5B4FC',
   },
   cell: {
     alignItems: 'center',
@@ -268,33 +315,33 @@ const styles = StyleSheet.create({
   },
   solved: {
     position: 'absolute',
-    bottom: -18,
+    bottom: -24,
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 4,
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 6,
     borderWidth: 3,
     borderColor: '#A5B4FC',
   },
-  tray: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', maxWidth: 760 },
+  tray: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
   paint: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 64,
-    paddingLeft: 8,
-    paddingRight: 16,
-    borderRadius: 32,
+    gap: 12,
+    minHeight: 76,
+    paddingLeft: 10,
+    paddingRight: 20,
+    borderRadius: 38,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: 'rgba(67,56,202,0.18)',
   },
   paintOn: { backgroundColor: '#E8724A', borderColor: '#E8724A' },
   blob: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,

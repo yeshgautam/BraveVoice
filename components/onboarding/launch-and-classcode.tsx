@@ -21,6 +21,7 @@ import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { DText, KeyIcon, LockIcon, TextLink, useBox, useCanvas } from '@/components/onboarding/design-kit';
 import { FinLoader } from '@/components/onboarding/onboarding-animations';
 import { BV, CLASS_CODE_LENGTH, CLASS_CODE_PATTERN } from '@/constants/onboarding-theme';
+import { getAssignmentFor } from '@/src/data/practiceAssignments';
 import { finSpeak } from '@/lib/fin-voice';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -57,9 +58,10 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
   const verify = (v: string) => {
     setStatus('checking');
     Keyboard.dismiss();
-    // TODO: real API call — stub accepts the CLASS_CODE_PATTERN shape.
+    // TODO: real API call — stub accepts the CLASS_CODE_PATTERN shape, or a code with a practice
+    // assignment (those can be shorter, e.g. YG011).
     later(() => {
-      if (CLASS_CODE_PATTERN.test(v)) {
+      if (CLASS_CODE_PATTERN.test(v) || getAssignmentFor(v)) {
         setStatus('success');
         finSpeak('code_success');
         later(() => onVerified(v), 1500); // auto-advance
@@ -79,10 +81,13 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
 
   const onChange = (raw: string) => {
     if (status === 'checking' || status === 'success') return;
-    const v = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CLASS_CODE_LENGTH);
+    const v = raw
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, CLASS_CODE_LENGTH);
     setCode(v);
     if (status === 'fail') setStatus('typing');
-    if (v.length === CLASS_CODE_LENGTH) verify(v);
+    if (v.length === CLASS_CODE_LENGTH || getAssignmentFor(v)) verify(v);
   };
 
   const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
@@ -90,8 +95,32 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
   if (status === 'success') return <ClassCodeSuccess />;
 
   const L = landscape
-    ? { cx: 1000, width: 2000, key: 420, title: 530, sub: 615, row: 680, boxW: 170, boxH: 210, gap: 30, status: 960, skip: 1060 }
-    : { cx: 750, width: 1500, key: 620, title: 740, sub: 830, row: 910, boxW: 160, boxH: 210, gap: 22, status: 1220, skip: 1330 };
+    ? {
+        cx: 1000,
+        width: 2000,
+        key: 420,
+        title: 530,
+        sub: 615,
+        row: 680,
+        boxW: 170,
+        boxH: 210,
+        gap: 30,
+        status: 960,
+        skip: 1060,
+      }
+    : {
+        cx: 750,
+        width: 1500,
+        key: 620,
+        title: 740,
+        sub: 830,
+        row: 910,
+        boxW: 160,
+        boxH: 210,
+        gap: 22,
+        status: 1220,
+        skip: 1330,
+      };
   const rowW = L.boxW * CLASS_CODE_LENGTH + L.gap * (CLASS_CODE_LENGTH - 1);
   const activeIx = Math.min(code.length, CLASS_CODE_LENGTH - 1);
 
@@ -204,7 +233,13 @@ function ClassCodeSuccess() {
         <Animated.View
           style={[
             styles.successCard,
-            { borderRadius: 60 * s, paddingVertical: 60 * s, paddingHorizontal: 70 * s, gap: 18 * s, borderWidth: 4 * s },
+            {
+              borderRadius: 60 * s,
+              paddingVertical: 60 * s,
+              paddingHorizontal: 70 * s,
+              gap: 18 * s,
+              borderWidth: 4 * s,
+            },
             cardStyle,
           ]}
           accessibilityLiveRegion="polite"

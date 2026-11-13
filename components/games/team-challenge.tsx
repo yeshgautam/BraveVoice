@@ -38,9 +38,9 @@ export default function TeamChallenge({ game }: { game: GameInfo }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
 
-  const w = Math.min(area.width - 10, 1000);
-  const h = Math.min(area.height - 10, 620);
-  const charSize = Math.min(h * 0.32, 190);
+  const w = area.width;
+  const h = area.height;
+  const charSize = Math.min(h * 0.4, w * 0.21, 290);
 
   const reset = useCallback(() => {
     setWords(pickWords(14));
@@ -89,6 +89,15 @@ export default function TeamChallenge({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${kid} – ${rival}`}
+      scene={
+        <TeamStage
+          width={area.fullWidth}
+          height={area.fullHeight}
+          split={area.x + w / 2}
+          floor={area.y + h - 30}
+          cheer={cheer === 'kid' || won ? 'kid' : cheer === 'rival' ? 'rival' : null}
+        />
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -104,12 +113,7 @@ export default function TeamChallenge({ game }: { game: GameInfo }) {
         )
       }>
       <View style={[styles.stage, { width: w, height: h }]}>
-        <Side
-          name="TEAM PENGUIN"
-          colors={['#FF8A5B', '#E8724A']}
-          score={kid}
-          cheering={cheer === 'kid' || won}
-          align="left">
+        <Side name="TEAM PENGUIN" color="#E8724A" score={kid} align="left">
           <Character
             kind="fin"
             size={charSize}
@@ -118,19 +122,19 @@ export default function TeamChallenge({ game }: { game: GameInfo }) {
           />
           <Character kind="turtle" size={charSize * 0.8} action={cheer === 'kid' || won ? 'clap' : 'idle'} />
         </Side>
-        <Side name="TEAM BEAR" colors={['#4ADE80', '#16A34A']} score={rival} cheering={cheer === 'rival'} align="right">
+        <Side name="TEAM BEAR" color="#16A34A" score={rival} align="right">
           <Character kind="bear" size={charSize} action={cheer === 'rival' ? 'cheer' : won ? 'clap' : 'idle'} />
         </Side>
         <View style={[styles.center, { top: h * 0.08 }]} pointerEvents="none">
           <Animated.View key={round} entering={ZoomIn.springify().damping(11)} style={styles.wordBox}>
-            <T size={14} weight="heavy" color="#6E6B88">
+            <T size={18} weight="heavy" color="#6E6B88">
               ROUND {round + 1}
             </T>
-            <T size={44} weight="fun" color="#1A6FA8">
+            <T size={60} weight="fun" color="#1A6FA8">
               {words[round % words.length]}
             </T>
           </Animated.View>
-          <Svg width={80} height={80} viewBox="0 0 80 80" style={{ marginTop: 6 }}>
+          <Svg width={100} height={100} viewBox="0 0 80 80" style={{ marginTop: 8 }}>
             <Circle cx={40} cy={40} r={36} fill="#FFFFFF" stroke="#1F2433" strokeWidth={5} />
             <Path d="M40 40 L40 14" stroke="#E5484D" strokeWidth={5} strokeLinecap="round" />
             <Path d="M40 40 L58 48" stroke="#1F2433" strokeWidth={5} strokeLinecap="round" />
@@ -144,16 +148,14 @@ export default function TeamChallenge({ game }: { game: GameInfo }) {
 
 function Side({
   name,
-  colors,
+  color,
   score,
-  cheering,
   align,
   children,
 }: {
   name: string;
-  colors: [string, string];
+  color: string;
   score: number;
-  cheering: boolean;
   align: 'left' | 'right';
   children: React.ReactNode;
 }) {
@@ -163,17 +165,13 @@ function Side({
   }, [score, pop]);
   const scoreStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (
-    <LinearGradient
-      colors={colors}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-      style={[styles.side, cheering && styles.sideOn]}>
+    <View style={styles.side}>
       <View style={[styles.teamHead, align === 'right' && { alignItems: 'flex-end' }]}>
-        <T size={18} weight="heavy" color="#FFFFFF" style={{ letterSpacing: 1 }}>
+        <T size={24} weight="heavy" color="#FFFFFF" style={{ letterSpacing: 1 }}>
           {name}
         </T>
         <Animated.View style={[styles.scoreBox, scoreStyle]}>
-          <T size={54} weight="fun" color={colors[1]}>
+          <T size={68} weight="fun" color={color}>
             {score}
           </T>
         </Animated.View>
@@ -184,38 +182,104 @@ function Side({
         </View>
       </View>
       <View style={styles.crew}>{children}</View>
-      {/* podium */}
-      <View style={styles.podium} />
-    </LinearGradient>
+    </View>
+  );
+}
+
+/**
+ * The split stage, edge to edge: Team Penguin's orange half and Team Bear's green half meet at
+ * `split`; a spotlight falls on whichever team just scored, and both crews stand on a podium.
+ */
+function TeamStage({
+  width,
+  height,
+  split,
+  floor,
+  cheer,
+}: {
+  width: number;
+  height: number;
+  split: number;
+  floor: number;
+  cheer: 'kid' | 'rival' | null;
+}) {
+  const leftMid = split / 2;
+  const rightMid = split + (width - split) / 2;
+  const beam = (cx: number) =>
+    `M${cx - 60} 0 L${cx + 60} 0 L${cx + width * 0.2} ${floor} L${cx - width * 0.2} ${floor} Z`;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LinearGradient
+        colors={['#FF9F75', '#E8724A']}
+        style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: split }}
+      />
+      <LinearGradient
+        colors={['#4ADE80', '#16A34A']}
+        style={{ position: 'absolute', left: split, top: 0, bottom: 0, right: 0 }}
+      />
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        {cheer ? <Path d={beam(cheer === 'kid' ? leftMid : rightMid)} fill="#FEF9C3" opacity={0.35} /> : null}
+        {/* the line between the teams */}
+        <Rect x={split - 4} y={0} width={8} height={height} fill="#FFFFFF" opacity={0.7} />
+        {/* stage floor + podiums */}
+        <Rect x={0} y={floor} width={width} height={height - floor} fill="#000000" opacity={0.12} />
+        <Rect
+          x={leftMid - split * 0.38}
+          y={floor - 14}
+          width={split * 0.76}
+          height={28}
+          rx={14}
+          fill="#000000"
+          opacity={0.15}
+        />
+        <Rect
+          x={rightMid - (width - split) * 0.38}
+          y={floor - 14}
+          width={(width - split) * 0.76}
+          height={28}
+          rx={14}
+          fill="#000000"
+          opacity={0.15}
+        />
+        {Array.from({ length: 14 }, (_, i) => (
+          <Circle
+            key={i}
+            cx={((i * 157) % 100) * 0.01 * width}
+            cy={((i * 71) % 100) * 0.01 * floor * 0.9}
+            r={4 + (i % 3) * 2}
+            fill="#FFFFFF"
+            opacity={0.25}
+          />
+        ))}
+      </Svg>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: { flexDirection: 'row', borderRadius: 34, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF' },
-  side: { flex: 1, padding: 18, justifyContent: 'space-between' },
-  sideOn: { borderWidth: 6, borderColor: '#FDE68A' },
-  teamHead: { gap: 6 },
+  stage: { flexDirection: 'row' },
+  side: { flex: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 18, justifyContent: 'space-between' },
+  teamHead: { gap: 8 },
   scoreBox: {
-    width: 96,
-    height: 96,
-    borderRadius: 24,
+    width: 120,
+    height: 120,
+    borderRadius: 30,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pips: { flexDirection: 'row', gap: 6 },
-  pip: { width: 18, height: 18, borderRadius: 9 },
-  crew: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', marginBottom: 6 },
-  podium: { height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.15)', marginHorizontal: 20 },
+  pips: { flexDirection: 'row', gap: 8 },
+  pip: { width: 24, height: 24, borderRadius: 12 },
+  crew: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
   center: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   wordBox: {
     backgroundColor: '#FFFFFF',
     borderRadius: 26,
-    paddingHorizontal: 30,
-    paddingVertical: 12,
+    paddingHorizontal: 40,
+    paddingVertical: 14,
     alignItems: 'center',
-    borderWidth: 4,
+    borderWidth: 5,
     borderColor: '#F2B705',
-    minWidth: 220,
+    minWidth: 280,
   },
 });

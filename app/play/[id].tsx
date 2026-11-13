@@ -14,7 +14,7 @@ export default function PlayScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      {game && Game && !game.premium ? (
+      {game && Game ? (
         <Game game={game} />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

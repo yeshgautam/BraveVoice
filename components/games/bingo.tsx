@@ -4,9 +4,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
+import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { T } from '@/components/app/ui';
 import {
+  type AreaSize,
   GameStage,
   MicButton,
   PermissionNote,
@@ -26,6 +29,7 @@ const LINES: number[][] = [
   [0, 5, 10, 15],
   [3, 6, 9, 12],
 ];
+const GAP = 14;
 const STAMPS = ['#E5484D', '#8B5CF6', '#F59E0B', '#14B8A6', '#EC4899', '#3B82F6'];
 
 export default function Bingo({ game }: { game: GameInfo }) {
@@ -90,7 +94,9 @@ export default function Bingo({ game }: { game: GameInfo }) {
     }, 1300);
   };
 
-  const size = Math.min(150, (Math.min(area.width, area.height - 70) - 50) / N);
+  // The BINGO letters (0.36 of a tile, at least 64) + the 4 × 4 card, filling the play rect.
+  const size = Math.floor(Math.min((area.width - GAP * (N - 1)) / N, (area.height - 16 - GAP * (N - 1)) / (N + 0.36)));
+  const letter = Math.max(64, Math.round(size * 0.36));
   const stamps = marked.filter(Boolean).length;
 
   return (
@@ -100,6 +106,7 @@ export default function Bingo({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${stamps} stamped`}
+      scene={<PartyScene area={area} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -114,17 +121,22 @@ export default function Bingo({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={{ alignItems: 'center', gap: 12 }}>
+      <View style={{ alignItems: 'center', gap: 16 }}>
         <View style={styles.title}>
           {'BINGO'.split('').map((l, i) => (
-            <View key={i} style={[styles.letter, { backgroundColor: STAMPS[i] }]}>
-              <T size={30} weight="fun" color="#FFFFFF">
+            <View
+              key={i}
+              style={[
+                styles.letter,
+                { width: letter, height: letter, borderRadius: letter * 0.3, backgroundColor: STAMPS[i] },
+              ]}>
+              <T size={letter * 0.56} weight="fun" color="#FFFFFF">
                 {l}
               </T>
             </View>
           ))}
         </View>
-        <View style={[styles.grid, { width: size * N + 10 * (N - 1) }]}>
+        <View style={[styles.grid, { width: size * N + GAP * (N - 1) }]}>
           {words.map((w, i) => (
             <WordTile
               key={i}
@@ -147,11 +159,15 @@ export default function Bingo({ game }: { game: GameInfo }) {
                       ★
                     </T>
                   </Animated.View>
-                  <T size={Math.min(20, size / 6)} weight="title" color="#6E6B88">
+                  <T size={Math.min(30, size / 6)} weight="title" color="#6E6B88">
                     {w}
                   </T>
                 </View>
-              ) : undefined}
+              ) : (
+                <T size={Math.min(52, size / 4.6)} weight="title" color="#1A6FA8">
+                  {w}
+                </T>
+              )}
             </WordTile>
           ))}
         </View>
@@ -160,9 +176,60 @@ export default function Bingo({ game }: { game: GameInfo }) {
   );
 }
 
+/** A party room filling the whole screen: bunting along the top, confetti, and a stage floor. */
+function PartyScene({ area }: { area: AreaSize }) {
+  const W = area.fullWidth;
+  const H = area.fullHeight;
+  const flags = Math.ceil(W / 70);
+  const sag = 34;
+  const ropeY = (x: number) => 18 + sag * Math.sin((Math.PI * x) / W);
+  const confetti = Array.from({ length: 30 }, (_, i) => ({
+    x: ((i * 433) % 1000) / 1000,
+    y: 0.18 + (((i * 271) % 1000) / 1000) * 0.7,
+  }));
+  return (
+    <>
+      <LinearGradient colors={['#FFF7D6', '#FFE8EF', '#E6F0FF']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        {confetti.map((c, i) =>
+          i % 2 ? (
+            <Circle key={i} cx={c.x * W} cy={c.y * H} r={6} fill={STAMPS[i % STAMPS.length]} fillOpacity={0.35} />
+          ) : (
+            <Rect
+              key={i}
+              x={c.x * W}
+              y={c.y * H}
+              width={12}
+              height={6}
+              rx={2}
+              fill={STAMPS[i % STAMPS.length]}
+              fillOpacity={0.35}
+              transform={`rotate(${(i * 37) % 90} ${c.x * W} ${c.y * H})`}
+            />
+          )
+        )}
+        <Path d={`M0 18 Q${W / 2} ${18 + sag * 2} ${W} 18`} stroke="#94A3B8" strokeWidth={2} fill="none" />
+        {Array.from({ length: flags }, (_, i) => {
+          const x = i * 70 + 10;
+          const y = ropeY(x + 20);
+          return (
+            <Polygon
+              key={i}
+              points={`${x},${y} ${x + 44},${y} ${x + 22},${y + 40}`}
+              fill={STAMPS[i % STAMPS.length]}
+              fillOpacity={0.85}
+            />
+          );
+        })}
+        <Path d={`M0 ${H * 0.9} Q${W / 2} ${H * 0.86} ${W} ${H * 0.9} V${H} H0 Z`} fill="#FBD38D" fillOpacity={0.55} />
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  title: { flexDirection: 'row', gap: 8 },
-  letter: { width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  title: { flexDirection: 'row', gap: 10 },
+  letter: { alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   stamp: { alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
 });

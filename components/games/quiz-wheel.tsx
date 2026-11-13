@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { Bouncy } from '@/components/app/glass';
 import { T } from '@/components/app/ui';
@@ -55,7 +55,10 @@ export default function QuizWheel({ game }: { game: GameInfo }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
 
-  const size = Math.min(area.width - 220, area.height - 30, 560);
+  const w = area.width;
+  const h = area.height;
+  const card = Math.min(140, Math.max(110, w * 0.12));
+  const size = Math.min(w - card * 2 - 40, h - 40, 780);
 
   const reset = useCallback(() => {
     setWords(pickWords(ROUNDS));
@@ -129,6 +132,9 @@ export default function QuizWheel({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`Round ${Math.min(round + 1, ROUNDS)} / ${ROUNDS}`}
+      scene={
+        <PrizeWorld width={area.fullWidth} height={area.fullHeight} cx={area.x + w / 2} cy={area.y + h / 2 + 12} />
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -144,23 +150,28 @@ export default function QuizWheel({ game }: { game: GameInfo }) {
           </Bouncy>
         )
       }>
-      <View style={styles.row}>
-        <ScoreCard label="YOU" score={kidScore} color="#E8724A" flash={lastWin?.who === 'kid' ? lastWin.value : null}>
+      <View style={[styles.row, { width: w, height: h }]}>
+        <ScoreCard
+          label="YOU"
+          width={card}
+          score={kidScore}
+          color="#E8724A"
+          flash={lastWin?.who === 'kid' ? lastWin.value : null}>
           <View style={styles.kidBadge}>
-            <T size={30} weight="fun" color="#FFFFFF">
+            <T size={40} weight="fun" color="#FFFFFF">
               ★
             </T>
           </View>
         </ScoreCard>
 
-        <View style={{ width: size, height: size + 20, alignItems: 'center' }}>
+        <View style={{ width: size, height: size + 36, alignItems: 'center' }}>
           <View style={[styles.pointer]}>
-            <Svg width={44} height={52} viewBox="0 0 44 52">
+            <Svg width={66} height={78} viewBox="0 0 44 52">
               <Path d="M22 50 L4 10 A20 20 0 0 1 40 10 Z" fill="#1F2433" />
               <Circle cx={22} cy={16} r={7} fill="#F2B705" />
             </Svg>
           </View>
-          <Animated.View style={[{ width: size, height: size, marginTop: 16 }, wheelStyle]}>
+          <Animated.View style={[{ width: size, height: size, marginTop: 30 }, wheelStyle]}>
             <Svg width={size} height={size} viewBox="-110 -110 220 220">
               <Defs>
                 <RadialGradient id="hub" cx="50%" cy="40%" r="60%">
@@ -187,7 +198,7 @@ export default function QuizWheel({ game }: { game: GameInfo }) {
                       <SvgText
                         x={0}
                         y={-62}
-                        fontSize={17}
+                        fontSize={19}
                         fontFamily="LuckiestGuy_400Regular"
                         fill="#FFFFFF"
                         textAnchor="middle"
@@ -209,8 +220,13 @@ export default function QuizWheel({ game }: { game: GameInfo }) {
           </Animated.View>
         </View>
 
-        <ScoreCard label="FIN" score={finScore} color="#1A6FA8" flash={lastWin?.who === 'fin' ? lastWin.value : null}>
-          <Character kind="fin" size={72} still outfit={game.outfit} />
+        <ScoreCard
+          label="FIN"
+          width={card}
+          score={finScore}
+          color="#1A6FA8"
+          flash={lastWin?.who === 'fin' ? lastWin.value : null}>
+          <Character kind="fin" size={card * 0.78} still outfit={game.outfit} />
         </ScoreCard>
       </View>
     </GameStage>
@@ -219,12 +235,14 @@ export default function QuizWheel({ game }: { game: GameInfo }) {
 
 function ScoreCard({
   label,
+  width,
   score,
   color,
   flash,
   children,
 }: {
   label: string;
+  width: number;
   score: number;
   color: string;
   flash: number | null;
@@ -236,13 +254,13 @@ function ScoreCard({
   }, [score, pop]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (
-    <View style={[styles.card, { borderColor: color }]}>
+    <View style={[styles.card, { width, borderColor: color }]}>
       {children}
-      <T size={15} weight="heavy" color={color}>
+      <T size={20} weight="heavy" color={color}>
         {label}
       </T>
       <Animated.View style={style}>
-        <T size={34} weight="fun" color={color}>
+        <T size={44} weight="fun" color={color}>
           {score}
         </T>
       </Animated.View>
@@ -251,23 +269,67 @@ function ScoreCard({
           key={`${score}`}
           entering={ZoomIn.springify()}
           style={[styles.flash, { backgroundColor: color }]}>
-          <T size={15} weight="heavy" color="#FFFFFF">
+          <T size={18} weight="heavy" color="#FFFFFF">
             +{flash}
           </T>
         </Animated.View>
       ) : (
-        <Animated.View entering={FadeInDown} style={{ height: 26 }} />
+        <Animated.View entering={FadeInDown} style={{ height: 30 }} />
       )}
     </View>
   );
 }
 
+/** A game-show stage: deep purple, sunburst rays fanning out from behind the wheel, twinkles and a floor. */
+function PrizeWorld({ width, height, cx, cy }: { width: number; height: number; cx: number; cy: number }) {
+  const R = Math.hypot(width, height);
+  const rays = 24;
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <RadialGradient id="stageGlow" cx={cx} cy={cy} r={R * 0.6} gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor="#8B5CF6" />
+          <Stop offset="1" stopColor="#2E1065" />
+        </RadialGradient>
+      </Defs>
+      <Rect width={width} height={height} fill="url(#stageGlow)" />
+      {Array.from({ length: rays }, (_, i) => {
+        if (i % 2) return null;
+        const a0 = (i / rays) * Math.PI * 2;
+        const a1 = ((i + 1) / rays) * Math.PI * 2;
+        return (
+          <Path
+            key={i}
+            d={`M${cx} ${cy} L${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)} L${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)} Z`}
+            fill="#FFFFFF"
+            opacity={0.07}
+          />
+        );
+      })}
+      <Path
+        d={`M0 ${height * 0.86} Q${width / 2} ${height * 0.8} ${width} ${height * 0.86} V${height} H0 Z`}
+        fill="#1E0B4B"
+        opacity={0.6}
+      />
+      {Array.from({ length: 18 }, (_, i) => (
+        <Circle
+          key={`s${i}`}
+          cx={((i * 151) % 100) * 0.01 * width}
+          cy={((i * 67) % 100) * 0.01 * height}
+          r={2 + (i % 3)}
+          fill="#FDE68A"
+          opacity={0.7}
+        />
+      ))}
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 },
   pointer: { position: 'absolute', top: 0, zIndex: 3 },
   card: {
-    width: 96,
-    paddingVertical: 12,
+    paddingVertical: 16,
     borderRadius: 24,
     borderWidth: 4,
     backgroundColor: '#FFFFFF',
@@ -275,15 +337,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   kidBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: '#E8724A',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
-  flash: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2, height: 26, justifyContent: 'center' },
+  flash: { borderRadius: 14, paddingHorizontal: 10, paddingVertical: 2, height: 30, justifyContent: 'center' },
   spinBtn: {
     minWidth: 200,
     minHeight: 76,

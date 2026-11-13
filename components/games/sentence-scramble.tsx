@@ -53,9 +53,9 @@ export default function SentenceScramble({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
 
   const done = built.length >= words.length;
-  const pic = Math.min(area.height * 0.3, 200);
-  const cardH = 76;
-  const fs = Math.min(32, area.width / 22);
+  const pic = Math.min(area.height * 0.32, 280);
+  const cardH = Math.max(76, Math.min(110, area.height * 0.11));
+  const fs = Math.min(46, area.width / 20, cardH * 0.45);
 
   const begin = (l: typeof list, i: number) => {
     setCards(jumble(l[i].text));
@@ -113,6 +113,7 @@ export default function SentenceScramble({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${Math.min(index, COUNT)} / ${COUNT}`}
+      scene={<NotebookScene w={area.fullWidth} h={area.fullHeight} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -127,8 +128,7 @@ export default function SentenceScramble({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.board, { width: area.width - 10, height: area.height - 10 }]}>
-        <LinearGradient colors={['#CCFBF1', '#E0F2FE', '#EDE9FE']} style={StyleSheet.absoluteFill} />
+      <View style={[styles.board, { width: area.width, height: area.height }]}>
         <Stars filled={Math.min(index, COUNT)} />
 
         <Animated.View
@@ -158,12 +158,12 @@ export default function SentenceScramble({ game }: { game: GameInfo }) {
               )}
             </View>
           ))}
-          <Sparkles trigger={burst} size={360} />
+          <Sparkles trigger={burst} size={480} />
         </View>
         {done ? (
           <Animated.View entering={FadeIn} style={styles.readHint}>
-            <Icon name="mic" size={20} color="#0F766E" strokeWidth={2.6} />
-            <T size={18} weight="heavy" color="#0F766E">
+            <Icon name="mic" size={26} color="#0F766E" strokeWidth={2.6} />
+            <T size={24} weight="heavy" color="#0F766E">
               Read it: “{s.text}”
             </T>
           </Animated.View>
@@ -208,11 +208,27 @@ export default function SentenceScramble({ game }: { game: GameInfo }) {
   );
 }
 
+/** The whole screen is a pastel page of lined notebook paper. */
+function NotebookScene({ w, h }: { w: number; h: number }) {
+  const lines = Array.from({ length: Math.ceil(h / 56) }, (_, i) => 120 + i * 56).filter((y) => y < h);
+  return (
+    <>
+      <LinearGradient colors={['#CCFBF1', '#E0F2FE', '#EDE9FE']} style={StyleSheet.absoluteFill} />
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+        {lines.map((y) => (
+          <Path key={y} d={`M0 ${y} H${w}`} stroke="#7DD3FC" strokeOpacity={0.35} strokeWidth={2} />
+        ))}
+        <Path d={`M64 0 V${h}`} stroke="#FCA5A5" strokeOpacity={0.6} strokeWidth={3} />
+      </Svg>
+    </>
+  );
+}
+
 function Stars({ filled }: { filled: number }) {
   return (
     <View style={styles.stars}>
       {Array.from({ length: COUNT }, (_, i) => (
-        <Svg key={i} width={34} height={34} viewBox="0 0 24 24">
+        <Svg key={i} width={44} height={44} viewBox="0 0 24 24">
           <Path
             d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9Z"
             fill={i < filled ? '#FACC15' : '#FFFFFF'}
@@ -227,18 +243,10 @@ function Stars({ filled }: { filled: number }) {
 }
 
 const styles = StyleSheet.create({
-  board: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-    paddingHorizontal: 16,
-  },
-  stars: { position: 'absolute', top: 14, right: 16, flexDirection: 'row', gap: 4 },
+  board: { alignItems: 'center', justifyContent: 'space-evenly' },
+  stars: { position: 'absolute', top: 0, right: 0, flexDirection: 'row', gap: 4 },
   picCard: {
-    borderRadius: 30,
+    borderRadius: 36,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -250,11 +258,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
+    gap: 14,
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    borderRadius: 28,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
     borderWidth: 3,
     borderColor: '#99F6E4',
   },
@@ -279,12 +287,12 @@ const styles = StyleSheet.create({
   },
   blankFull: { borderStyle: 'solid', borderColor: '#5EEAD4', backgroundColor: '#CCFBF1' },
   readHint: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 3,
-    paddingHorizontal: 22,
+    borderRadius: 22,
+    borderWidth: 4,
+    paddingHorizontal: 28,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -293,8 +301,8 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 4 },
   },
-  cardTab: { position: 'absolute', top: 0, left: 0, right: 0, height: 8 },
-  undo: { position: 'absolute', bottom: 14, left: 16 },
+  cardTab: { position: 'absolute', top: 0, left: 0, right: 0, height: 10 },
+  undo: { position: 'absolute', bottom: 0, left: 0 },
   undoInner: {
     flexDirection: 'row',
     alignItems: 'center',

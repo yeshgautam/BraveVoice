@@ -153,8 +153,12 @@ export default function SweetsCreator({ game }: { game: GameInfo }) {
     } else fin.cheer(`Yum! Next: ${toppings[n].name}.`);
   };
 
-  const h = Math.min(area.height - 20, area.width * 0.95, 640);
+  // The sundae (viewBox 400×480) stands at the bottom of the play rect, as big as it fits.
+  const h = Math.min(area.height - 10, (area.width - 20) * (480 / 400), 1000);
   const w = h * (400 / 480);
+  const sundaeTop = area.height - h;
+  // The counter top sits right under the bowl's foot (viewBox y 404), in screen points.
+  const counterY = area.y + sundaeTop + h * (404 / 480);
 
   return (
     <GameStage
@@ -163,6 +167,7 @@ export default function SweetsCreator({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${added} / ${total}`}
+      scene={<Parlor width={area.fullWidth} height={area.fullHeight} counterY={counterY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -177,28 +182,15 @@ export default function SweetsCreator({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.scene, { width: Math.min(area.width - 10, w * 1.3), height: h }]}>
-        <LinearGradient colors={['#FFE4F1', '#FFF7ED']} style={StyleSheet.absoluteFill} />
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 520 480"
-          preserveAspectRatio="xMidYMax slice"
-          style={StyleSheet.absoluteFill}>
-          {Array.from({ length: 12 }, (_, i) => (
-            <Rect key={i} x={i * 48} y={0} width={24} height={480} fill="#FBCFE8" opacity={0.45} />
-          ))}
-          <Rect x={0} y={410} width={520} height={70} fill="#F472B6" />
-          <Rect x={0} y={404} width={520} height={12} fill="#FDF2F8" />
-        </Svg>
+      <View style={{ width: area.width, height: area.height }}>
         {added < total ? (
           <View style={styles.next}>
-            <T size={15} weight="heavy" color="#BE185D">
+            <T size={22} weight="heavy" color="#BE185D">
               NEXT: {toppings[added].name.toUpperCase()}
             </T>
           </View>
         ) : null}
-        <View style={{ width: w, height: h }}>
+        <View style={{ position: 'absolute', left: (area.width - w) / 2, top: sundaeTop, width: w, height: h }}>
           {/* toppings land inside the bowl's space */}
           {toppings.slice(0, added).map((tp, i) => (
             <Animated.View key={`${round}-${i}`} entering={plop} style={StyleSheet.absoluteFill}>
@@ -237,16 +229,39 @@ export default function SweetsCreator({ game }: { game: GameInfo }) {
   );
 }
 
+/** The ice-cream parlor: candy-striped wall, with a pink counter along the bottom of the screen. */
+function Parlor({ width: W, height: H, counterY }: { width: number; height: number; counterY: number }) {
+  const c = Math.min(counterY, H - 60);
+  return (
+    <>
+      <LinearGradient colors={['#FFE4F1', '#FFF7ED']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        {Array.from({ length: Math.ceil(W / 64) + 1 }, (_, i) => (
+          <Rect key={i} x={i * 64} y={0} width={32} height={c} fill="#FBCFE8" opacity={0.45} />
+        ))}
+        <Rect x={0} y={c} width={W} height={H - c} fill="#F472B6" />
+        <Rect x={0} y={c - 8} width={W} height={16} fill="#FDF2F8" />
+        {Array.from({ length: Math.ceil(W / 80) }, (_, i) => (
+          <Circle key={i} cx={i * 80 + 40} cy={c + 34} r={7} fill="#FDF2F8" opacity={0.5} />
+        ))}
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  scene: { borderRadius: 34, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center' },
   next: {
     position: 'absolute',
-    top: 14,
-    left: 16,
+    top: 8,
+    left: 8,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     zIndex: 2,
+    shadowColor: '#BE185D',
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
 });

@@ -59,10 +59,10 @@ export default function WordSort({ game }: { game: GameInfo }) {
   const current = items[index];
   const w = area.width;
   const h = area.height;
-  const hiveW = Math.min(230, (w - 60) / 3);
+  const hiveW = Math.min(290, (w - 60) / 3);
   const hiveH = hiveW * 1.05;
   const hiveTop = h - hiveH - 10;
-  const beeSize = Math.min(150, h * 0.24);
+  const beeSize = Math.min(210, h * 0.3);
   const beeX = w / 2;
   const beeY = Math.max(beeSize / 2 + 30, hiveTop * 0.42);
   const hiveCenter = (i: number) => ({ x: (w / 3) * (i + 0.5), y: hiveTop + hiveH * 0.55 });
@@ -115,6 +115,17 @@ export default function WordSort({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${index} / ${total}`}
+      scene={
+        <>
+          <LinearGradient
+            colors={['#BDE7FF', '#E9F8FF', '#D7F5C2']}
+            locations={[0, 0.55, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <Sun left={area.x + w * 0.62} top={area.y + 10} />
+          <Grass width={area.fullWidth} height={area.fullHeight - (area.y + hiveTop + hiveH * 0.7)} />
+        </>
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -129,14 +140,7 @@ export default function WordSort({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.meadow, { width: w, height: h }]}>
-        <LinearGradient
-          colors={['#BDE7FF', '#E9F8FF', '#D7F5C2']}
-          locations={[0, 0.55, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-        <Sun />
-        <Grass width={w} />
+      <View style={{ width: w, height: h }}>
         {FAMILIES.map((f, i) => {
           const c = hiveCenter(i);
           return (
@@ -349,14 +353,14 @@ function Hive({
   );
 }
 
-function Sun() {
+function Sun({ left, top }: { left: number; top: number }) {
   const spin = useSharedValue(0);
   useEffect(() => {
     spin.value = withRepeat(withTiming(360, { duration: 20000, easing: Easing.linear }), -1);
   }, [spin]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   return (
-    <Animated.View style={[{ position: 'absolute', right: 18, top: 14 }, style]}>
+    <Animated.View style={[{ position: 'absolute', left, top }, style]}>
       <Svg width={90} height={90} viewBox="0 0 100 100">
         {Array.from({ length: 12 }, (_, i) => (
           <Rect
@@ -376,13 +380,15 @@ function Sun() {
   );
 }
 
-function Grass({ width }: { width: number }) {
+/** The meadow along the bottom of the screen; the hives stand on it. */
+function Grass({ width, height }: { width: number; height: number }) {
+  const h = Math.max(70, height);
   return (
     <Animated.View entering={FadeInDown} style={{ position: 'absolute', bottom: 0, left: 0 }}>
-      <Svg width={width} height={70} viewBox={`0 0 ${width} 70`}>
-        <Path d={`M0 30 Q${width / 4} 0 ${width / 2} 26 T${width} 22 V70 H0 Z`} fill="#86EFAC" />
+      <Svg width={width} height={h} viewBox={`0 0 ${width} ${h}`}>
+        <Path d={`M0 30 Q${width / 4} 0 ${width / 2} 26 T${width} 22 V${h} H0 Z`} fill="#86EFAC" />
         {Array.from({ length: Math.ceil(width / 70) }, (_, i) => (
-          <G key={i} transform={`translate(${i * 70 + 20} 46)`}>
+          <G key={i} transform={`translate(${i * 70 + 20} ${46 + (i % 2) * Math.min(40, h - 70)})`}>
             <Circle r={6} fill={['#F472B6', '#FFFFFF', '#FACC15'][i % 3]} />
             <Circle r={2.5} fill="#F59E0B" />
           </G>
@@ -393,7 +399,6 @@ function Grass({ width }: { width: number }) {
 }
 
 const styles = StyleSheet.create({
-  meadow: { borderRadius: 34, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF' },
   bee: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end' },
   wordTag: {
     position: 'absolute',

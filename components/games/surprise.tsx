@@ -13,14 +13,27 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, Path, Polygon, Text as SvgText } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { Bouncy } from '@/components/app/glass';
 import { T } from '@/components/app/ui';
-import { GameStage, MicButton, PermissionNote, useAreaSize, useFinMood, useSayWord } from '@/components/games/kit';
+import {
+  type AreaSize,
+  GameStage,
+  MicButton,
+  PermissionNote,
+  useAreaSize,
+  useFinMood,
+  useSayWord,
+} from '@/components/games/kit';
 import { GameInfo } from '@/constants/games';
 import { pickWords, shuffle } from '@/lib/game-words';
 
 const ROUNDS = 6;
+const GAP = 16; // between tiles
+const STOP = 210; // STOP button size
+const SIDE_COL = 250; // score + STOP column, beside the board
+const SIDE_ROW = STOP + 10; // score + STOP row, under the board
 type Tile = { kind: 'points'; value: number } | { kind: 'double' } | { kind: 'monster'; color: string };
 
 const POINT_VALUES = [150, 250, 300, 400, 450, 500, 550, 750, 900, 1000, 1250];
@@ -134,8 +147,12 @@ export default function Surprise({ game }: { game: GameInfo }) {
     }, 1900);
   };
 
-  const side = Math.min(area.width - 220, area.height - 20, 620);
-  const tileSize = (side - 16 * 3 - 24) / 4;
+  // The board fills the play rect, with the score + STOP beside it (wide) or under it (tall).
+  const besideSide = Math.min(area.width - SIDE_COL - 24, area.height);
+  const underSide = Math.min(area.width, area.height - SIDE_ROW - 20);
+  const stacked = underSide > besideSide;
+  const side = Math.floor(Math.max(besideSide, underSide));
+  const tileSize = (side - GAP * 3) / 4;
 
   return (
     <GameStage
@@ -144,6 +161,7 @@ export default function Surprise({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`Round ${Math.min(round + 1, ROUNDS)} / ${ROUNDS}`}
+      scene={<ShowStage area={area} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -158,7 +176,7 @@ export default function Surprise({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={styles.row}>
+      <View style={[styles.row, stacked && styles.column]}>
         <View style={[styles.board, { width: side, height: side }]}>
           {tiles.map((t, i) => (
             <TileView
@@ -171,13 +189,13 @@ export default function Surprise({ game }: { game: GameInfo }) {
             />
           ))}
         </View>
-        <View style={styles.side}>
+        <View style={[styles.side, stacked && styles.sideRow]}>
           <View style={styles.score}>
-            <T size={14} weight="heavy" color="#7C2D12">
+            <T size={20} weight="heavy" color="#7C2D12">
               SCORE
             </T>
             <Animated.View key={score} entering={ZoomIn.springify().damping(10)}>
-              <T size={44} weight="fun" color="#E5484D">
+              <T size={60} weight="fun" color="#E5484D">
                 {score}
               </T>
             </Animated.View>
@@ -292,7 +310,7 @@ function StopButton({ enabled, onPress }: { enabled: boolean; onPress: () => voi
   return (
     <Bouncy waitForFlip={false} onPress={onPress} disabled={!enabled} accessibilityLabel="Stop">
       <Animated.View style={[{ opacity: enabled ? 1 : 0.4 }, style]}>
-        <Svg width={170} height={170} viewBox="0 0 100 100">
+        <Svg width={STOP} height={STOP} viewBox="0 0 100 100">
           <Polygon points={oct} fill="#B91C1C" transform="translate(0 3)" />
           <Polygon points={oct} fill="#E5484D" stroke="#FFFFFF" strokeWidth={4} />
           <Path
@@ -312,27 +330,75 @@ function StopButton({ enabled, onPress }: { enabled: boolean; onPress: () => voi
   );
 }
 
+/** A game-show stage filling the whole screen: deep purple, spotlights, sparkles and marquee bulbs. */
+function ShowStage({ area }: { area: AreaSize }) {
+  const W = area.fullWidth;
+  const H = area.fullHeight;
+  const bulbs = Math.ceil(W / 56);
+  const sparkles = Array.from({ length: 22 }, (_, i) => ({
+    x: ((i * 457) % 1000) / 1000,
+    y: 0.12 + (((i * 677) % 1000) / 1000) * 0.72,
+  }));
+  return (
+    <>
+      <LinearGradient colors={['#1E1B4B', '#312E81', '#4C1D95']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Path
+          d={`M${W * 0.12} 0 L${W * 0.2} 0 L${W * 0.42} ${H} L${W * 0.02} ${H} Z`}
+          fill="#FDE047"
+          fillOpacity={0.07}
+        />
+        <Path
+          d={`M${W * 0.8} 0 L${W * 0.88} 0 L${W * 0.98} ${H} L${W * 0.58} ${H} Z`}
+          fill="#F0ABFC"
+          fillOpacity={0.07}
+        />
+        {sparkles.map((sp, i) => (
+          <Circle
+            key={i}
+            cx={sp.x * W}
+            cy={sp.y * H}
+            r={2 + (i % 3)}
+            fill="#FFFFFF"
+            fillOpacity={0.35 + (i % 3) * 0.15}
+          />
+        ))}
+        <Ellipse cx={W / 2} cy={H + 30} rx={W * 0.6} ry={H * 0.12} fill="#6D28D9" fillOpacity={0.6} />
+        {Array.from({ length: bulbs }, (_, i) => (
+          <Circle
+            key={`b${i}`}
+            cx={i * 56 + 28}
+            cy={H - 14}
+            r={7}
+            fill={i % 2 ? '#FDE047' : '#FFFFFF'}
+            fillOpacity={0.85}
+          />
+        ))}
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  column: { flexDirection: 'column', gap: 20 },
   board: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    padding: 12,
-    borderRadius: 30,
-    backgroundColor: '#1E1B4B',
+    gap: GAP,
     alignContent: 'center',
     justifyContent: 'center',
   },
   tile: { borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   glow: { shadowColor: '#FDE047', shadowOpacity: 1, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
-  side: { alignItems: 'center', gap: 20 },
+  side: { alignItems: 'center', gap: 24 },
+  sideRow: { flexDirection: 'row', gap: 40 },
   score: {
     backgroundColor: '#FFF7ED',
-    borderRadius: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 10,
+    borderRadius: 28,
+    paddingHorizontal: 26,
+    paddingVertical: 12,
     alignItems: 'center',
-    minWidth: 160,
+    minWidth: 200,
   },
 });

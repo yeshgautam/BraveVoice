@@ -4,12 +4,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { Bouncy } from '@/components/app/glass';
 import { T } from '@/components/app/ui';
 import { GLYPHS, GlyphKey } from '@/components/characters/glyphs';
-import { GameStage, MicButton, PermissionNote, useAreaSize, useFinMood, useSayWord } from '@/components/games/kit';
+import {
+  type AreaSize,
+  GameStage,
+  MicButton,
+  PermissionNote,
+  useAreaSize,
+  useFinMood,
+  useSayWord,
+} from '@/components/games/kit';
 import { GameInfo } from '@/constants/games';
 import { pickWords, shuffle } from '@/lib/game-words';
 
@@ -23,6 +32,8 @@ const PICTURES: { glyph: GlyphKey; color: string }[] = [
   { glyph: 'kite', color: '#22A55B' },
   { glyph: 'music', color: '#F97316' },
 ];
+
+const GAP = 18;
 
 type Card = { word: string; pic: number; up: boolean; matched: boolean };
 
@@ -42,8 +53,9 @@ export default function MemoryMatch({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
 
   const pairs = cards.filter((c) => c.matched).length / 2;
-  const w = Math.min(170, (area.width - 60) / 4);
-  const h = Math.min(w * 1.2, (area.height - 40) / 3);
+  // 4 × 3 cards filling the play rect.
+  const w = Math.floor(Math.min((area.width - GAP * 3) / 4, (area.height - GAP * 2) / 3 / 1.2));
+  const h = Math.floor(Math.min(w * 1.2, (area.height - GAP * 2) / 3));
 
   const reset = useCallback(() => {
     setCards(deal());
@@ -89,6 +101,7 @@ export default function MemoryMatch({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${pairs} / 6`}
+      scene={<StarrySky area={area} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -103,7 +116,7 @@ export default function MemoryMatch({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.grid, { width: w * 4 + 42 }]}>
+      <View style={[styles.grid, { width: w * 4 + GAP * 3 }]}>
         {cards.map((c, i) => (
           <FlipCard
             key={i}
@@ -159,7 +172,7 @@ function FlipCard({
               <View key={i} style={[styles.backDot, { opacity: 0.25 + i * 0.15 }]} />
             ))}
           </View>
-          <T size={Math.min(28, w / 5)} weight="title" color="#FFFFFF">
+          <T size={Math.min(48, w / 4.6)} weight="title" color="#FFFFFF">
             {card.word}
           </T>
         </Animated.View>
@@ -177,7 +190,7 @@ function FlipCard({
             </G>
           </Svg>
           {card.matched ? (
-            <T size={14} weight="heavy" color={pic.color}>
+            <T size={Math.max(14, w * 0.08)} weight="heavy" color={pic.color}>
               MATCH!
             </T>
           ) : null}
@@ -187,8 +200,37 @@ function FlipCard({
   );
 }
 
+/** A soft twilight sky filling the whole screen, sprinkled with twinkly stars and a moon. */
+function StarrySky({ area }: { area: AreaSize }) {
+  const W = area.fullWidth;
+  const H = area.fullHeight;
+  // Deterministic sprinkle so the stars don't jump around on re-render.
+  const stars = Array.from({ length: 34 }, (_, i) => ({
+    x: ((i * 397) % 1000) / 1000,
+    y: ((i * 611) % 1000) / 1000,
+    r: 2 + (i % 3) * 1.5,
+  }));
+  return (
+    <>
+      <LinearGradient colors={['#C7D2FE', '#E9D5FF', '#FBCFE8']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={W * 0.9} cy={H * 0.14} r={54} fill="#FFFFFF" fillOpacity={0.85} />
+        <Circle cx={W * 0.9 + 20} cy={H * 0.14 - 12} r={48} fill="#D8CCFB" />
+        {stars.map((st, i) => (
+          <Circle key={i} cx={st.x * W} cy={st.y * H} r={st.r} fill="#FFFFFF" fillOpacity={0.55 + (i % 4) * 0.1} />
+        ))}
+        <Path
+          d={`M0 ${H * 0.86} Q${W * 0.3} ${H * 0.8} ${W * 0.6} ${H * 0.86} T${W} ${H * 0.84} V${H} H0 Z`}
+          fill="#F5B8DA"
+          fillOpacity={0.6}
+        />
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   card: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: 22,
@@ -199,6 +241,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   back: { backgroundColor: '#8B5CF6', borderColor: '#7C3AED' },
-  backPattern: { position: 'absolute', top: 12, flexDirection: 'row', gap: 6 },
-  backDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF' },
+  backPattern: { position: 'absolute', top: 16, flexDirection: 'row', gap: 8 },
+  backDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF' },
 });

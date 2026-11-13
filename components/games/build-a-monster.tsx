@@ -185,9 +185,36 @@ export default function BuildAMonster({ game }: { game: GameInfo }) {
     } else fin.cheer('Looking good! Say the next word.');
   };
 
-  const landscape = area.width > area.height;
-  const monsterH = Math.min(area.height - (landscape ? 30 : 190), area.width * (landscape ? 0.55 : 0.8), 560);
-  const traySize = Math.max(68, Math.min(96, (landscape ? area.height - 40 : area.width - 40) / 5.2));
+  const w = area.width;
+  const h = area.height;
+  const landscape = area.fullWidth > area.fullHeight;
+  // The item locker: a 3×3 grid beside the monster (landscape) or a 5×2 grid under him (portrait).
+  const GAP = 12;
+  const TRAY_PAD = 14;
+  const GUTTER = 24;
+  const cols = landscape ? 3 : 5;
+  const rows = Math.ceil(ITEMS.length / cols);
+  const traySize = Math.floor(
+    Math.max(
+      68,
+      landscape
+        ? Math.min(
+            140,
+            (h - TRAY_PAD * 2 - GAP * (rows - 1)) / rows,
+            (w * 0.42 - TRAY_PAD * 2 - GAP * (cols - 1)) / cols
+          )
+        : Math.min(140, (w - TRAY_PAD * 2 - GAP * (cols - 1)) / cols, (h * 0.32 - TRAY_PAD * 2 - GAP) / rows)
+    )
+  );
+  const trayW = cols * traySize + (cols - 1) * GAP + TRAY_PAD * 2 + 1;
+  const trayH = rows * traySize + (rows - 1) * GAP + TRAY_PAD * 2;
+  // The monster gets everything else, standing on the bottom of his region.
+  const regionW = landscape ? w - trayW - GUTTER : w;
+  const regionH = landscape ? h : h - trayH - GUTTER;
+  const monsterH = Math.min(regionH - 10, (regionW - 20) * (360 / 300), 900);
+  const monsterW = monsterH * (300 / 360);
+  // The grass in the scene starts just above the monster's feet (in screen points).
+  const groundY = area.y + regionH - monsterH * 0.07;
 
   return (
     <GameStage
@@ -196,6 +223,7 @@ export default function BuildAMonster({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${worn.length} / ${GOAL}`}
+      scene={<Backyard width={area.fullWidth} height={area.fullHeight} groundY={groundY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -210,19 +238,24 @@ export default function BuildAMonster({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.wrap, { flexDirection: landscape ? 'row' : 'column' }]}>
-        <View style={[styles.stage, { width: monsterH * 0.95, height: monsterH }]}>
-          <LinearGradient colors={['#D9F99D', '#BBF7D0', '#86EFAC']} style={StyleSheet.absoluteFill} />
-          <View style={styles.ground} />
-          <PlainMonster size={monsterH * 0.92} worn={worn} items={items} />
+      <View style={{ width: w, height: h }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: (regionW - monsterW) / 2,
+            top: regionH - monsterH,
+            width: monsterW,
+            height: monsterH,
+          }}>
+          <PlainMonster size={monsterH} worn={worn} items={items} />
         </View>
         <View
           style={[
             styles.tray,
             {
-              flexDirection: landscape ? 'column' : 'row',
-              flexWrap: 'wrap',
-              maxHeight: landscape ? monsterH : undefined,
+              width: trayW,
+              left: landscape ? w - trayW : (w - trayW) / 2,
+              top: landscape ? (h - trayH) / 2 : h - trayH,
             },
           ]}>
           {items.map((item, i) => {
@@ -244,6 +277,37 @@ export default function BuildAMonster({ game }: { game: GameInfo }) {
         </View>
       </View>
     </GameStage>
+  );
+}
+
+/** A sunny backyard: soft green sky glow and a grassy hill along the bottom of the screen. */
+function Backyard({ width: W, height: H, groundY }: { width: number; height: number; groundY: number }) {
+  const g = Math.min(groundY, H - 80);
+  return (
+    <>
+      <LinearGradient
+        colors={['#E0F7FF', '#ECFCCB', '#D9F99D']}
+        locations={[0, 0.6, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={W * 0.1} cy={H * 0.16} r={50} fill="#FDE047" />
+        <Circle cx={W * 0.1} cy={H * 0.16} r={72} fill="#FDE047" opacity={0.25} />
+        <G opacity={0.9} fill="#FFFFFF">
+          <Ellipse cx={W * 0.32} cy={H * 0.12} rx={76} ry={24} />
+          <Ellipse cx={W * 0.36} cy={H * 0.1} rx={48} ry={22} />
+          <Ellipse cx={W * 0.6} cy={H * 0.2} rx={64} ry={20} />
+        </G>
+        <Path
+          d={`M0 ${g} Q${W * 0.3} ${g - 60} ${W * 0.6} ${g - 10} T${W} ${g - 20} L${W} ${H} L0 ${H} Z`}
+          fill="#86EFAC"
+        />
+        <Path
+          d={`M0 ${g + 50} Q${W * 0.35} ${g + 20} ${W * 0.65} ${g + 46} T${W} ${g + 40} L${W} ${H} L0 ${H} Z`}
+          fill="#4ADE80"
+        />
+      </Svg>
+    </>
   );
 }
 
@@ -286,7 +350,7 @@ function TrayItem({
         )}
         {worn ? (
           <View style={styles.check}>
-            <Icon name="check" size={14} color="#FFFFFF" strokeWidth={3.4} />
+            <Icon name="check" size={18} color="#FFFFFF" strokeWidth={3.4} />
           </View>
         ) : null}
       </Animated.View>
@@ -367,29 +431,14 @@ function FlyOn({ size, w, children }: { size: number; w: number; children: React
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center', gap: 22 },
-  stage: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-  },
-  ground: {
-    position: 'absolute',
-    left: -30,
-    right: -30,
-    bottom: -50,
-    height: 110,
-    borderRadius: 200,
-    backgroundColor: '#4ADE80',
-  },
   tray: {
+    position: 'absolute',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     padding: 14,
     borderRadius: 28,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.88)',
     justifyContent: 'center',
     shadowColor: '#1A1F3A',
     shadowOpacity: 0.08,
@@ -409,9 +458,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -6,
     right: -6,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: '#22A55B',
     alignItems: 'center',
     justifyContent: 'center',

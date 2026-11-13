@@ -68,10 +68,10 @@ export default function MonsterMatch({ game }: { game: GameInfo }) {
   const r = rounds[round];
   const pride = Math.min(round, ROUNDS);
   const landscape = area.width > area.height * 1.1;
-  const monsterSize = Math.min(area.height * (landscape ? 0.62 : 0.48), area.width * (landscape ? 0.42 : 0.6), 380);
+  const monsterSize = Math.min(area.height * (landscape ? 0.66 : 0.48), area.width * (landscape ? 0.42 : 0.6), 520);
   const cardSize = Math.min(
     landscape ? (area.width - monsterSize - 80) / 2 - 10 : (area.width - 70) / 4,
-    170,
+    240,
     area.height * 0.32
   );
 
@@ -115,6 +115,12 @@ export default function MonsterMatch({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${Math.min(round, ROUNDS)} / ${ROUNDS}`}
+      scene={
+        <>
+          <LinearGradient colors={['#FEF3C7', '#FDE68A', '#FBCFE8']} style={StyleSheet.absoluteFill} />
+          <Confetti />
+        </>
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -129,9 +135,7 @@ export default function MonsterMatch({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.scene, { width: area.width, height: area.height }]}>
-        <LinearGradient colors={['#FEF3C7', '#FDE68A', '#FBCFE8']} style={StyleSheet.absoluteFill} />
-        <Confetti />
+      <View style={[styles.play, { width: area.width, height: area.height }]}>
         <View style={[styles.layout, { flexDirection: landscape ? 'row' : 'column' }]}>
           <View style={{ alignItems: 'center' }}>
             <Monster size={monsterSize} pride={pride} happy={!!right} />
@@ -147,7 +151,7 @@ export default function MonsterMatch({ game }: { game: GameInfo }) {
             ) : null}
             <View style={styles.stars}>
               {Array.from({ length: ROUNDS }, (_, i) => (
-                <Svg key={i} width={30} height={30} viewBox="0 0 24 24">
+                <Svg key={i} width={42} height={42} viewBox="0 0 24 24">
                   <Path
                     d={GLYPHS.star[0]}
                     fill={i < pride ? '#F59E0B' : '#FFFFFF'}
@@ -232,7 +236,7 @@ function Choice({
         </Svg>
         {right ? (
           <View style={styles.tick}>
-            <Svg width={22} height={22} viewBox="0 0 24 24">
+            <Svg width={28} height={28} viewBox="0 0 24 24">
               <Path d="M20 6 9 17l-5-5" stroke="#FFFFFF" strokeWidth={3.5} fill="none" strokeLinecap="round" />
             </Svg>
           </View>
@@ -346,9 +350,9 @@ function Confetti() {
             position: 'absolute',
             left: `${x * 100}%`,
             top: `${y * 100}%`,
-            width: 18,
-            height: 18,
-            borderRadius: 9,
+            width: 26,
+            height: 26,
+            borderRadius: 13,
             backgroundColor: c,
             opacity: 0.6,
           }}
@@ -359,23 +363,16 @@ function Confetti() {
 }
 
 const styles = StyleSheet.create({
-  scene: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  play: { alignItems: 'center', justifyContent: 'center' },
   layout: { alignItems: 'center', justifyContent: 'center', gap: 28, padding: 16 },
   bubble: {
     position: 'absolute',
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    paddingHorizontal: 22,
-    paddingVertical: 4,
-    borderWidth: 4,
+    paddingHorizontal: 28,
+    paddingVertical: 6,
+    borderWidth: 5,
     borderColor: '#22C55E',
   },
   stars: { flexDirection: 'row', gap: 4, marginTop: 6 },
@@ -393,11 +390,11 @@ const styles = StyleSheet.create({
   },
   tick: {
     position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    top: 10,
+    right: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#22C55E',
     alignItems: 'center',
     justifyContent: 'center',

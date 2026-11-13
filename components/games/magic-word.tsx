@@ -45,9 +45,12 @@ export default function MagicWord({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
 
   const spelled = filled >= word.length;
-  const slot = Math.min(110, (area.width - 60) / Math.max(word.length, 4) - 14);
-  const potionW = Math.min(104, (area.width - 40) / potions.length - 12);
-  const pic = Math.min(area.height * 0.34, 230);
+  const slot = Math.min(150, (area.width - 60) / Math.max(word.length, 4) - 14, area.height * 0.17);
+  const potionW = Math.min(150, (area.width - 40) / potions.length - 14, (area.height * 0.24) / 1.45);
+  const pic = Math.min(area.height * 0.34, 320);
+  // The potions stand on a shelf that runs the full width of the screen.
+  const SHELF_GAP = 28;
+  const shelfY = area.y + area.height - SHELF_GAP;
 
   const startWord = useCallback((list: string[], i: number) => {
     setPotions(brew(list[i]));
@@ -101,6 +104,7 @@ export default function MagicWord({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${Math.min(index, COUNT)} / ${COUNT}`}
+      scene={<StarrySky width={area.fullWidth} height={area.fullHeight} shelfY={shelfY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -115,43 +119,42 @@ export default function MagicWord({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.lab, { width: area.width - 10, height: area.height - 10 }]}>
-        <LinearGradient colors={['#312E81', '#4C1D95', '#6D28D9']} style={StyleSheet.absoluteFill} />
-        <Stars w={area.width} h={area.height} />
+      <View style={{ width: area.width, height: area.height }}>
+        <View style={styles.top}>
+          {/* the picture, on a glowing pedestal */}
+          <View style={{ alignItems: 'center' }}>
+            <View style={[styles.glow, { width: pic * 1.25, height: pic * 1.25, borderRadius: pic }]} />
+            <Animated.View
+              key={`${index}-${word}`}
+              entering={ZoomIn.springify().damping(11)}
+              style={[styles.picCard, { width: pic, height: pic }]}>
+              <WordPicture word={word} size={pic * 0.8} />
+            </Animated.View>
+            <Sparkles trigger={burst} size={pic * 1.8} />
+          </View>
 
-        {/* the picture, on a glowing pedestal */}
-        <View style={{ alignItems: 'center' }}>
-          <View style={[styles.glow, { width: pic * 1.25, height: pic * 1.25, borderRadius: pic }]} />
-          <Animated.View
-            key={`${index}-${word}`}
-            entering={ZoomIn.springify().damping(11)}
-            style={[styles.picCard, { width: pic, height: pic }]}>
-            <WordPicture word={word} size={pic * 0.8} />
-          </Animated.View>
-          <Sparkles trigger={burst} size={pic * 1.8} />
-        </View>
-
-        {/* letter slots */}
-        <View style={styles.slots}>
-          {word.split('').map((l, i) => (
-            <View
-              key={`${index}-${i}`}
-              style={[styles.slot, { width: slot, height: slot * 1.15 }, i < filled && styles.slotFull]}>
-              {i < filled ? (
-                <Animated.View entering={ZoomIn.springify().damping(9)}>
-                  <T size={slot * 0.62} weight="fun" color="#4C1D95">
-                    {l}
-                  </T>
-                </Animated.View>
-              ) : (
-                <View style={styles.slotLine} />
-              )}
-            </View>
-          ))}
+          {/* letter slots */}
+          <View style={styles.slots}>
+            {word.split('').map((l, i) => (
+              <View
+                key={`${index}-${i}`}
+                style={[styles.slot, { width: slot, height: slot * 1.15 }, i < filled && styles.slotFull]}>
+                {i < filled ? (
+                  <Animated.View entering={ZoomIn.springify().damping(9)}>
+                    <T size={slot * 0.62} weight="fun" color="#4C1D95">
+                      {l}
+                    </T>
+                  </Animated.View>
+                ) : (
+                  <View style={styles.slotLine} />
+                )}
+              </View>
+            ))}
+          </View>
         </View>
 
         {/* potions */}
-        <View style={styles.shelf}>
+        <View style={[styles.shelf, { marginBottom: SHELF_GAP }]}>
           {potions.map((p, i) => (
             <PotionBottle
               key={`${index}-${i}`}
@@ -162,7 +165,6 @@ export default function MagicWord({ game }: { game: GameInfo }) {
             />
           ))}
         </View>
-        <View style={styles.shelfBoard} />
       </View>
     </GameStage>
   );
@@ -239,10 +241,27 @@ function Bubbles({ color, w }: { color: string; w: number }) {
   );
 }
 
+/** The wizard's purple starry sky, with a wooden potion shelf across the whole screen. */
+function StarrySky({ width: W, height: H, shelfY }: { width: number; height: number; shelfY: number }) {
+  return (
+    <>
+      <LinearGradient colors={['#312E81', '#4C1D95', '#6D28D9']} style={StyleSheet.absoluteFill} />
+      <Stars w={W} h={H} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Circle cx={W * 0.08} cy={H * 0.16} r={40} fill="#FDE68A" opacity={0.9} />
+        <Circle cx={W * 0.08 + 16} cy={H * 0.16 - 10} r={36} fill="#3B2A8C" />
+        <Rect x={0} y={shelfY} width={W} height={22} rx={4} fill="#78350F" />
+        <Rect x={0} y={shelfY} width={W} height={6} fill="#A16207" />
+        <Rect x={0} y={shelfY + 22} width={W} height={H - shelfY - 22} fill="#2E1065" opacity={0.55} />
+      </Svg>
+    </>
+  );
+}
+
 function Stars({ w, h }: { w: number; h: number }) {
   const stars = useMemo(
     () =>
-      Array.from({ length: 22 }, () => ({
+      Array.from({ length: Math.round((w * h) / 30000) }, () => ({
         x: Math.random() * w,
         y: Math.random() * h * 0.6,
         r: 1 + Math.random() * 2.2,
@@ -259,15 +278,7 @@ function Stars({ w, h }: { w: number; h: number }) {
 }
 
 const styles = StyleSheet.create({
-  lab: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-    paddingVertical: 10,
-  },
+  top: { flex: 1, alignItems: 'center', justifyContent: 'space-evenly' },
   glow: { position: 'absolute', alignSelf: 'center', top: '-12%', backgroundColor: '#A78BFA', opacity: 0.35 },
   picCard: {
     borderRadius: 32,
@@ -289,16 +300,7 @@ const styles = StyleSheet.create({
   },
   slotFull: { backgroundColor: '#FDE68A', borderColor: '#FACC15', borderStyle: 'solid' },
   slotLine: { width: '50%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)', marginTop: '40%' },
-  shelf: { flexDirection: 'row', gap: 12, alignItems: 'flex-end', zIndex: 2 },
-  shelfBoard: {
-    position: 'absolute',
-    bottom: 24,
-    left: 30,
-    right: 30,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#78350F',
-  },
+  shelf: { flexDirection: 'row', gap: 14, alignItems: 'flex-end', alignSelf: 'center', zIndex: 2 },
   potionLabel: {
     position: 'absolute',
     left: '50%',

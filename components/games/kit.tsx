@@ -2,8 +2,9 @@
 //
 //   useSayWord   — one "say the word" attempt on the shared recording engine. Any real attempt
 //                  counts (stutters are never failures); only silence asks for another try.
-//   GameStage    — full-screen layout: top bar (back, title, progress), the game area, and Fin
-//                  in this game's outfit with a speech bubble and the big mic.
+//   GameStage    — full-screen layout: the game's scene fills the screen edge to edge; the top bar
+//                  (back, title, progress) and Fin (in this game's outfit, with a speech bubble and
+//                  the big mic) float over it.
 //   MicButton    — the big mic: shows the word to say; hold it down to talk, let go when done.
 //   WinOverlay   — confetti, Fin celebrating and the game's badge (saved as earned).
 //
@@ -25,15 +26,20 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Image as ExpoImage } from 'expo-image';
 
 import { Bouncy } from '@/components/app/glass';
+import { ART_SCENES } from '@/components/games/art-scenes';
 import { GameBadge } from '@/components/app/game-badge';
 import { CircleButton, Icon, T } from '@/components/app/ui';
 import { Character, CharacterAction } from '@/components/characters/character';
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { GameInfo } from '@/constants/games';
+import { STRATEGY_META, Strategy, useStrategy } from '@/contexts/strategy-context';
 import { useBraveMic } from '@/hooks/use-brave-mic';
+import type { FluencyHint } from '@/lib/brave-mic';
 import { earnBadge } from '@/lib/game-badges';
 import { finSpeak } from '@/lib/fin-voice';
 
@@ -71,17 +77,75 @@ function useMicNote() {
 // The attempt currently held down (one mic at a time), so the button can end it on release.
 let releaseHeld: (() => void) | null = null;
 
+/** Dev only (EXPO_PUBLIC_FAKE_MIC=1): the mic never touches audio; a hold of 0.4s+ counts as said and
+ *  a hold of 2s+ also counts as a smooth start — for playing games through in the simulator. */
+const FAKE_MIC = __DEV__ && process.env.EXPO_PUBLIC_FAKE_MIC === '1';
+
 /**
  * One "say the word" attempt on BraveMic, hold-to-talk: the mic listens only while the child holds
  * the button (say() on press-in, the button's release ends it). Resolves true for ANY heard
  * attempt — a sloppy or stuttered word is a brave try and counts; the match result is only a
  * bonus signal. Resolves false only if nothing was heard while the button was down.
  */
+/** How the last attempt went, for games that reward more than "said it" (never a penalty). */
+export type AttemptInfo = {
+  /** How long the mic was held — the length of a stretch / breath. */
+  heldMs: number;
+  /** The engine heard a smooth, easy start. */
+  smoothStart: boolean;
+  /** Disfluency signals the engine heard this attempt (repetition / prolongation / block).
+   *  Bonus-context only: games may respond with extra warmth or a strategy cue, never a penalty. */
+  hints: FluencyHint[];
+};
+
+/* ------------------------------------------------------------------ */
+/* Strategy coaching                                                    */
+/* ------------------------------------------------------------------ */
+
+// One kid-friendly cue per strategy, used when the engine heard a bumpy moment. Fin can also POSE
+// the strategy: every Strategy key is a CharacterAction, so fin.set(coach.action, coach.cue) shows
+// Fin modeling it. Always an invitation, never a correction.
+const STRATEGY_CUES: Record<Strategy, string> = {
+  easyOnset: 'Try a gentle breath first… haaa, then the word!',
+  lightContact: 'Soft lips, light touch — like a feather!',
+  slowSpeech: 'Nice and slow, like a turtle. No rush!',
+  stretchySpeech: 'Streeeetch it out, long and smooth!',
+  cancellation: 'Pause… take a breath… then once more, smooth!',
+};
+
+/** The active strategy as a coaching kit: Fin's pose, a cue line, icon and label. */
+export function useStrategyCoach() {
+  const { activeStrategy } = useStrategy();
+  const meta = STRATEGY_META[activeStrategy];
+  return {
+    strategy: activeStrategy,
+    /** Fin pose that models this strategy (every Strategy key is a CharacterAction). */
+    action: activeStrategy as CharacterAction,
+    cue: STRATEGY_CUES[activeStrategy],
+    icon: meta.icon,
+    label: meta.label,
+  };
+}
+
 export function useSayWord() {
+  const coach = useStrategyCoach();
+  const coachRef = useRef(coach);
+  coachRef.current = coach;
   const pending = useRef<((said: boolean) => void) | null>(null);
   const held = useRef(false);
+  const startedAt = useRef(0);
+  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [] });
   const settle = (said: boolean) => {
     const resolve = pending.current;
+    if (resolve) {
+      attempt.current = { ...attempt.current, heldMs: Date.now() - startedAt.current };
+      // The engine heard a bumpy moment (an "arrhythmia": repetition / prolongation / block).
+      // The attempt still fully counts — the only response is a gentle active-strategy cue.
+      if (said && attempt.current.hints.length) {
+        const c = coachRef.current;
+        setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
+      }
+    }
     pending.current = null;
     held.current = false;
     releaseHeld = null;
@@ -96,8 +160,14 @@ export function useSayWord() {
       settle(a.heardSomething);
     },
     onFluencyHint: (hint) => {
-      // Bonus only: a smooth start earns a star. Disfluency signals change nothing.
-      if (hint === 'smoothStart') setMicNote({ kind: 'bonus', text: '+⭐ Smooth start!', at: Date.now() });
+      // Bonus only: a smooth start earns a star. Disfluency signals are recorded for supportive
+      // coaching (see settle / AttemptInfo.hints) but never change the result.
+      if (hint === 'smoothStart') {
+        attempt.current = { ...attempt.current, smoothStart: true };
+        setMicNote({ kind: 'bonus', text: '+⭐ Smooth start!', at: Date.now() });
+      } else {
+        attempt.current = { ...attempt.current, hints: [...attempt.current.hints, hint] };
+      }
     },
     onVoiceStart: () => {
       if (micNote?.kind === 'encourage') setMicNote(null);
@@ -115,8 +185,21 @@ export function useSayWord() {
       if (pending.current) return false;
       setMicNote(null);
       held.current = true;
+      startedAt.current = Date.now();
+      attempt.current = { heldMs: 0, smoothStart: false, hints: [] };
       return new Promise<boolean>((resolve) => {
         pending.current = resolve;
+        if (FAKE_MIC) {
+          releaseHeld = () => {
+            const ms = Date.now() - startedAt.current;
+            attempt.current = { heldMs: ms, smoothStart: ms >= 2000, hints: [] };
+            pending.current = null;
+            held.current = false;
+            releaseHeld = null;
+            resolve(ms >= 400);
+          };
+          return;
+        }
         releaseHeld = () => {
           held.current = false;
           if (pending.current) mic.release();
@@ -130,7 +213,15 @@ export function useSayWord() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-  return { say, listening: mic.listening, level: mic.volume, denied: mic.permissionDenied };
+  return {
+    say,
+    listening: mic.listening,
+    /** Live mic volume while listening (for breath / power meters). */
+    level: mic.volume,
+    denied: mic.permissionDenied,
+    /** Read inside MicButton's onResult: how long it was held and whether it started smoothly. */
+    lastAttempt: () => attempt.current,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -170,28 +261,46 @@ export function useFinMood(initial: string) {
 /* Layout                                                               */
 /* ------------------------------------------------------------------ */
 
-const TOP_BAR = 70;
-const SIDE_W = 330; // landscape: Fin + mic column
-const SIDE_H = 236; // portrait: Fin + mic row
+const TOP_BAR = 76; // floating back button + title, over the scene
+const SIDE_W = 300; // landscape: Fin + mic column on the right (incl. its padding)
+const SIDE_H = 220; // portrait: Fin + mic row along the bottom
+const PAD = 20;
 
-/** Size of the game area (matches GameStage's layout), so boards fit portrait and landscape. */
-export function useAreaSize() {
-  const { width, height } = useWindowDimensions();
+/**
+ * Where a game draws. The game's scene fills the whole screen (`fullWidth` × `fullHeight`, drawn
+ * via GameStage's `scene` prop); the play rect (`x`, `y`, `width` × `height`, in screen points) is
+ * the part not covered by the floating top bar and the Fin + mic panel — put everything the kid
+ * taps or reads there. GameStage renders `children` inside the play rect, so children lay out
+ * from (0, 0) at `width` × `height`.
+ */
+export type AreaSize = { x: number; y: number; width: number; height: number; fullWidth: number; fullHeight: number };
+
+export function useAreaSize(): AreaSize {
+  const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const landscape = width > height;
-  const h = height - insets.top - insets.bottom - TOP_BAR - 16;
-  return landscape ? { width: width - 48 - SIDE_W - 12, height: h } : { width: width - 48, height: h - SIDE_H - 12 };
+  const landscape = W > H;
+  const y = insets.top + TOP_BAR;
+  const bottom = insets.bottom + PAD;
+  return landscape
+    ? { x: PAD, y, width: W - PAD - SIDE_W, height: H - y - bottom, fullWidth: W, fullHeight: H }
+    : { x: PAD, y, width: W - PAD * 2, height: H - y - bottom - SIDE_H, fullWidth: W, fullHeight: H };
 }
 
 /* ------------------------------------------------------------------ */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Full-screen game layout. No boxes: the game's `scene` (sky, court, meadow…) fills the whole
+ * screen edge to edge, the play pieces (`children`) sit in the play rect from useAreaSize(), and
+ * the back button, title, progress, Fin and the mic float on top of the scene.
+ */
 export function GameStage({
   game,
   progress,
   mood,
   mic,
   children,
+  scene,
   won,
   onPlayAgain,
   sideFin = true,
@@ -204,66 +313,94 @@ export function GameStage({
   mood: FinMood;
   /** The mic (or a hint when nothing to say right now). */
   mic: ReactNode;
+  /** The game's world, drawn full screen behind everything (size it with useAreaSize().fullWidth/fullHeight). */
+  scene?: ReactNode;
   children: ReactNode;
   won: boolean;
   onPlayAgain: () => void;
 }) {
   const router = useRouter();
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
+  const insets = useSafeAreaInsets();
+  const area = useAreaSize();
+  const landscape = area.fullWidth > area.fullHeight;
   const [c1, c2] = game.badge.colors;
+
+  const side = landscape
+    ? { left: area.fullWidth - SIDE_W, top: area.y, width: SIDE_W - PAD, height: area.height }
+    : { left: PAD, top: area.y + area.height + 12, width: area.width, height: SIDE_H - 12 };
 
   return (
     <View style={styles.fill}>
-      <LinearGradient colors={[`${c1}55`, '#F7F8FC', `${c2}33`]} style={StyleSheet.absoluteFill} />
-      <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
-        <View style={styles.topBar}>
-          <CircleButton icon="back" label="Back to games" onPress={() => router.back()} />
-          <GameBadge badge={game.badge} id={`stage-${game.id}`} size={52} />
-          <T size={30} weight="title" style={{ flex: 1 }} numberOfLines={1}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        {ART_SCENES[game.id] ? (
+          // Full-screen AI scene art for this game (landscape / portrait variants).
+          <ExpoImage
+            source={landscape ? ART_SCENES[game.id].l : ART_SCENES[game.id].p}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={250}
+          />
+        ) : (
+          scene ?? <LinearGradient colors={[`${c1}55`, '#F7F8FC', `${c2}33`]} style={StyleSheet.absoluteFill} />
+        )}
+      </View>
+
+      <View
+        style={{ position: 'absolute', left: area.x, top: area.y, width: area.width, height: area.height }}
+        pointerEvents="box-none">
+        <AutoFit>{children}</AutoFit>
+      </View>
+
+      <View style={[styles.topBar, { top: insets.top }]} pointerEvents="box-none">
+        <CircleButton icon="back" label="Back to games" onPress={() => router.back()} />
+        <View style={styles.titlePill}>
+          <GameBadge badge={game.badge} id={`stage-${game.id}`} size={44} />
+          <T size={26} weight="title" numberOfLines={1}>
             {game.name}
           </T>
-          {progress ? (
-            <View style={[styles.progress, { backgroundColor: c2 }]}>
-              <T size={20} weight="fun" color="#FFFFFF">
-                {progress}
-              </T>
-            </View>
-          ) : null}
         </View>
-        <View style={[styles.body, { flexDirection: landscape ? 'row' : 'column' }]}>
-          <AutoFit>{children}</AutoFit>
-          <View style={[styles.side, landscape ? { width: SIDE_W } : styles.sideRow]}>
-            {sideFin ? (
-              <View style={styles.finWrap}>
-                <Character kind="fin" size={landscape ? 240 : 190} action={mood.action} outfit={game.outfit} />
-              </View>
-            ) : null}
-            <View
-              style={
-                landscape
-                  ? { alignItems: 'center', gap: 14 }
-                  : { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20 }
-              }>
-              <Animated.View
-                key={mood.line}
-                entering={FadeInDown.duration(200)}
-                style={[styles.bubble, !landscape && { flex: 1, maxWidth: 420 }]}>
-                <T size={20} weight="bold" style={{ textAlign: 'center' }}>
-                  {mood.line}
-                </T>
-              </Animated.View>
-              {mic}
-            </View>
+        <View style={{ flex: 1 }} pointerEvents="none" />
+        {progress ? (
+          <View style={[styles.progress, { backgroundColor: c2 }]}>
+            <T size={20} weight="fun" color="#FFFFFF">
+              {progress}
+            </T>
           </View>
+        ) : null}
+      </View>
+
+      <View
+        style={[{ position: 'absolute', ...side }, landscape ? styles.side : styles.sideRow]}
+        pointerEvents="box-none">
+        {sideFin ? (
+          <View style={styles.finWrap} pointerEvents="none">
+            <Character kind="fin" size={landscape ? 220 : 180} action={mood.action} outfit={game.outfit} />
+          </View>
+        ) : null}
+        <View
+          style={
+            landscape
+              ? { alignItems: 'center', gap: 14 }
+              : { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20 }
+          }
+          pointerEvents="box-none">
+          <Animated.View
+            key={mood.line}
+            entering={FadeInDown.duration(200)}
+            style={[styles.bubble, !landscape && { flex: 1, maxWidth: 420 }]}>
+            <T size={20} weight="bold" style={{ textAlign: 'center' }}>
+              {mood.line}
+            </T>
+          </Animated.View>
+          {mic}
         </View>
-      </SafeAreaView>
+      </View>
       {won ? <WinOverlay game={game} onPlayAgain={onPlayAgain} /> : null}
     </View>
   );
 }
 
-/** Scales the game board up (or down) to fill the play area, so the game is the star of the screen. */
+/** Centers the play pieces in the play rect, scaling them up (or down) so the game fills it. */
 function AutoFit({ children }: { children: ReactNode }) {
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   const [content, setContent] = useState<{ w: number; h: number } | null>(null);
@@ -272,9 +409,11 @@ function AutoFit({ children }: { children: ReactNode }) {
   return (
     <View
       style={styles.area}
+      pointerEvents="box-none"
       onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <View
         style={{ transform: [{ scale }], opacity: content ? 1 : 0 }}
+        pointerEvents="box-none"
         onLayout={(e) => setContent({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {children}
       </View>
@@ -371,9 +510,11 @@ export function MicButton({
           </T>
         </Animated.View>
       ) : (
-        <T size={15} weight="bold" color="#6E6B88">
-          {active ? 'Listening… let go when done' : ready ? 'Hold the mic and say it' : ' '}
-        </T>
+        <View style={[styles.micNote, !(active || ready) && { opacity: 0 }]}>
+          <T size={15} weight="bold" color="#4B4868">
+            {active ? 'Listening… let go when done' : 'Hold the mic and say it'}
+          </T>
+        </View>
       )}
     </View>
   );
@@ -478,18 +619,30 @@ export function PermissionNote() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   topBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: TOP_BAR,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 32,
-    paddingTop: 8,
-    paddingBottom: 6,
+    gap: 14,
+    paddingHorizontal: 24,
+  },
+  titlePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 56,
+    paddingLeft: 6,
+    paddingRight: 22,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    maxWidth: 520,
   },
   progress: { borderRadius: 20, paddingHorizontal: 18, height: 44, justifyContent: 'center' },
-  body: { flex: 1, paddingHorizontal: 24, paddingBottom: 16, gap: 12 },
-  area: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  area: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   side: { alignItems: 'center', justifyContent: 'center', gap: 6 },
-  sideRow: { flexDirection: 'row', minHeight: SIDE_H, gap: 20, paddingHorizontal: 20 },
+  sideRow: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingHorizontal: 12 },
   finWrap: { alignItems: 'center' },
   bubble: {
     backgroundColor: '#FFFFFF',
@@ -513,6 +666,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'rgba(26,111,168,0.15)',
   },
+  micNote: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.85)' },
   micWrap: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
   micRing: { position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: CORAL },
   mic: {

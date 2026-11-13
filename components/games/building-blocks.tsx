@@ -15,11 +15,12 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import Svg, { Line, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { T } from '@/components/app/ui';
 import {
+  type AreaSize,
   GameStage,
   MicButton,
   PermissionNote,
@@ -33,6 +34,7 @@ import { pickWords } from '@/lib/game-words';
 
 const COLS = 8;
 const ROWS = 10;
+const TITLE_H = 60; // the "BUILD A ROCKET" label + its gap
 
 type Deco = 'window' | 'eyes' | 'door' | 'stripe';
 type Block = { x: number; y: number; w: number; h: number; color: string; deco?: Deco };
@@ -114,7 +116,8 @@ export default function BuildingBlocks({ game }: { game: GameInfo }) {
   const total = build.blocks.length;
   const done = placed >= total;
 
-  const cell = Math.floor(Math.min((area.width - 40) / COLS, (area.height - 70) / ROWS, 64));
+  // The build grid fills the play rect; it stands on the ground at the bottom.
+  const cell = Math.floor(Math.min(area.width / COLS, (area.height - TITLE_H) / ROWS));
   const W = cell * COLS;
   const H = cell * ROWS;
 
@@ -169,6 +172,7 @@ export default function BuildingBlocks({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${placed} / ${total}`}
+      scene={<SkyScene area={area} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -183,23 +187,41 @@ export default function BuildingBlocks({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={{ alignItems: 'center', gap: 10 }}>
+      <View
+        style={{ width: area.width, height: area.height, alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
         <View style={styles.title}>
-          <T size={16} weight="heavy" color="#475569">
+          <T size={22} weight="heavy" color="#475569">
             {done ? `YOU BUILT ${build.name.toUpperCase()}!` : `BUILD ${build.name.toUpperCase()}`}
           </T>
         </View>
-        <View style={[styles.plate, { width: W + 24, height: H + 24 }]}>
-          <LinearGradient colors={['#EEF6FF', '#DCEBFF']} style={StyleSheet.absoluteFill} />
-          <Svg width={W} height={H} style={{ position: 'absolute', left: 12, top: 12 }}>
+        <View style={{ width: W, height: H }}>
+          <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
             {Array.from({ length: COLS + 1 }, (_, i) => (
-              <Line key={`v${i}`} x1={i * cell} x2={i * cell} y1={0} y2={H} stroke="#C7DBF5" strokeWidth={1} />
+              <Line
+                key={`v${i}`}
+                x1={i * cell}
+                x2={i * cell}
+                y1={0}
+                y2={H}
+                stroke="#FFFFFF"
+                strokeOpacity={0.6}
+                strokeWidth={1.5}
+              />
             ))}
             {Array.from({ length: ROWS + 1 }, (_, i) => (
-              <Line key={`h${i}`} x1={0} x2={W} y1={i * cell} y2={i * cell} stroke="#C7DBF5" strokeWidth={1} />
+              <Line
+                key={`h${i}`}
+                x1={0}
+                x2={W}
+                y1={i * cell}
+                y2={i * cell}
+                stroke="#FFFFFF"
+                strokeOpacity={0.6}
+                strokeWidth={1.5}
+              />
             ))}
           </Svg>
-          <Animated.View style={[{ position: 'absolute', left: 12, top: 12, width: W, height: H }, liftStyle]}>
+          <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H }, liftStyle]}>
             {build.blocks.map((b, i) =>
               i >= placed ? (
                 <Animated.View
@@ -261,6 +283,32 @@ export default function BuildingBlocks({ game }: { game: GameInfo }) {
         </View>
       </View>
     </GameStage>
+  );
+}
+
+/** A big blue sky filling the whole screen, with clouds, a sun and green ground the build stands on. */
+function SkyScene({ area }: { area: AreaSize }) {
+  const W = area.fullWidth;
+  const H = area.fullHeight;
+  const ground = area.y + area.height; // the bottom of the build grid
+  return (
+    <>
+      <LinearGradient colors={['#A5D8FF', '#D7EEFF', '#EEF8FF']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={W * 0.1} cy={area.y + 70} r={50} fill="#FFE27A" />
+        <Circle cx={W * 0.1} cy={area.y + 70} r={72} fill="#FFE27A" fillOpacity={0.3} />
+        {[
+          [0.3, 0.2, 80],
+          [0.72, 0.12, 100],
+          [0.86, 0.42, 70],
+          [0.16, 0.5, 64],
+        ].map(([fx, fy, r], i) => (
+          <Ellipse key={i} cx={W * fx} cy={H * fy} rx={r} ry={r * 0.32} fill="#FFFFFF" fillOpacity={0.85} />
+        ))}
+        <Path d={`M0 ${ground - 6} Q${W / 2} ${ground - 26} ${W} ${ground - 6} V${H} H0 Z`} fill="#86D97B" />
+        <Rect x={0} y={ground + 12} width={W} height={Math.max(0, H - ground - 12)} fill="#6CC463" />
+      </Svg>
+    </>
   );
 }
 
@@ -326,8 +374,7 @@ function Decoration({ deco, cell, color }: { deco: Deco; cell: number; color: st
 }
 
 const styles = StyleSheet.create({
-  title: { backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6 },
-  plate: { borderRadius: 26, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF' },
+  title: { backgroundColor: '#FFFFFF', borderRadius: 20, paddingHorizontal: 22, paddingVertical: 8 },
   outline: {
     position: 'absolute',
     borderRadius: 8,

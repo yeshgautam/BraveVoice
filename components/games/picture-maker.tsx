@@ -89,8 +89,12 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
     fin.cheer('You earned it! Tap the picture to stick it.');
   };
 
-  const sceneW = Math.min(area.width - 10, (area.height - 150) * 1.6, 960);
-  const sceneH = sceneW / 1.6;
+  // The scene is the whole screen; the part of the play rect above the sticker tray is where you stick.
+  const gap = 16;
+  const stickerW = Math.min(140, (area.width - 12 * (COUNT - 1)) / COUNT);
+  const trayH = stickerW + 34;
+  const sceneW = area.width;
+  const sceneH = area.height - trayH - gap;
 
   const place = (x: number, y: number) => {
     if (holding === null) {
@@ -100,10 +104,10 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
       );
     }
     const size = Math.max(70, sceneW * (0.11 + Math.random() * 0.05));
-    const next = [
-      ...placed,
-      { pic: tray[holding].pic, x: x - size / 2, y: y - size / 2, size, tilt: -10 + Math.random() * 20 },
-    ];
+    // keep the sticker on the picture (clear of the tray and the screen edges)
+    const left = Math.max(0, Math.min(sceneW - size, x - size / 2));
+    const top = Math.max(0, Math.min(sceneH - size, y - size / 2));
+    const next = [...placed, { pic: tray[holding].pic, x: left, y: top, size, tilt: -10 + Math.random() * 20 }];
     setPlaced(next);
     setUsed((u) => u.map((v, i) => v || i === holding));
     setHolding(null);
@@ -113,9 +117,6 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
     } else fin.cheer(pick(['Perfect spot!', 'So pretty!', 'Love it!', 'Great idea!']));
   };
 
-  const trayW = Math.min(sceneW, 900);
-  const stickerW = Math.min(104, (trayW - 16 * 2 - 10 * (COUNT - 1)) / COUNT);
-
   return (
     <GameStage
       game={game}
@@ -123,6 +124,7 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${placed.length} / ${COUNT}`}
+      scene={<Backdrop scene={scene} w={area.fullWidth} h={area.fullHeight} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -137,13 +139,12 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={{ alignItems: 'center', gap: 14 }}>
+      <View style={{ width: area.width, height: area.height, alignItems: 'center', gap }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Scene — tap to place your sticker"
           onPress={(e) => place(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-          style={[styles.scene, { width: sceneW, height: sceneH }, holding !== null && styles.sceneReady]}>
-          <Backdrop scene={scene} w={sceneW} h={sceneH} />
+          style={{ width: sceneW, height: sceneH }}>
           {placed.map((p, i) => (
             <Animated.View
               key={i}
@@ -155,15 +156,15 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
           ))}
           {holding !== null ? (
             <Animated.View entering={FadeIn} pointerEvents="none" style={styles.hint}>
-              <Icon name="star" size={18} color="#FFFFFF" strokeWidth={2.4} />
-              <T size={15} weight="heavy" color="#FFFFFF">
+              <Icon name="star" size={26} color="#FFFFFF" strokeWidth={2.4} />
+              <T size={22} weight="heavy" color="#FFFFFF">
                 Tap anywhere to stick your {tray[holding].word}!
               </T>
             </Animated.View>
           ) : null}
         </Pressable>
 
-        <View style={[styles.tray, { width: trayW }]}>
+        <View style={[styles.tray, { width: area.width, height: trayH }]}>
           {tray.map((s, i) => {
             const on = asking === i || holding === i;
             return (
@@ -176,7 +177,7 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
                 <View
                   style={[
                     styles.sticker,
-                    { width: stickerW, height: stickerW + 26 },
+                    { width: stickerW, height: stickerW + 34 },
                     on && styles.stickerOn,
                     used[i] && { opacity: 0.3 },
                   ]}>
@@ -185,15 +186,15 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
                   </View>
                   {!earned[i] ? (
                     <View style={styles.lock}>
-                      <Icon name="lock" size={14} color="#FFFFFF" strokeWidth={2.8} />
+                      <Icon name="lock" size={18} color="#FFFFFF" strokeWidth={2.8} />
                     </View>
                   ) : used[i] ? (
                     <Animated.View entering={ZoomIn} style={[styles.lock, { backgroundColor: '#22A55B' }]}>
-                      <Icon name="check" size={14} color="#FFFFFF" strokeWidth={3} />
+                      <Icon name="check" size={18} color="#FFFFFF" strokeWidth={3} />
                     </Animated.View>
                   ) : null}
                   <T
-                    size={Math.min(15, stickerW / 6)}
+                    size={Math.min(22, stickerW / 6)}
                     weight="title"
                     color={on ? '#FFFFFF' : '#1F2433'}
                     numberOfLines={1}>
@@ -209,28 +210,38 @@ export default function PictureMaker({ game }: { game: GameInfo }) {
   );
 }
 
+/** The picture you decorate, filling the whole screen. Drawn on a 400×250 grid scaled to the screen. */
 function Backdrop({ scene, w, h }: { scene: Scene; w: number; h: number }) {
+  const X = (x: number) => (x * w) / 400;
+  const Y = (y: number) => (y * h) / 250;
+  const k = Math.min(w / 400, h / 250);
   if (scene === 'beach') {
     return (
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <LinearGradient colors={['#7DD3FC', '#E0F2FE']} style={StyleSheet.absoluteFill} />
-        <Svg width={w} height={h} viewBox="0 0 400 250" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-          <Path d="M0 130 Q100 118 200 130 T400 130 L400 250 L0 250 Z" fill="#38BDF8" />
+        <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
           <Path
-            d="M0 150 Q50 142 100 150 T200 150 T300 150 T400 150"
+            d={`M0 ${Y(130)} Q${X(100)} ${Y(118)} ${X(200)} ${Y(130)} T${X(400)} ${Y(130)} L${w} ${h} L0 ${h} Z`}
+            fill="#38BDF8"
+          />
+          <Path
+            d={`M0 ${Y(150)} Q${X(50)} ${Y(142)} ${X(100)} ${Y(150)} T${X(200)} ${Y(150)} T${X(300)} ${Y(150)} T${X(400)} ${Y(150)}`}
             stroke="#E0F2FE"
-            strokeWidth={3}
+            strokeWidth={3 * k}
             fill="none"
             opacity={0.7}
           />
-          <Path d="M0 180 C80 166 160 186 240 176 C300 168 360 178 400 172 L400 250 L0 250 Z" fill="#FDE68A" />
+          <Path
+            d={`M0 ${Y(180)} C${X(80)} ${Y(166)} ${X(160)} ${Y(186)} ${X(240)} ${Y(176)} C${X(300)} ${Y(168)} ${X(360)} ${Y(178)} ${w} ${Y(172)} L${w} ${h} L0 ${h} Z`}
+            fill="#FDE68A"
+          />
           {[
             [40, 220],
             [140, 232],
             [300, 214],
             [360, 236],
           ].map(([x, y]) => (
-            <Ellipse key={`${x}`} cx={x} cy={y} rx={6} ry={3} fill="#F2C94C" />
+            <Ellipse key={`${x}`} cx={X(x)} cy={Y(y)} rx={6 * k} ry={3 * k} fill="#F2C94C" />
           ))}
         </Svg>
       </View>
@@ -239,9 +250,15 @@ function Backdrop({ scene, w, h }: { scene: Scene; w: number; h: number }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient colors={['#BAE6FD', '#F0F9FF']} style={StyleSheet.absoluteFill} />
-      <Svg width={w} height={h} viewBox="0 0 400 250" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-        <Path d="M0 140 C80 110 150 130 220 120 C290 110 350 128 400 118 L400 250 L0 250 Z" fill="#86EFAC" />
-        <Path d="M0 180 C90 160 180 176 260 168 C330 162 370 172 400 168 L400 250 L0 250 Z" fill="#4ADE80" />
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Path
+          d={`M0 ${Y(140)} C${X(80)} ${Y(110)} ${X(150)} ${Y(130)} ${X(220)} ${Y(120)} C${X(290)} ${Y(110)} ${X(350)} ${Y(128)} ${w} ${Y(118)} L${w} ${h} L0 ${h} Z`}
+          fill="#86EFAC"
+        />
+        <Path
+          d={`M0 ${Y(180)} C${X(90)} ${Y(160)} ${X(180)} ${Y(176)} ${X(260)} ${Y(168)} C${X(330)} ${Y(162)} ${X(370)} ${Y(172)} ${w} ${Y(168)} L${w} ${h} L0 ${h} Z`}
+          fill="#4ADE80"
+        />
         {[
           [30, 200, '#F472B6'],
           [90, 226, '#FACC15'],
@@ -249,7 +266,7 @@ function Backdrop({ scene, w, h }: { scene: Scene; w: number; h: number }) {
           [260, 232, '#F472B6'],
           [350, 206, '#FACC15'],
         ].map(([x, y, c]) => (
-          <Circle key={`${x}`} cx={x as number} cy={y as number} r={4} fill={c as string} />
+          <Circle key={`${x}`} cx={X(x as number)} cy={Y(y as number)} r={4 * k} fill={c as string} />
         ))}
       </Svg>
     </View>
@@ -257,17 +274,6 @@ function Backdrop({ scene, w, h }: { scene: Scene; w: number; h: number }) {
 }
 
 const styles = StyleSheet.create({
-  scene: {
-    borderRadius: 30,
-    overflow: 'hidden',
-    borderWidth: 5,
-    borderColor: '#FFFFFF',
-    shadowColor: '#1A1F3A',
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  sceneReady: { borderColor: '#E8724A' },
   hint: {
     position: 'absolute',
     top: 12,
@@ -276,36 +282,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: 'rgba(232,114,74,0.92)',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  tray: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.75)',
     borderRadius: 26,
+    paddingHorizontal: 20,
     paddingVertical: 10,
-    paddingHorizontal: 16,
   },
+  tray: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12 },
   sticker: {
-    borderRadius: 20,
+    borderRadius: 24,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: 'rgba(26,111,168,0.15)',
+    shadowColor: '#1A1F3A',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
   },
   stickerOn: { backgroundColor: '#E8724A', borderColor: '#E8724A' },
   lock: {
     position: 'absolute',
     top: 6,
     right: 6,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: '#475569',
     alignItems: 'center',
     justifyContent: 'center',

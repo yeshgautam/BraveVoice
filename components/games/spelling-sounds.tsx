@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { T } from '@/components/app/ui';
 import { GameStage, MicButton, PermissionNote, useAreaSize, useFinMood, useSayWord } from '@/components/games/kit';
@@ -61,9 +61,12 @@ export default function SpellingSounds({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
 
   const item = items[Math.min(index, items.length - 1)];
-  const pic = Math.min(area.height * 0.32, 220);
-  const chunk = Math.min(118, (area.width - 80) / 4);
-  const bee = Math.min(140, (area.width - 60) / 4 - 10);
+  const pic = Math.min(area.height * 0.32, 320);
+  const chunk = Math.min(170, (area.width - 80) / 4, area.height * 0.19);
+  const bee = Math.min(200, (area.width - 60) / 4 - 14, area.height * 0.24);
+  // Bees buzz just above the bottom of the play rect; the meadow grass starts behind their middle.
+  const BEE_GAP = 16;
+  const grassY = area.y + area.height - BEE_GAP - bee * 1.05 * 0.45;
 
   const reset = () => {
     setItems(deal());
@@ -110,6 +113,7 @@ export default function SpellingSounds({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${Math.min(index, items.length)} / ${items.length}`}
+      scene={<SunnyMeadow width={area.fullWidth} height={area.fullHeight} grassY={grassY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -124,13 +128,11 @@ export default function SpellingSounds({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.meadow, { width: area.width - 10, height: area.height - 10 }]}>
-        <LinearGradient colors={['#BAE6FD', '#E0F2FE', '#DCFCE7']} style={StyleSheet.absoluteFill} />
-        <View style={styles.grass} />
+      <View style={[styles.meadow, { width: area.width, height: area.height, paddingBottom: BEE_GAP }]}>
         <Hive done={Math.min(index, items.length)} total={items.length} />
 
         <View style={styles.tag}>
-          <T size={16} weight="heavy" color="#FFFFFF">
+          <T size={22} weight="heavy" color="#FFFFFF">
             {item.where.toUpperCase()} SOUND
           </T>
         </View>
@@ -233,15 +235,41 @@ function Bee({
   );
 }
 
+/** Blue sky with a sun and clouds, and a flowery meadow along the bottom of the screen. */
+function SunnyMeadow({ width: W, height: H, grassY }: { width: number; height: number; grassY: number }) {
+  const g = Math.min(grassY, H - 80);
+  return (
+    <>
+      <LinearGradient colors={['#BAE6FD', '#E0F2FE', '#DCFCE7']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={W * 0.1} cy={H * 0.18} r={48} fill="#FDE047" />
+        <Circle cx={W * 0.1} cy={H * 0.18} r={70} fill="#FDE047" opacity={0.25} />
+        <Ellipse cx={W * 0.36} cy={H * 0.12} rx={78} ry={24} fill="#FFFFFF" opacity={0.85} />
+        <Ellipse cx={W * 0.4} cy={H * 0.1} rx={48} ry={22} fill="#FFFFFF" opacity={0.85} />
+        <Path
+          d={`M0 ${g} Q${W * 0.25} ${g - 50} ${W * 0.5} ${g - 8} T${W} ${g - 18} L${W} ${H} L0 ${H} Z`}
+          fill="#86EFAC"
+        />
+        {Array.from({ length: Math.ceil(W / 80) }, (_, i) => (
+          <G key={i} transform={`translate(${i * 80 + 30} ${g + 40 + (i % 3) * Math.max(0, (H - g - 70) / 3)})`}>
+            <Circle r={7} fill={['#F472B6', '#FFFFFF', '#FACC15'][i % 3]} />
+            <Circle r={3} fill="#F59E0B" />
+          </G>
+        ))}
+      </Svg>
+    </>
+  );
+}
+
 function Hive({ done, total }: { done: number; total: number }) {
   return (
     <View style={styles.hive}>
-      <Svg width={70} height={70} viewBox="0 0 70 70">
+      <Svg width={96} height={96} viewBox="0 0 70 70">
         <Path d="M35 4 Q60 8 62 30 Q66 56 35 66 Q4 56 8 30 Q10 8 35 4 Z" fill="#F59E0B" />
         <Path d="M10 22 H60 M7 36 H63 M10 50 H60" stroke="#B45309" strokeWidth={3} />
         <Circle cx={35} cy={56} r={6} fill="#78350F" />
       </Svg>
-      <T size={20} weight="fun" color="#B45309">
+      <T size={28} weight="fun" color="#B45309">
         {done}/{total}
       </T>
     </View>
@@ -249,25 +277,9 @@ function Hive({ done, total }: { done: number; total: number }) {
 }
 
 const styles = StyleSheet.create({
-  meadow: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-  },
-  grass: {
-    position: 'absolute',
-    left: -40,
-    right: -40,
-    bottom: -70,
-    height: 170,
-    borderRadius: 300,
-    backgroundColor: '#86EFAC',
-  },
-  hive: { position: 'absolute', top: 12, right: 16, alignItems: 'center' },
-  tag: { backgroundColor: '#F59E0B', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6 },
+  meadow: { alignItems: 'center', justifyContent: 'space-between' },
+  hive: { position: 'absolute', top: 0, right: 8, alignItems: 'center' },
+  tag: { backgroundColor: '#F59E0B', borderRadius: 20, paddingHorizontal: 22, paddingVertical: 8, marginTop: 8 },
   wordRow: { flexDirection: 'row', alignItems: 'center', gap: 26, flexWrap: 'wrap', justifyContent: 'center' },
   picCard: {
     borderRadius: 30,
@@ -289,7 +301,7 @@ const styles = StyleSheet.create({
   },
   chunkGap: { backgroundColor: '#FFFBEB', borderColor: '#F59E0B', borderStyle: 'dashed', borderWidth: 4 },
   chunkFound: { backgroundColor: '#FEF3C7', borderColor: '#F59E0B', borderWidth: 4 },
-  bees: { flexDirection: 'row', gap: 14 },
+  bees: { flexDirection: 'row', gap: 18 },
   beeSign: {
     marginTop: -4,
     backgroundColor: '#FFFFFF',

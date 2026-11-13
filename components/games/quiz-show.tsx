@@ -41,8 +41,12 @@ export default function QuizShow({ game }: { game: GameInfo }) {
   const [score, setScore] = useState(0);
   const [won, setWon] = useState(false);
 
-  const board = Math.min(area.width - 200, area.height - 20, 640);
-  const tile = Math.floor((board - 3 * 12 - 28 - 8) / 4);
+  const w = area.width;
+  const h = area.height;
+  const podiumW = 170;
+  const GAP = 16;
+  const board = Math.min(w - podiumW - 24, h - 10, 920);
+  const tile = Math.floor((board - 3 * GAP) / 4);
 
   const reset = useCallback(() => {
     setTiles(deal());
@@ -73,6 +77,7 @@ export default function QuizShow({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${score} / ${TARGET}`}
+      scene={<Studio width={area.fullWidth} height={area.fullHeight} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -87,26 +92,23 @@ export default function QuizShow({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={styles.row}>
+      <View style={[styles.row, { width: w, height: h }]}>
         <Podium score={score}>
-          <Character kind="fin" size={92} still outfit={game.outfit} />
+          <Character kind="fin" size={110} still outfit={game.outfit} />
         </Podium>
-        <LinearGradient colors={['#1E3A8A', '#312E81']} style={[styles.board, { width: board, height: board }]}>
-          <Lights />
-          <View style={styles.grid}>
-            {tiles.map((t, i) => (
-              <ShowTile
-                key={i}
-                n={i + 1}
-                tile={t}
-                size={tile}
-                selected={sel === i}
-                color={TILE_COLORS[i % TILE_COLORS.length]}
-                onPress={!t.open && !voice.listening ? () => setSel(i) : undefined}
-              />
-            ))}
-          </View>
-        </LinearGradient>
+        <View style={[styles.grid, { width: board, gap: GAP }]}>
+          {tiles.map((t, i) => (
+            <ShowTile
+              key={i}
+              n={i + 1}
+              tile={t}
+              size={tile}
+              selected={sel === i}
+              color={TILE_COLORS[i % TILE_COLORS.length]}
+              onPress={!t.open && !voice.listening ? () => setSel(i) : undefined}
+            />
+          ))}
+        </View>
       </View>
     </GameStage>
   );
@@ -123,18 +125,18 @@ function Podium({ score, children }: { score: number; children: React.ReactNode 
     <View style={styles.podium}>
       {children}
       <View style={styles.podiumBox}>
-        <T size={14} weight="heavy" color="#FDE68A">
+        <T size={18} weight="heavy" color="#FDE68A">
           SCORE
         </T>
         <Animated.View style={style}>
-          <T size={36} weight="fun" color="#FFFFFF">
+          <T size={44} weight="fun" color="#FFFFFF">
             {score}
           </T>
         </Animated.View>
         <View style={styles.meter}>
           <View style={[styles.meterFill, { height: `${pct * 100}%` }]} />
         </View>
-        <T size={13} weight="bold" color="#C7D2FE">
+        <T size={16} weight="bold" color="#C7D2FE">
           Goal {TARGET}
         </T>
       </View>
@@ -181,7 +183,7 @@ function ShowTile({
             {n}
           </T>
           {selected ? (
-            <T size={Math.min(18, size / 5)} weight="title" color="#FDE68A">
+            <T size={Math.min(30, size / 5)} weight="title" color="#FDE68A">
               {tile.word}
             </T>
           ) : null}
@@ -193,7 +195,7 @@ function ShowTile({
           <T size={size * 0.24} weight="fun" color="#B45309">
             {tile.points}
           </T>
-          <T size={Math.min(14, size / 6)} weight="bold" color="#92400E">
+          <T size={Math.min(24, size / 6)} weight="bold" color="#92400E">
             {tile.word}
           </T>
         </Animated.View>
@@ -202,8 +204,33 @@ function ShowTile({
   );
 }
 
-/** Blinking marquee bulbs around the board. */
-function Lights() {
+/** The TV studio, full screen: dark stage, two spotlights, a shiny floor and blinking marquee bulbs. */
+function Studio({ width, height }: { width: number; height: number }) {
+  const floor = height * 0.8;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LinearGradient colors={['#1E1B4B', '#312E81', '#3730A3']} style={StyleSheet.absoluteFill} />
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        <Path
+          d={`M${width * 0.12} 0 L${width * 0.02} ${floor} L${width * 0.42} ${floor} Z`}
+          fill="#FDE68A"
+          opacity={0.1}
+        />
+        <Path
+          d={`M${width * 0.88} 0 L${width * 0.58} ${floor} L${width * 0.98} ${floor} Z`}
+          fill="#FDE68A"
+          opacity={0.1}
+        />
+        <Path d={`M0 ${floor} H${width} V${height} H0 Z`} fill="#1E1B4B" />
+        <Path d={`M0 ${floor} H${width}`} stroke="#F2B705" strokeWidth={6} />
+      </Svg>
+      <Lights count={Math.ceil(width / 46)} top={floor + 14} />
+    </View>
+  );
+}
+
+/** Blinking marquee bulbs along the stage edge. */
+function Lights({ count, top }: { count: number; top: number }) {
   const on = useSharedValue(0);
   useEffect(() => {
     const id = setInterval(() => (on.value = on.value ? 0 : 1), 500);
@@ -213,35 +240,31 @@ function Lights() {
   const b = useAnimatedStyle(() => ({ opacity: on.value ? 0.35 : 1 }));
   return (
     <>
-      {Array.from({ length: 12 }, (_, i) => (
-        <Animated.View key={i} style={[styles.bulb, { left: `${4 + i * 8.3}%`, top: 3 }, i % 2 ? a : b]} />
-      ))}
-      {Array.from({ length: 12 }, (_, i) => (
-        <Animated.View key={`b${i}`} style={[styles.bulb, { left: `${4 + i * 8.3}%`, bottom: 3 }, i % 2 ? b : a]} />
+      {Array.from({ length: count }, (_, i) => (
+        <Animated.View key={i} style={[styles.bulb, { left: 18 + i * 46, top }, i % 2 ? a : b]} />
       ))}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  board: { borderRadius: 30, padding: 14, borderWidth: 4, borderColor: '#F2B705', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 18,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.5)',
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.6)',
     backfaceVisibility: 'hidden',
   },
   tileSel: { borderColor: '#E8724A', borderWidth: 6 },
   tileOpen: { backgroundColor: '#FEF3C7', borderColor: '#F2B705' },
-  bulb: { position: 'absolute', width: 9, height: 9, borderRadius: 5, backgroundColor: '#FDE68A' },
-  podium: { alignItems: 'center', width: 150 },
+  bulb: { position: 'absolute', width: 14, height: 14, borderRadius: 7, backgroundColor: '#FDE68A' },
+  podium: { alignItems: 'center', width: 170 },
   podiumBox: {
-    width: 150,
+    width: 170,
     alignItems: 'center',
     gap: 4,
     paddingVertical: 14,
@@ -252,9 +275,9 @@ const styles = StyleSheet.create({
     marginTop: -8,
   },
   meter: {
-    width: 26,
-    height: 120,
-    borderRadius: 13,
+    width: 32,
+    height: 170,
+    borderRadius: 16,
     backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'flex-end',
     overflow: 'hidden',

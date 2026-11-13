@@ -33,7 +33,6 @@ const PURPLE = '#8B5CF6';
 const PINK = '#EC4899';
 const BROWN = '#9A6234';
 const KHAKI = '#C8AE7D';
-const GRAY = '#8A94A6';
 const BLACK = '#262A36';
 const WHITE = '#F7F8FB';
 const CREAM = '#FFF3D6';
@@ -456,6 +455,18 @@ const ROWS: Row[] = [
       hatAccent: WHITE,
     },
     { shape: 'shield', colors: ['#BEF264', GREEN], glyph: 'users' },
+  ],
+  [
+    '2048',
+    'Say a word to earn 3 slides, then swipe to merge matching tiles. Make the 256 tile!',
+    { top: 'hoodie', color: ORANGE, accent: CREAM, glyph: 'grid4', hat: 'cap', hatColor: YELLOW, hatAccent: ORANGE },
+    { shape: 'square', colors: ['#FDBA74', ORANGE], text: '2048' },
+  ],
+  [
+    'Butterfly Garden',
+    'Feed the caterpillar with your words, wake the cocoon, then fly your butterfly from flower to flower!',
+    { top: 'tee', color: LIME, glyph: 'sprout', printColor: GREEN, hat: 'bandana', hatColor: PINK, hatAccent: WHITE },
+    { shape: 'circle', colors: ['#C4B5FD', PURPLE], glyph: 'sprout' },
   ],
 ];
 

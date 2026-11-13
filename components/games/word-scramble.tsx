@@ -42,9 +42,9 @@ export default function WordScramble({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
 
   const solved = placed.length >= word.length;
-  const cell = Math.min(120, (area.width - 120) / 4);
-  const bee = Math.min(132, (area.width - 60) / 4 - 10);
-  const pic = Math.min(area.height * 0.28, 190);
+  const cell = Math.min(170, (area.width - 80) / 4, area.height * 0.19);
+  const bee = Math.min(196, (area.width - 60) / 4 - 14, area.height * 0.22);
+  const pic = Math.min(area.height * 0.32, 280);
 
   const begin = (list: string[], i: number) => {
     setTiles(scramble(list[i]));
@@ -102,6 +102,12 @@ export default function WordScramble({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${Math.min(index, COUNT)} / ${COUNT}`}
+      scene={
+        <>
+          <LinearGradient colors={['#FEF9C3', '#FDE68A', '#FCD34D']} style={StyleSheet.absoluteFill} />
+          <Honeycomb w={area.fullWidth} h={area.fullHeight} />
+        </>
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -116,9 +122,7 @@ export default function WordScramble({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.field, { width: area.width - 10, height: area.height - 10 }]}>
-        <LinearGradient colors={['#FEF9C3', '#FDE68A', '#FCD34D']} style={StyleSheet.absoluteFill} />
-        <Honeycomb w={area.width} h={area.height} />
+      <View style={[styles.field, { width: area.width, height: area.height }]}>
         <HiveMeter filled={Math.min(index, COUNT)} />
 
         <Animated.View
@@ -253,26 +257,19 @@ function Honeycomb({ w, h }: { w: number; h: number }) {
 }
 
 const styles = StyleSheet.create({
-  field: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-  },
+  field: { alignItems: 'center', justifyContent: 'space-evenly' },
   picCard: {
-    borderRadius: 30,
+    borderRadius: 36,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
     borderColor: '#F59E0B',
   },
-  slots: { flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  slots: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  bees: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' },
-  hive: { position: 'absolute', top: 12, right: 16, alignItems: 'center', gap: 4 },
+  bees: { flexDirection: 'row', gap: 14, flexWrap: 'wrap', justifyContent: 'center' },
+  hive: { position: 'absolute', top: 0, right: 0, alignItems: 'center', gap: 4 },
   hiveDots: { flexDirection: 'row', gap: 4 },
   hiveDot: {
     width: 12,
@@ -282,7 +279,7 @@ const styles = StyleSheet.create({
     borderColor: '#1F2433',
     backgroundColor: '#FFFFFF',
   },
-  undo: { position: 'absolute', bottom: 14, left: 16 },
+  undo: { position: 'absolute', bottom: 0, left: 0 },
   undoInner: {
     flexDirection: 'row',
     alignItems: 'center',

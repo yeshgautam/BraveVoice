@@ -34,10 +34,41 @@ import FindThePenguin from '@/components/games/find-the-penguin';
 import HiddenPictures from '@/components/games/hidden-pictures';
 import MysteryPictures from '@/components/games/mystery-pictures';
 import PictureMaker from '@/components/games/picture-maker';
+import TwentyFortyEight from '@/components/games/twenty-forty-eight';
+import AuroraQuest from '@/components/games/aurora-quest';
+import PenguinParade from '@/components/games/penguin-parade';
+import ArcticDetective from '@/components/games/arctic-detective';
+import FinsFishCafe from '@/components/games/fin-s-fish-caf';
+import FinsBand from '@/components/games/fin-s-band';
+import IglooIsland from '@/components/games/igloo-island';
+import SnowballFortDefense from '@/components/games/snowball-fort-defense';
+import PolarPostOffice from '@/components/games/polar-post-office';
+import FinsIcebergEscape from '@/components/games/fin-s-iceberg-escape';
+import DeepSeaDive from '@/components/games/deep-sea-dive';
+import WhaleRide from '@/components/games/whale-ride';
+import SnowboardSummit from '@/components/games/snowboard-summit';
+import GlacierGolf from '@/components/games/glacier-golf';
+import PenguinKartGrandPrix from '@/components/games/penguin-kart-grand-prix';
+import ButterflyGarden from '@/components/games/butterfly-garden';
 import type { GameInfo } from '@/constants/games';
 
 export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
   'tic-tac-toe': TicTacToe,
+  '2048': TwentyFortyEight,
+  'penguin-kart-grand-prix': PenguinKartGrandPrix,
+  'glacier-golf': GlacierGolf,
+  'snowboard-summit': SnowboardSummit,
+  'whale-ride': WhaleRide,
+  'deep-sea-dive': DeepSeaDive,
+  'fin-s-iceberg-escape': FinsIcebergEscape,
+  'polar-post-office': PolarPostOffice,
+  'snowball-fort-defense': SnowballFortDefense,
+  'igloo-island': IglooIsland,
+  'fin-s-band': FinsBand,
+  'fin-s-fish-caf': FinsFishCafe,
+  'arctic-detective': ArcticDetective,
+  'penguin-parade': PenguinParade,
+  'aurora-quest': AuroraQuest,
   'four-in-a-line': ConnectFour,
   'memory-match': MemoryMatch,
   bingo: Bingo,
@@ -69,6 +100,7 @@ export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
   'mystery-pictures': MysteryPictures,
   'coloring-page': ColoringPage,
   'picture-maker': PictureMaker,
+  'butterfly-garden': ButterflyGarden,
 };
 
 export const isPlayable = (id: string) => id in PLAYABLE;

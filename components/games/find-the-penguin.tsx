@@ -87,9 +87,12 @@ export default function FindThePenguin({ game }: { game: GameInfo }) {
   };
 
   const cols = 5;
-  const sceneW = Math.min(area.width - 8, area.height * 1.45, 900);
-  const sceneH = Math.min(area.height - 8, sceneW * 0.68);
-  const spotW = Math.min(150, (sceneW - 40) / cols - 12);
+  const w = area.width;
+  const h = area.height;
+  const topRow = 90; // the found-penguin slots along the top of the play rect
+  const spotW = Math.min(220, (w - 24) / cols - 16, (h - topRow) / 2.7);
+  const gridH = 2 * spotW * 1.08 + 16;
+  const gridTop = topRow + Math.max(0, (h - topRow - gridH) / 2);
 
   return (
     <GameStage
@@ -98,6 +101,18 @@ export default function FindThePenguin({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${found} / ${PENGUINS}`}
+      scene={
+        <>
+          <LinearGradient colors={['#BFE3FF', '#E8F6FF']} style={StyleSheet.absoluteFill} />
+          <Backdrop
+            w={area.fullWidth}
+            h={area.fullHeight}
+            sunY={area.y + 40}
+            horizon={area.y + gridTop - spotW * 0.3}
+          />
+          <Snowfall w={area.fullWidth} h={area.fullHeight} />
+        </>
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -112,11 +127,8 @@ export default function FindThePenguin({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.scene, { width: sceneW, height: sceneH }]}>
-        <LinearGradient colors={['#BFE3FF', '#E8F6FF']} style={StyleSheet.absoluteFill} />
-        <Backdrop w={sceneW} h={sceneH} />
-        <Snowfall w={sceneW} h={sceneH} />
-        <View style={[styles.grid, { paddingTop: sceneH * 0.2 }]}>
+      <View style={{ width: w, height: h }}>
+        <View style={[styles.grid, { paddingTop: topRow }]}>
           {spots.map((s, i) => (
             <SpotView
               key={`${s.word}-${i}`}
@@ -133,10 +145,10 @@ export default function FindThePenguin({ game }: { game: GameInfo }) {
             <View key={i} style={[styles.foundSlot, i < found && styles.foundOn]}>
               {i < found ? (
                 <Animated.View entering={ZoomIn.springify().damping(9)}>
-                  <Pic name="penguin" size={40} />
+                  <Pic name="penguin" size={56} />
                 </Animated.View>
               ) : (
-                <T size={20} weight="fun" color="#94A3B8">
+                <T size={28} weight="fun" color="#94A3B8">
                   ?
                 </T>
               )}
@@ -247,7 +259,7 @@ function SpotView({
           </View>
         </Animated.View>
         <View style={[styles.label, selected && styles.labelSel, spot.open && { opacity: 0.4 }]}>
-          <T size={Math.min(19, size / 6.5)} weight="title" color={selected ? '#FFFFFF' : '#1A6FA8'}>
+          <T size={Math.min(28, size / 6.5)} weight="title" color={selected ? '#FFFFFF' : '#1A6FA8'}>
             {spot.word}
           </T>
         </View>
@@ -283,18 +295,32 @@ function Glow({ size }: { size: number }) {
   );
 }
 
-/** Rolling snowy hills, a sun and pine trees behind the spots. */
-function Backdrop({ w, h }: { w: number; h: number }) {
+/**
+ * The snowy world filling the whole screen: rolling hills from `horizon` down to a white snowfield
+ * along the bottom, a sun and pine trees. Drawn in screen points so it never stretches.
+ */
+function Backdrop({ w, h, sunY, horizon }: { w: number; h: number; sunY: number; horizon: number }) {
+  const k = Math.min(w, h) / 300; // tree scale
+  const y1 = horizon;
+  const y2 = horizon + (h - horizon) * 0.32;
+  const y3 = h - (h - horizon) * 0.18;
+  const trees = [0.04, 0.11, 0.2, 0.62, 0.7].map((x, i) => ({ x: x * w, y: y1 - (i % 2) * 10 * k + 6 * k }));
   return (
-    <Svg width={w} height={h} viewBox="0 0 400 280" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-      <Circle cx={350} cy={42} r={22} fill="#FDE68A" />
-      <Path d="M0 120 C60 90 120 110 190 96 C260 82 320 104 400 92 L400 280 L0 280 Z" fill="#DCEEFC" />
-      <Path d="M0 170 C80 140 160 160 230 150 C300 140 350 156 400 150 L400 280 L0 280 Z" fill="#EFF7FF" />
-      {[30, 70, 330, 370].map((x, i) => (
-        <Path key={x} d={`M${x} ${118 - (i % 2) * 8} l14 34 h-28 Z`} fill="#22A55B" opacity={0.8} />
+    <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+      <Circle cx={w * 0.5} cy={sunY} r={30 * k} fill="#FDE68A" />
+      <Path
+        d={`M0 ${y1 + 20 * k} C${w * 0.15} ${y1 - 10 * k} ${w * 0.3} ${y1 + 10 * k} ${w * 0.47} ${y1 - 4 * k} C${w * 0.65} ${y1 - 18 * k} ${w * 0.8} ${y1 + 8 * k} ${w} ${y1 - 4 * k} L${w} ${h} L0 ${h} Z`}
+        fill="#DCEEFC"
+      />
+      {trees.map((t) => (
+        <Path key={t.x} d={`M${t.x} ${t.y - 34 * k} l${14 * k} ${34 * k} h${-28 * k} Z`} fill="#22A55B" opacity={0.8} />
       ))}
-      <Rect x={0} y={250} width={400} height={30} fill="#FFFFFF" />
-      <Ellipse cx={200} cy={250} rx={240} ry={18} fill="#FFFFFF" />
+      <Path
+        d={`M0 ${y2 + 10 * k} C${w * 0.2} ${y2 - 20 * k} ${w * 0.4} ${y2} ${w * 0.58} ${y2 - 6 * k} C${w * 0.75} ${y2 - 16 * k} ${w * 0.88} ${y2 + 2 * k} ${w} ${y2 - 4 * k} L${w} ${h} L0 ${h} Z`}
+        fill="#EFF7FF"
+      />
+      <Ellipse cx={w / 2} cy={y3} rx={w * 0.6} ry={18 * k} fill="#FFFFFF" />
+      <Rect x={0} y={y3} width={w} height={h - y3} fill="#FFFFFF" />
     </Svg>
   );
 }
@@ -302,7 +328,7 @@ function Backdrop({ w, h }: { w: number; h: number }) {
 function Snowfall({ w, h }: { w: number; h: number }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {Array.from({ length: 14 }, (_, i) => (
+      {Array.from({ length: Math.round(w / 60) }, (_, i) => (
         <Flake key={i} x={(((i * 73) % 100) / 100) * w} h={h} delay={i * 380} r={3 + (i % 3)} />
       ))}
     </View>
@@ -338,33 +364,31 @@ function Flake({ x, h, delay, r }: { x: number; h: number; delay: number; r: num
 }
 
 const styles = StyleSheet.create({
-  scene: { borderRadius: 34, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF' },
   grid: {
     flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignContent: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
+    gap: 16,
   },
   center: { alignItems: 'center', justifyContent: 'center' },
   num: { position: 'absolute', left: '5.5%', top: '10%', width: '25%', alignItems: 'center' },
   label: {
     marginTop: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 2,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 3,
     borderWidth: 2,
     borderColor: 'rgba(26,111,168,0.2)',
   },
   labelSel: { backgroundColor: '#E8724A', borderColor: '#E8724A' },
-  found: { position: 'absolute', top: 12, right: 14, flexDirection: 'row', gap: 8 },
+  found: { position: 'absolute', top: 0, right: 0, flexDirection: 'row', gap: 10 },
   foundSlot: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: 'rgba(255,255,255,0.8)',
     alignItems: 'center',
     justifyContent: 'center',

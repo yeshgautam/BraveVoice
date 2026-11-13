@@ -61,8 +61,8 @@ export default function AnswerMatch({ game }: { game: GameInfo }) {
   const target = step < COUNT ? order[step] : null;
   const landscape = area.width > area.height * 1.1;
   const cols = landscape ? 3 : 3;
-  const burst = Math.min(area.height * (landscape ? 0.42 : 0.34), 300);
-  const cardW = Math.min((area.width - 40 - 16 * (cols - 1)) / cols, 230);
+  const burst = Math.min(area.height * (landscape ? 0.42 : 0.34), 400);
+  const cardW = Math.min((area.width - 40 - 20 * (cols - 1)) / cols, 320);
   const cardH = Math.min(cardW * 0.78, (area.height - burst - 50) / 2 - 10);
 
   const reset = useCallback(() => {
@@ -106,6 +106,12 @@ export default function AnswerMatch({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${done.length} / ${COUNT}`}
+      scene={
+        <>
+          <LinearGradient colors={['#60A5FA', '#93C5FD', '#DBEAFE']} style={StyleSheet.absoluteFill} />
+          <Skyline width={area.fullWidth} height={area.fullHeight} />
+        </>
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -120,13 +126,11 @@ export default function AnswerMatch({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.scene, { width: area.width, height: area.height }]}>
-        <LinearGradient colors={['#60A5FA', '#93C5FD', '#DBEAFE']} style={StyleSheet.absoluteFill} />
-        <Skyline width={area.width} height={area.height} />
+      <View style={[styles.play, { width: area.width, height: area.height }]}>
         <View style={{ alignItems: 'center', justifyContent: 'center', height: burst + 20 }}>
           {target !== null ? <Burst key={step} pic={pics[target]} size={burst} /> : null}
         </View>
-        <View style={[styles.grid, { width: cardW * cols + 16 * (cols - 1) }]}>
+        <View style={[styles.grid, { width: cardW * cols + 20 * (cols - 1) }]}>
           {pics.map((p, i) => (
             <HeroCard
               key={p.word}
@@ -237,12 +241,12 @@ function HeroCard({
           style,
         ]}>
         <View style={[styles.num, { backgroundColor: color }]}>
-          <T size={18} weight="fun" color="#FFFFFF">
+          <T size={24} weight="fun" color="#FFFFFF">
             {n}
           </T>
         </View>
         <Hero size={hero} color={color} flying={done} />
-        <T size={Math.min(26, w / 6.5)} weight="fun" color={done ? color : '#1F2433'}>
+        <T size={Math.min(38, w / 7)} weight="fun" color={done ? color : '#1F2433'}>
           {word}
         </T>
       </Animated.View>
@@ -275,21 +279,21 @@ function Hero({ size, color, flying }: { size: number; color: string; flying: bo
 }
 
 function Skyline({ width, height }: { width: number; height: number }) {
-  const blds = Math.ceil(width / 70);
+  const blds = Math.ceil(width / 90);
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
       {Array.from({ length: blds }, (_, i) => {
-        const bh = 90 + ((i * 53) % 110);
+        const bh = 160 + ((i * 53) % 200);
         return (
           <G key={i}>
-            <Rect x={i * 70} y={height - bh} width={62} height={bh} fill="#1E3A8A" opacity={0.18} rx={4} />
-            {Array.from({ length: Math.floor(bh / 26) }, (_, j) => (
+            <Rect x={i * 90} y={height - bh} width={80} height={bh} fill="#1E3A8A" opacity={0.18} rx={5} />
+            {Array.from({ length: Math.floor(bh / 34) }, (_, j) => (
               <Rect
                 key={j}
-                x={i * 70 + 12}
-                y={height - bh + 12 + j * 26}
-                width={12}
-                height={12}
+                x={i * 90 + 16 + (j % 2) * 30}
+                y={height - bh + 16 + j * 34}
+                width={16}
+                height={16}
                 fill="#FFFFFF"
                 opacity={0.3}
               />
@@ -302,15 +306,8 @@ function Skyline({ width, height }: { width: number; height: number }) {
 }
 
 const styles = StyleSheet.create({
-  scene: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    paddingTop: 10,
-  },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
+  play: { alignItems: 'center', paddingTop: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, justifyContent: 'center' },
   card: {
     borderRadius: 22,
     borderWidth: 4,
@@ -324,11 +321,11 @@ const styles = StyleSheet.create({
   },
   num: {
     position: 'absolute',
-    top: 8,
-    left: 8,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    top: 10,
+    left: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,

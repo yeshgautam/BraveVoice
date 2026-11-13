@@ -81,7 +81,11 @@ export default function MonsterHatch({ game }: { game: GameInfo }) {
   const pop = useSharedValue(0);
   const dance = useSharedValue(0);
 
-  const size = Math.min(area.height - 40, area.width - 40, 560);
+  const w = area.width;
+  const h = area.height;
+  const size = Math.min(h - 20, w - 20, 900);
+  // Where the nest sits in screen points, so the meadow in the scene runs right under it.
+  const groundY = area.y + h * 0.8;
 
   const reset = useCallback(() => {
     setWords(pickWords(CRACKS));
@@ -143,6 +147,7 @@ export default function MonsterHatch({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${cracks} / ${CRACKS}`}
+      scene={<Meadow width={area.fullWidth} height={area.fullHeight} groundY={groundY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -157,20 +162,7 @@ export default function MonsterHatch({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.scene, { width: Math.min(area.width - 10, size * 1.25), height: size }]}>
-        <LinearGradient colors={['#C7F0FF', '#FDF2FF', '#FFE8C2']} style={StyleSheet.absoluteFill} />
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 400 400"
-          style={StyleSheet.absoluteFill}
-          preserveAspectRatio="xMidYMax slice">
-          <Circle cx={340} cy={60} r={32} fill="#FDE047" />
-          <Ellipse cx={90} cy={70} rx={46} ry={16} fill="#FFFFFF" opacity={0.85} />
-          <Ellipse cx={120} cy={60} rx={30} ry={14} fill="#FFFFFF" opacity={0.85} />
-          <Path d="M0 330 Q100 300 200 320 T400 316 L400 400 L0 400 Z" fill="#86EFAC" />
-          <Path d="M0 350 Q120 330 220 346 T400 340 L400 400 L0 400 Z" fill="#4ADE80" />
-        </Svg>
+      <View style={{ width: w, height: h, alignItems: 'center' }}>
         {/* monster (behind the shell pieces) */}
         <Animated.View style={[styles.layer, monsterStyle]} pointerEvents="none">
           <MonsterArt m={monster} size={size * 0.7} />
@@ -237,6 +229,40 @@ export default function MonsterHatch({ game }: { game: GameInfo }) {
   );
 }
 
+/** Sunny sky with clouds and rolling green hills along the bottom of the screen. */
+function Meadow({ width: W, height: H, groundY }: { width: number; height: number; groundY: number }) {
+  const g = Math.min(groundY, H - 80);
+  return (
+    <>
+      <LinearGradient colors={['#C7F0FF', '#FDF2FF', '#FFE8C2']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={W * 0.12} cy={H * 0.2} r={56} fill="#FDE047" />
+        <Circle cx={W * 0.12} cy={H * 0.2} r={78} fill="#FDE047" opacity={0.25} />
+        <G opacity={0.85} fill="#FFFFFF">
+          <Ellipse cx={W * 0.3} cy={H * 0.14} rx={80} ry={26} />
+          <Ellipse cx={W * 0.34} cy={H * 0.12} rx={52} ry={24} />
+          <Ellipse cx={W * 0.62} cy={H * 0.24} rx={70} ry={22} />
+          <Ellipse cx={W * 0.65} cy={H * 0.22} rx={44} ry={20} />
+        </G>
+        <Path
+          d={`M0 ${g - 30} Q${W * 0.25} ${g - 90} ${W * 0.5} ${g - 40} T${W} ${g - 50} L${W} ${H} L0 ${H} Z`}
+          fill="#86EFAC"
+        />
+        <Path
+          d={`M0 ${g + 20} Q${W * 0.3} ${g - 20} ${W * 0.55} ${g + 16} T${W} ${g + 6} L${W} ${H} L0 ${H} Z`}
+          fill="#4ADE80"
+        />
+        {Array.from({ length: Math.ceil(W / 90) }, (_, i) => (
+          <G key={i} transform={`translate(${i * 90 + 30} ${g + 70 + (i % 3) * ((H - g - 90) / 3)})`}>
+            <Circle r={7} fill={['#F472B6', '#FFFFFF', '#FACC15'][i % 3]} />
+            <Circle r={3} fill="#F59E0B" />
+          </G>
+        ))}
+      </Svg>
+    </>
+  );
+}
+
 function MonsterArt({ m, size }: { m: Monster; size: number }) {
   const eyeXs = m.eyes === 1 ? [150] : m.eyes === 2 ? [118, 182] : [100, 150, 200];
   return (
@@ -295,7 +321,6 @@ function MonsterArt({ m, size }: { m: Monster; size: number }) {
 }
 
 const styles = StyleSheet.create({
-  scene: { borderRadius: 34, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center' },
   layer: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   nestWrap: { position: 'absolute', bottom: '6%', alignSelf: 'center' },
 });

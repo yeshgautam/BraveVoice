@@ -4,6 +4,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Svg, { Circle, Rect } from 'react-native-svg';
 import Animated, {
   Easing,
   interpolate,
@@ -38,9 +39,11 @@ export default function FlashCards({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
   const [burst, setBurst] = useState(0);
 
-  const cardH = Math.min(area.height - 120, 470);
-  const cardW = Math.min(cardH * 0.74, (area.width - 80) * 0.58);
+  const cardH = Math.min(area.height - 70, 760);
+  const cardW = Math.min(cardH * 0.74, (area.width - 80) * 0.6);
   const pileW = cardW * 0.42;
+  // The tabletop starts a little below the middle of the deck (in screen points).
+  const tableY = area.y + area.height / 2 + cardH * 0.18;
 
   const reset = useCallback(() => {
     setWords(deal());
@@ -86,6 +89,7 @@ export default function FlashCards({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${done} / ${COUNT}`}
+      scene={<Playroom width={area.fullWidth} height={area.fullHeight} tableY={tableY} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -100,8 +104,7 @@ export default function FlashCards({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.table, { width: area.width - 10, height: area.height - 10 }]}>
-        <LinearGradient colors={['#FFF7ED', '#FFEDD5']} style={StyleSheet.absoluteFill} />
+      <View style={[styles.table, { width: area.width, height: area.height }]}>
         {/* the deck */}
         <View style={{ alignItems: 'center', gap: 14 }}>
           <View style={{ width: cardW, height: cardH }}>
@@ -134,13 +137,13 @@ export default function FlashCards({ game }: { game: GameInfo }) {
             ) : null}
             <Sparkles trigger={burst} size={cardW * 1.4} />
           </View>
-          <T size={18} weight="heavy" color="#9A3412">
+          <T size={24} weight="heavy" color="#9A3412">
             {left > 0 ? `${left} card${left === 1 ? '' : 's'} left` : 'Deck done!'}
           </T>
         </View>
         {/* the done pile */}
         <View style={[styles.pile, { width: pileW + 24 }]}>
-          <T size={15} weight="heavy" color="#9A3412">
+          <T size={22} weight="heavy" color="#9A3412">
             DONE
           </T>
           <View style={{ width: pileW, height: pileW * 1.35 }}>
@@ -167,12 +170,44 @@ export default function FlashCards({ game }: { game: GameInfo }) {
               })
             )}
           </View>
-          <T size={40} weight="fun" color="#EA580C">
+          <T size={52} weight="fun" color="#EA580C">
             {done}
           </T>
         </View>
       </View>
     </GameStage>
+  );
+}
+
+/** A cozy playroom: warm wall with soft dots and a wooden tabletop running along the bottom of the screen. */
+function Playroom({ width: W, height: H, tableY }: { width: number; height: number; tableY: number }) {
+  const t = Math.min(tableY, H - 80);
+  return (
+    <>
+      <LinearGradient colors={['#FFF7ED', '#FFEDD5']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        {Array.from({ length: Math.ceil(W / 90) * Math.ceil(t / 90) }, (_, i) => {
+          const perRow = Math.ceil(W / 90);
+          const row = Math.floor(i / perRow);
+          const col = i % perRow;
+          return (
+            <Circle
+              key={i}
+              cx={col * 90 + (row % 2 ? 45 : 0) + 20}
+              cy={row * 90 + 30}
+              r={6}
+              fill="#FDBA74"
+              opacity={0.25}
+            />
+          );
+        })}
+        <Rect x={0} y={t} width={W} height={H - t} fill="#E8B07A" />
+        <Rect x={0} y={t} width={W} height={14} fill="#F5C99A" />
+        {Array.from({ length: 5 }, (_, i) => (
+          <Rect key={i} x={0} y={t + 40 + i * ((H - t - 40) / 5)} width={W} height={3} fill="#C98B55" opacity={0.35} />
+        ))}
+      </Svg>
+    </>
   );
 }
 
@@ -265,10 +300,6 @@ function FlipCard({
 
 const styles = StyleSheet.create({
   table: {
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-evenly',

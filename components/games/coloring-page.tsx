@@ -2,6 +2,7 @@
 // a pot and say its word to unlock that color. Then tap any part of the picture to paint it (with
 // a sparkle!). Color every part to bring the picture to life and win the badge.
 
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -13,7 +14,7 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { Bouncy } from '@/components/app/glass';
 import { Icon, T } from '@/components/app/ui';
@@ -167,9 +168,14 @@ export default function ColoringPage({ game }: { game: GameInfo }) {
     }
   };
 
-  const picW = Math.min(area.width - 20, (area.height - 130) * (4 / 3), 860);
+  const potRow = 112; // the paint pots under the canvas
+  const gap = 20;
+  const picW = Math.min(area.width, (area.height - potRow - gap) * (4 / 3));
   const picH = picW * 0.75;
   const k = picW / 400;
+  // where the canvas sits on screen, so the easel in the scene lines up behind it
+  const picTop = area.y + (area.height - (picH + gap + potRow)) / 2;
+  const picLeft = area.x + (area.width - picW) / 2;
 
   return (
     <GameStage
@@ -178,6 +184,9 @@ export default function ColoringPage({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${filled} / ${total}`}
+      scene={
+        <StudioScene w={area.fullWidth} h={area.fullHeight} canvas={{ x: picLeft, y: picTop, w: picW, h: picH }} />
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -192,8 +201,8 @@ export default function ColoringPage({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={{ alignItems: 'center', gap: 14 }}>
-        <View style={[styles.paper, { width: picW + 16, height: picH + 16 }]}>
+      <View style={{ width: area.width, height: area.height, alignItems: 'center', justifyContent: 'center', gap }}>
+        <View style={[styles.paper, { width: picW, height: picH }]}>
           <Svg width={picW} height={picH} viewBox="0 0 400 300">
             {page.regions.map((r) => (
               <Path
@@ -212,10 +221,10 @@ export default function ColoringPage({ game }: { game: GameInfo }) {
               ))}
             </G>
           </Svg>
-          {spark ? <Sparkle key={spark.k} x={spark.x * k + 8} y={spark.y * k + 8} color={spark.color} /> : null}
+          {spark ? <Sparkle key={spark.k} x={spark.x * k} y={spark.y * k} color={spark.color} /> : null}
         </View>
 
-        <View style={styles.pots}>
+        <View style={[styles.pots, { minHeight: potRow }]}>
           {PAINTS.map((c, i) => {
             const open = unlocked[i];
             const on = brush === i || asking === i;
@@ -231,15 +240,15 @@ export default function ColoringPage({ game }: { game: GameInfo }) {
                     {open ? (
                       brush === i ? (
                         <Animated.View entering={ZoomIn}>
-                          <Icon name="brush" size={22} color="#FFFFFF" strokeWidth={2.6} />
+                          <Icon name="brush" size={30} color="#FFFFFF" strokeWidth={2.6} />
                         </Animated.View>
                       ) : null
                     ) : (
-                      <Icon name="lock" size={20} color="#94A3B8" strokeWidth={2.6} />
+                      <Icon name="lock" size={26} color="#94A3B8" strokeWidth={2.6} />
                     )}
                   </View>
                   {!open ? (
-                    <T size={15} weight="title" color="#475569">
+                    <T size={20} weight="title" color="#475569">
                       {words[i]}
                     </T>
                   ) : null}
@@ -250,6 +259,79 @@ export default function ColoringPage({ game }: { game: GameInfo }) {
         </View>
       </View>
     </GameStage>
+  );
+}
+
+/**
+ * The art studio filling the whole screen: a warm wall, a wooden floor and an easel whose legs and
+ * ledge stand behind the canvas (`canvas` is the canvas rect in screen points).
+ */
+function StudioScene({
+  w,
+  h,
+  canvas,
+}: {
+  w: number;
+  h: number;
+  canvas: { x: number; y: number; w: number; h: number };
+}) {
+  const floor = Math.max(canvas.y + canvas.h * 0.7, h * 0.78);
+  const wood = '#B7793F';
+  const cx = canvas.x + canvas.w / 2;
+  const top = canvas.y - 36;
+  const ledge = canvas.y + canvas.h + 2;
+  return (
+    <>
+      <LinearGradient colors={['#FFF7ED', '#FFEDD5']} style={StyleSheet.absoluteFill} />
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        {/* wallpaper dots */}
+        {Array.from({ length: Math.ceil(w / 90) * Math.ceil(floor / 90) }, (_, i) => {
+          const cols = Math.ceil(w / 90);
+          const row = Math.floor(i / cols);
+          return (
+            <Circle
+              key={i}
+              cx={(i % cols) * 90 + (row % 2 ? 45 : 0) + 20}
+              cy={row * 90 + 30}
+              r={5}
+              fill="#FDBA74"
+              opacity={0.3}
+            />
+          );
+        })}
+        <Rect x={0} y={floor} width={w} height={h - floor} fill="#E3B27A" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Path
+            key={i}
+            d={`M0 ${floor + ((h - floor) * (i + 1)) / 5} H${w}`}
+            stroke="#C98E52"
+            strokeWidth={3}
+            opacity={0.5}
+          />
+        ))}
+        <Rect x={0} y={floor - 10} width={w} height={14} fill="#FFFFFF" opacity={0.7} />
+        {/* easel: back leg, two front legs, the top post and the ledge the canvas rests on */}
+        <Path d={`M${cx} ${top} L${cx} ${floor + (h - floor) * 0.3}`} stroke="#9A5B26" strokeWidth={16} />
+        <Path
+          d={`M${cx - 30} ${top} L${canvas.x + canvas.w * 0.12} ${h - 12}`}
+          stroke={wood}
+          strokeWidth={22}
+          strokeLinecap="round"
+        />
+        <Path
+          d={`M${cx + 30} ${top} L${canvas.x + canvas.w * 0.88} ${h - 12}`}
+          stroke={wood}
+          strokeWidth={22}
+          strokeLinecap="round"
+        />
+        <Rect x={cx - 34} y={top - 14} width={68} height={30} rx={10} fill={wood} />
+        <Rect x={canvas.x - 24} y={ledge} width={canvas.w + 48} height={20} rx={8} fill="#9A5B26" />
+        {/* paint drips on the floor */}
+        <Circle cx={w * 0.08} cy={h - (h - floor) * 0.35} r={26} fill="#3B82F6" opacity={0.45} />
+        <Circle cx={w * 0.13} cy={h - (h - floor) * 0.2} r={12} fill="#EC4899" opacity={0.45} />
+        <Circle cx={w * 0.9} cy={h - (h - floor) * 0.5} r={20} fill="#FACC15" opacity={0.5} />
+      </Svg>
+    </>
   );
 }
 
@@ -292,20 +374,19 @@ function Ray({ angle, t, color }: { angle: number; t: SharedValue<number>; color
 const styles = StyleSheet.create({
   paper: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 8,
+    borderRadius: 6,
     shadowColor: '#9A3412',
     shadowOpacity: 0.16,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
   },
-  pots: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  pots: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignItems: 'center' },
   pot: {
-    minWidth: 76,
-    minHeight: 76,
-    paddingHorizontal: 8,
+    minWidth: 96,
+    minHeight: 96,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 22,
+    borderRadius: 26,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: 'rgba(154,52,18,0.15)',
@@ -314,9 +395,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   potColor: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,

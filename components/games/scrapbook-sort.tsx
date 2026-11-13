@@ -122,11 +122,11 @@ export default function ScrapbookSort({ game }: { game: GameInfo }) {
   const [won, setWon] = useState(false);
 
   const current = cards[index];
-  const bookW = Math.min(area.width - 10, 820);
+  const trayH = Math.min(240, area.height * 0.26);
+  const bookW = Math.min(area.width - 10, 1200);
   const pageW = (bookW - 36) / 2;
-  const trayH = Math.min(190, area.height * 0.3);
   const bookH = Math.min(area.height - trayH - 20, pageW * 1.25);
-  const slot = Math.min((pageW - 60) / 2, (bookH - 110) / 2);
+  const slot = Math.min((pageW - 60) / 2, (bookH - 130) / 2);
 
   const reset = useCallback(() => {
     setDeal(deal(set));
@@ -169,6 +169,7 @@ export default function ScrapbookSort({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${index} / ${cards.length}`}
+      scene={<CraftTable width={area.fullWidth} height={area.fullHeight} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -206,7 +207,7 @@ export default function ScrapbookSort({ game }: { game: GameInfo }) {
           </View>
         </View>
 
-        <View style={[styles.tray, { width: bookW, height: trayH }]}>
+        <View style={[styles.pile, { width: bookW, height: trayH }]}>
           {cards.slice(index, index + 5).map((c, i) => (
             <View
               key={c.word}
@@ -275,10 +276,10 @@ function Page({
           ))}
         </Svg>
         <View style={[styles.header, { backgroundColor: color }]}>
-          <T size={16} weight="heavy" color="#FFFFFF">
+          <T size={20} weight="heavy" color="#FFFFFF">
             Begins with
           </T>
-          <T size={34} weight="fun" color="#FFFFFF">
+          <T size={44} weight="fun" color="#FFFFFF">
             {sound}
             {sound.toLowerCase()}
           </T>
@@ -350,6 +351,53 @@ function PicCard({
   );
 }
 
+/** The craft table the scrapbook lies on, edge to edge: warm wood planks with a few craft bits. */
+function CraftTable({ width, height }: { width: number; height: number }) {
+  const plank = 120;
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      <Rect width={width} height={height} fill="#E9C995" />
+      {Array.from({ length: Math.ceil(height / plank) }, (_, i) => (
+        <G key={i}>
+          <Rect y={i * plank} width={width} height={plank} fill={i % 2 ? '#E3BF87' : '#EDCF9F'} />
+          <Line x1={0} x2={width} y1={i * plank} y2={i * plank} stroke="#C99A5B" strokeWidth={3} />
+          <Path
+            d={`M${(i * 211) % width} ${i * plank + 40} q60 -14 120 0 t120 0`}
+            stroke="#D6AC72"
+            strokeWidth={3}
+            fill="none"
+          />
+          <Path
+            d={`M${(i * 389 + 500) % width} ${i * plank + 80} q50 10 100 0 t100 0`}
+            stroke="#D6AC72"
+            strokeWidth={2.5}
+            fill="none"
+          />
+        </G>
+      ))}
+      {/* washi tape strips in the corners */}
+      <Rect
+        x={width - 170}
+        y={height - 70}
+        width={140}
+        height={30}
+        fill="#F9A8D4"
+        opacity={0.8}
+        transform={`rotate(-12 ${width - 100} ${height - 55})`}
+      />
+      <Rect
+        x={30}
+        y={height - 90}
+        width={130}
+        height={28}
+        fill="#93C5FD"
+        opacity={0.8}
+        transform={`rotate(10 95 ${height - 76})`}
+      />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
   book: {
     flexDirection: 'row',
@@ -366,7 +414,7 @@ const styles = StyleSheet.create({
   spine: { position: 'absolute', left: '50%', marginLeft: -10, top: 24, bottom: 24, justifyContent: 'space-between' },
   ring: { width: 20, height: 12, borderRadius: 6, backgroundColor: '#CBD5E1', borderWidth: 2, borderColor: '#94A3B8' },
   page: { backgroundColor: '#FFFBF0', borderRadius: 18, borderWidth: 4, overflow: 'hidden', alignItems: 'center' },
-  header: { marginTop: 12, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 2, alignItems: 'center' },
+  header: { marginTop: 14, borderRadius: 16, paddingHorizontal: 22, paddingVertical: 4, alignItems: 'center' },
   slots: {
     flex: 1,
     flexDirection: 'row',
@@ -378,13 +426,7 @@ const styles = StyleSheet.create({
   },
   slot: { alignItems: 'center', justifyContent: 'center' },
   empty: { width: '86%', height: '86%', borderRadius: 14, borderWidth: 3, borderStyle: 'dashed' },
-  tray: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(139,90,43,0.14)',
-    borderRadius: 24,
-  },
+  pile: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,

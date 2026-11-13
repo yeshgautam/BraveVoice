@@ -13,7 +13,12 @@ export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; 
   const { activeStrategy, setActiveStrategy, difficultyTier, setDifficultyTier } = useStrategy();
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      supportedOrientations={['portrait', 'landscape']}
+      onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
         <View style={styles.sheet}>

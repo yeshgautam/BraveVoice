@@ -107,7 +107,7 @@ function PremiumHeading() {
           Premium
         </T>
         <T size={16} color={t.subtext}>
-          {PREMIUM_GAMES.length} big arctic adventures — locked for now. Ask a grown-up to unlock them!
+          {PREMIUM_GAMES.length} big arctic adventures — tap PLAY to start one!
         </T>
       </View>
     </View>
@@ -124,13 +124,15 @@ const GameCard = memo(function GameCard({
   onPress: () => void;
 }) {
   const t = useAppTheme();
+  // Premium games stay locked until they're built.
+  const locked = !!game.premium && !isPlayable(game.id);
   return (
     <Bouncy onPress={onPress} accessibilityLabel={`${game.n}. ${game.name}`} style={{ width }}>
       <Glass style={styles.card} tint={game.badge.colors}>
         <View style={styles.cardTop}>
           {game.premium ? (
             <View style={styles.premiumPill}>
-              <Icon name="lock" size={14} color="#7A4B00" strokeWidth={2.8} />
+              <Icon name={locked ? 'lock' : 'star'} size={14} color="#7A4B00" strokeWidth={2.8} />
               <T size={13} weight="heavy" color="#7A4B00">
                 PREMIUM
               </T>
@@ -144,16 +146,16 @@ const GameCard = memo(function GameCard({
           )}
           <View>
             <GameBadge badge={game.badge} id={game.id} size={64} />
-            {game.premium ? (
+            {locked ? (
               <View style={styles.lockSmall}>
                 <Icon name="lock" size={14} color="#FFFFFF" strokeWidth={2.8} />
               </View>
             ) : null}
           </View>
         </View>
-        <View style={[styles.fin, game.premium && { opacity: 0.55 }]}>
+        <View style={[styles.fin, locked && { opacity: 0.55 }]}>
           <Character kind="fin" size={190} still outfit={game.outfit} />
-          {game.premium ? (
+          {locked ? (
             <View style={styles.lockCenter}>
               <Icon name="lock" size={34} color="#FFFFFF" strokeWidth={2.6} />
             </View>
@@ -163,7 +165,7 @@ const GameCard = memo(function GameCard({
           <T size={21} weight="title" numberOfLines={1} style={{ flexShrink: 1 }}>
             {game.name}
           </T>
-          {!game.premium && isPlayable(game.id) ? (
+          {isPlayable(game.id) ? (
             <View style={styles.playPill}>
               <T size={13} weight="heavy" color="#FFFFFF">
                 PLAY

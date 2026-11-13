@@ -4,9 +4,12 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { T } from '@/components/app/ui';
 import {
+  type AreaSize,
   GameStage,
   MicButton,
   PermissionNote,
@@ -110,7 +113,8 @@ export default function TicTacToe({ game }: { game: GameInfo }) {
     }
   };
 
-  const size = Math.min(170, (Math.min(area.width, area.height) - 40) / 3);
+  const GAP = 16;
+  const size = Math.floor((Math.min(area.width, area.height) - GAP * 2) / 3);
 
   return (
     <GameStage
@@ -118,6 +122,7 @@ export default function TicTacToe({ game }: { game: GameInfo }) {
       mood={fin.mood}
       won={won}
       onPlayAgain={reset}
+      scene={<BeachScene area={area} />}
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -132,7 +137,7 @@ export default function TicTacToe({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.grid, { width: size * 3 + 24 }]}>
+      <View style={[styles.grid, { width: size * 3 + GAP * 2, gap: GAP }]}>
         {board.map((cell, i) => (
           <WordTile
             key={i}
@@ -146,11 +151,15 @@ export default function TicTacToe({ game }: { game: GameInfo }) {
                 <T size={size * 0.5} weight="fun" color={cell === 'kid' ? '#E8724A' : '#1A6FA8'}>
                   {cell === 'kid' ? '★' : 'O'}
                 </T>
-                <T size={13} weight="heavy" color="#6E6B88">
+                <T size={Math.max(13, size * 0.08)} weight="heavy" color="#6E6B88">
                   {cell === 'kid' ? 'YOU' : 'FIN'}
                 </T>
               </Animated.View>
-            ) : undefined}
+            ) : (
+              <T size={Math.min(56, size / 5)} weight="title" color="#1A6FA8">
+                {words[i]}
+              </T>
+            )}
           </WordTile>
         ))}
       </View>
@@ -158,6 +167,48 @@ export default function TicTacToe({ game }: { game: GameInfo }) {
   );
 }
 
+/** A sunny beach filling the whole screen: sky, sea, a sandy shore and a few shells. */
+function BeachScene({ area }: { area: AreaSize }) {
+  const W = area.fullWidth;
+  const H = area.fullHeight;
+  const sea = H * 0.42;
+  const sand = H * 0.62;
+  return (
+    <>
+      <LinearGradient colors={['#9BD8FF', '#D6F0FF', '#EAF8FF']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        <Circle cx={W * 0.12} cy={H * 0.16} r={46} fill="#FFE27A" />
+        <Circle cx={W * 0.12} cy={H * 0.16} r={66} fill="#FFE27A" fillOpacity={0.3} />
+        <Ellipse cx={W * 0.36} cy={H * 0.13} rx={70} ry={22} fill="#FFFFFF" fillOpacity={0.85} />
+        <Ellipse cx={W * 0.78} cy={H * 0.22} rx={90} ry={26} fill="#FFFFFF" fillOpacity={0.75} />
+        <Path d={`M0 ${sea} Q${W * 0.25} ${sea - 14} ${W * 0.5} ${sea} T${W} ${sea} V${H} H0 Z`} fill="#5BC0EB" />
+        <Path
+          d={`M0 ${sea + 40} Q${W * 0.3} ${sea + 22} ${W * 0.6} ${sea + 42} T${W} ${sea + 36} V${H} H0 Z`}
+          fill="#7DD3F5"
+        />
+        <Path
+          d={`M0 ${sand} Q${W * 0.25} ${sand - 30} ${W * 0.55} ${sand - 6} T${W} ${sand - 20} V${H} H0 Z`}
+          fill="#FBE3B0"
+        />
+        <Path
+          d={`M0 ${sand + 60} Q${W * 0.4} ${sand + 30} ${W * 0.7} ${sand + 56} T${W} ${sand + 48} V${H} H0 Z`}
+          fill="#F8D898"
+        />
+        {[0.08, 0.3, 0.52, 0.9].map((fx, i) => (
+          <Circle
+            key={i}
+            cx={W * fx}
+            cy={H * (0.8 + (i % 2) * 0.1)}
+            r={9}
+            fill={['#FDA4AF', '#FFFFFF', '#FDBA74', '#C4B5FD'][i]}
+            fillOpacity={0.8}
+          />
+        ))}
+      </Svg>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
 });

@@ -37,8 +37,10 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
   const [swish, setSwish] = useState(0);
   const [won, setWon] = useState(false);
 
-  const w = Math.min(area.width - 10, (area.height - 10) * 1.3, 900);
-  const h = Math.min(area.height - 10, w * 0.78);
+  // The whole play rect is the court; the floor runs along the bottom of the screen.
+  const w = area.width;
+  const h = area.height;
+  const floorY = area.y + h * 0.66;
 
   const grow = useSharedValue(1);
   const net = useSharedValue(0);
@@ -77,9 +79,9 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
   };
 
   // Ball path: from the bottom-left to the hoop, arcing high.
-  const ball = Math.max(90, w * 0.15);
-  const start = { x: w * 0.16, y: h * 0.78 };
-  const end = { x: w * 0.7, y: h * 0.3 };
+  const ball = Math.max(90, Math.min(w * 0.15, h * 0.2));
+  const start = { x: w * 0.16, y: h * 0.8 };
+  const end = { x: w * 0.7, y: h * 0.36 };
   const ballStyle = useAnimatedStyle(() => {
     const p = t.value;
     const x = start.x + (end.x - start.x) * p;
@@ -99,7 +101,8 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
     transform: [{ scaleY: 1 + net.value * 0.35 }, { scaleX: 1 - net.value * 0.15 }],
   }));
 
-  const hoopW = w * 0.3;
+  // Sized so even the fully grown hoop (×1.66) stays clear of the top bar.
+  const hoopW = Math.min(w * 0.28, h * 0.24);
 
   return (
     <GameStage
@@ -108,6 +111,9 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
       won={won}
       onPlayAgain={reset}
       progress={`${dunks} / ${GOAL}`}
+      scene={
+        <Court width={area.fullWidth} height={area.fullHeight} floorY={floorY} hoopX={area.x + end.x} hoopR={w * 0.3} />
+      }
       mic={
         voice.denied ? (
           <PermissionNote />
@@ -122,35 +128,7 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
           />
         )
       }>
-      <View style={[styles.court, { width: w, height: h }]}>
-        <LinearGradient colors={['#1E1B4B', '#4338CA']} style={StyleSheet.absoluteFill} />
-        {/* crowd lights */}
-        <Svg width={w} height={h * 0.45} style={StyleSheet.absoluteFill}>
-          {Array.from({ length: 26 }, (_, i) => (
-            <Circle
-              key={i}
-              cx={(i * w) / 25}
-              cy={h * (0.06 + ((i * 7) % 5) * 0.03)}
-              r={3 + (i % 3)}
-              fill="#FDE68A"
-              opacity={0.5}
-            />
-          ))}
-        </Svg>
-        {/* floor */}
-        <Svg
-          width={w}
-          height={h * 0.32}
-          viewBox="0 0 900 300"
-          preserveAspectRatio="none"
-          style={[styles.floor, { height: h * 0.32 }]}>
-          <Rect x={0} y={0} width={900} height={300} fill="#D97706" />
-          {Array.from({ length: 12 }, (_, i) => (
-            <Rect key={i} x={i * 80} y={0} width={4} height={300} fill="#B45309" opacity={0.5} />
-          ))}
-          <Path d="M0 20 L900 20" stroke="#FFFFFF" strokeWidth={6} />
-          <Path d="M520 20 A190 140 0 0 0 900 160" stroke="#FFFFFF" strokeWidth={6} fill="none" />
-        </Svg>
+      <View style={{ width: w, height: h }}>
         {/* backboard + hoop */}
         <Animated.View
           style={[
@@ -201,7 +179,7 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
             <FunnyBall color={BALLS[dunks]} face={FACES[dunks]} size={ball} />
             {!flying ? (
               <View style={styles.tag}>
-                <T size={18} weight="fun" color={BALLS[dunks]}>
+                <T size={26} weight="fun" color={BALLS[dunks]}>
                   {words[dunks]}
                 </T>
               </View>
@@ -213,12 +191,60 @@ export default function DunkTheFunnyball({ game }: { game: GameInfo }) {
             key={swish}
             entering={ZoomIn.springify().damping(8)}
             exiting={ZoomOut}
-            style={[styles.swish, { left: end.x - 80, top: end.y + hoopW * 0.4 }]}>
+            style={[styles.swish, { left: end.x - 120, top: end.y + hoopW * 0.4 }]}>
             <SwishBurst />
           </Animated.View>
         ) : null}
       </View>
     </GameStage>
+  );
+}
+
+/** Night-time arena: starry sky with crowd lights, and a wooden court floor along the bottom of the screen. */
+function Court({
+  width: W,
+  height: H,
+  floorY,
+  hoopX,
+  hoopR,
+}: {
+  width: number;
+  height: number;
+  floorY: number;
+  hoopX: number;
+  hoopR: number;
+}) {
+  const fy = Math.min(floorY, H - 80);
+  const floorH = H - fy;
+  return (
+    <>
+      <LinearGradient colors={['#1E1B4B', '#4338CA']} style={StyleSheet.absoluteFill} />
+      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+        {/* stars + crowd lights */}
+        {Array.from({ length: Math.ceil(W / 34) }, (_, i) => (
+          <Circle
+            key={i}
+            cx={i * 34 + 10}
+            cy={H * 0.04 + ((i * 7) % 5) * (fy * 0.07)}
+            r={3 + (i % 3)}
+            fill="#FDE68A"
+            opacity={0.5}
+          />
+        ))}
+        {/* floor */}
+        <Rect x={0} y={fy} width={W} height={floorH} fill="#D97706" />
+        {Array.from({ length: Math.ceil(W / 80) }, (_, i) => (
+          <Rect key={i} x={i * 80} y={fy} width={4} height={floorH} fill="#B45309" opacity={0.5} />
+        ))}
+        <Path d={`M0 ${fy + 20} L${W} ${fy + 20}`} stroke="#FFFFFF" strokeWidth={6} />
+        <Path
+          d={`M${hoopX - hoopR} ${fy + 20} A${hoopR} ${floorH * 0.6} 0 0 0 ${hoopX + hoopR} ${fy + 20}`}
+          stroke="#FFFFFF"
+          strokeWidth={6}
+          fill="none"
+        />
+      </Svg>
+    </>
   );
 }
 
@@ -230,7 +256,7 @@ function SwishBurst() {
   const style = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateY: (1 - fade.value) * -30 }] }));
   return (
     <Animated.View style={style}>
-      <T size={40} weight="fun" color="#FDE047">
+      <T size={56} weight="fun" color="#FDE047">
         SWISH!
       </T>
     </Animated.View>
@@ -274,19 +300,17 @@ function FunnyBall({ color, face, size }: { color: string; face: Face; size: num
 }
 
 const styles = StyleSheet.create({
-  court: { borderRadius: 34, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF' },
-  floor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   hoop: { position: 'absolute', alignItems: 'stretch' },
-  rack: { position: 'absolute', left: 16, top: 14, flexDirection: 'row', gap: 6 },
-  rackBall: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' },
+  rack: { position: 'absolute', left: 8, top: 8, flexDirection: 'row', gap: 10 },
+  rackBall: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: 'rgba(255,255,255,0.6)' },
   ball: { position: 'absolute', left: 0, top: 0, alignItems: 'center' },
   tag: {
     position: 'absolute',
-    bottom: -30,
+    bottom: -40,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 2,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
-  swish: { position: 'absolute', width: 160, alignItems: 'center' },
+  swish: { position: 'absolute', width: 240, alignItems: 'center' },
 });
