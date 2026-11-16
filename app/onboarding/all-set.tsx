@@ -15,7 +15,7 @@ import {
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { createStudent, findTherapistByClassCode } from '@/lib/accounts/store';
+import { createStudent, findStudentByCode, findTherapistByClassCode } from '@/lib/accounts/store';
 import { signInChild } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
@@ -109,15 +109,19 @@ function AllSetBody() {
         variant="green"
         fontSize={57}
         onPress={() => {
-          // Create this child's student record, linked to their therapist if they joined a real
-          // class, then remember them as a signed-in child.
-          const therapist = classCode ? findTherapistByClassCode(classCode) : null;
-          const student = createStudent({
-            name: username || 'Me',
-            age: age ?? null,
-            classCode: therapist?.classCode ?? null,
-            therapistAccountId: therapist?.id ?? null,
-          });
+          // If they entered their own student code, become that student (the one the therapist
+          // added). Otherwise create a new student, linked to the therapist if they joined a class.
+          const existing = classCode ? findStudentByCode(classCode) : null;
+          let student = existing;
+          if (!student) {
+            const therapist = classCode ? findTherapistByClassCode(classCode) : null;
+            student = createStudent({
+              name: username || 'Me',
+              age: age ?? null,
+              classCode: therapist?.classCode ?? null,
+              therapistAccountId: therapist?.id ?? null,
+            });
+          }
           signInChild(student);
           router.replace('/home');
         }}

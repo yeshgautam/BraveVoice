@@ -2,114 +2,118 @@
 // tap a student to open their detail page.
 
 import { useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bouncy } from '@/components/app/glass';
-import { Avatar, BigButton, BRAND, CORAL, Label, Pill, ProgressBar, StatTile } from '@/components/app/grownup';
+import { Avatar, BigButton, BRAND, Label, Pill, StatTile } from '@/components/app/grownup';
+import { OptionsMenu } from '@/components/app/options-menu';
 import { Card, CircleButton, Icon, IconName, Screen, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
-import { STUDENTS } from '@/constants/therapist-data';
-import { useOnboarding } from '@/contexts/onboarding-context';
-
-const SUMMARY: { key: string; value: string; label: string; icon: IconName; color: CandyKey }[] = [
-  { key: 'students', value: '12 Students', label: 'Active this week', icon: 'users', color: 'blue' },
-  { key: 'sessions', value: '8 Sessions', label: 'Completed today', icon: 'check', color: 'green' },
-  { key: 'alerts', value: '3 Alerts', label: 'Need attention', icon: 'alert', color: 'orange' },
-  { key: 'average', value: '94% Average', label: 'Fluency score', icon: 'chart', color: 'yellow' },
-];
+import { createStudent, listStudentsForTherapist, Student } from '@/lib/accounts/store';
+import { getSession } from '@/lib/accounts/session';
 
 const AVATAR_COLORS: CandyKey[] = ['blue', 'purple', 'teal', 'pink', 'orange'];
+
+const initialsOf = (name: string) =>
+  name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
 
 export default function TherapistDashboardScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { resetOnboarding } = useOnboarding();
+  const session = getSession();
+  const account = session?.role === 'therapist' ? session.account : null;
+  const [students, setStudents] = useState<Student[]>(() =>
+    account ? listStudentsForTherapist(account.id) : []
+  );
+
+  const refresh = useCallback(() => {
+    if (account) setStudents(listStudentsForTherapist(account.id));
+  }, [account]);
+
+  const addStudent = useCallback(() => {
+    if (!account) return;
+    Alert.prompt?.('Add a student', "Enter the child's first name:", (name) => {
+      const trimmed = (name ?? '').trim();
+      if (!trimmed) return;
+      const s = createStudent({ name: trimmed, therapistAccountId: account.id, classCode: account.classCode });
+      refresh();
+      Alert.alert(
+        `${trimmed} added! 🎉`,
+        `Their personal code is  ${s.studentCode}\n\nGive it to ${trimmed} — they enter it to link their iPad to you.`
+      );
+    });
+  }, [account, refresh]);
+
+  const SUMMARY: { key: string; value: string; label: string; icon: IconName; color: CandyKey }[] = [
+    { key: 'students', value: `${students.length} Student${students.length === 1 ? '' : 's'}`, label: 'On your caseload', icon: 'users', color: 'blue' },
+    { key: 'class', value: account?.classCode ?? '—', label: 'Your class code', icon: 'lock', color: 'green' },
+    { key: 'active', value: `${students.length}`, label: 'Linked devices', icon: 'check', color: 'teal' },
+  ];
 
   return (
     <Screen
-      title="Good morning, Dr. Johnson"
-      subtitle="Here's your caseload today."
-      right={
-        <CircleButton
-          icon="bell"
-          label="Notifications"
-          onPress={() => Alert.alert('Notifications', 'No new notifications right now.')}
-        />
-      }>
+      title={`Hi, ${account?.displayName ?? 'there'}`}
+      subtitle="Here's your caseload."
+      right={<CircleButton icon="plus" label="Add student" onPress={addStudent} />}>
       <Animated.View entering={FadeInDown.springify().damping(14)} style={styles.stats}>
         {SUMMARY.map((s) => (
           <StatTile key={s.key} icon={s.icon} color={s.color} value={s.value} label={s.label} />
         ))}
       </Animated.View>
 
-      <Label text="My students" right={<Pill label={`${STUDENTS.length} on caseload`} color={BRAND} />} />
-      <View style={styles.grid}>
-        {STUDENTS.map((s, i) => (
-          <Animated.View
-            key={s.id}
-            entering={FadeInDown.delay(i * 50)
-              .springify()
-              .damping(14)}
-            style={styles.cell}>
-            <Bouncy onPress={() => router.push(`/therapist/student/${s.id}`)} accessibilityLabel={s.name}>
-              <Card style={[styles.student, s.needsAttention && { borderWidth: 2.5, borderColor: CORAL }]}>
-                <Avatar initials={s.initials} size={58} color={AVATAR_COLORS[i % AVATAR_COLORS.length]} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <View style={styles.nameRow}>
+      <Label text="My students" right={<Pill label={`${students.length} linked`} color={BRAND} />} />
+      {students.length === 0 ? (
+        <Card style={{ padding: 22, alignItems: 'center', gap: 6 }}>
+          <T size={16} weight="titleSoft">
+            No students yet
+          </T>
+          <T size={14} color={t.subtext} style={{ textAlign: 'center' }}>
+            Tap “Add New Student” to create one and get a code to share.
+          </T>
+        </Card>
+      ) : (
+        <View style={styles.grid}>
+          {students.map((s, i) => (
+            <Animated.View
+              key={s.id}
+              entering={FadeInDown.delay(i * 50).springify().damping(14)}
+              style={styles.cell}>
+              <Bouncy onPress={() => router.push(`/therapist/student/${s.id}`)} accessibilityLabel={s.name}>
+                <Card style={styles.student}>
+                  <Avatar initials={initialsOf(s.name)} size={58} color={AVATAR_COLORS[i % AVATAR_COLORS.length]} />
+                  <View style={{ flex: 1, gap: 3 }}>
                     <T size={19} weight="titleSoft">
                       {s.name}
                     </T>
-                    {s.needsAttention ? <Pill label="Needs attention" color={CORAL} /> : null}
-                  </View>
-                  <T size={14} color={t.subtext}>
-                    Age {s.age} · {s.mode} · {s.lastActive}
-                  </T>
-                  <View style={styles.nameRow}>
-                    <ProgressBar value={s.fluencyScore} color={s.needsAttention ? CORAL : BRAND} />
-                    <T size={15} weight="heavy" color={s.needsAttention ? CORAL : BRAND}>
-                      {s.fluencyScore}%
+                    <T size={14} color={t.subtext}>
+                      {s.age ? `Age ${s.age} · ` : ''}Code {s.studentCode}
                     </T>
                   </View>
-                </View>
-                <Bouncy
-                  waitForFlip={false}
-                  onPress={() => Alert.alert(s.name, 'Options menu coming soon.')}
-                  accessibilityLabel={`${s.name} options`}>
-                  <View style={styles.more}>
-                    <Icon name="more" size={24} color={t.label} strokeWidth={3} />
-                  </View>
-                </Bouncy>
-                <Icon name="chevron" size={22} color={t.label} strokeWidth={2.6} />
-              </Card>
-            </Bouncy>
-          </Animated.View>
-        ))}
-      </View>
+                  <OptionsMenu
+                    label={`${s.name} options`}
+                    options={[
+                      { label: 'Open student', icon: 'chevron', onPress: () => router.push(`/therapist/student/${s.id}`) },
+                      { label: 'Share code', icon: 'copy', onPress: () => Alert.alert(`${s.name}'s code`, s.studentCode) },
+                      { label: 'Assign homework', icon: 'pencil', onPress: () => router.push(`/therapist/assign-homework/${s.id}`) },
+                    ]}
+                  />
+                  <Icon name="chevron" size={22} color={t.label} strokeWidth={2.6} />
+                </Card>
+              </Bouncy>
+            </Animated.View>
+          ))}
+        </View>
+      )}
 
       <View style={styles.addRow}>
         <WavingFin size={130} routine={['wave', 'proud', 'lookAt']} />
         <View style={{ flex: 1 }}>
-          <BigButton
-            label="Add New Student"
-            icon="plus"
-            onPress={() => Alert.alert('Add New Student', 'Student invites are coming soon.')}
-          />
+          <BigButton label="Add New Student" icon="plus" onPress={addStudent} />
         </View>
       </View>
-
-      <Bouncy
-        onPress={() => {
-          resetOnboarding();
-          router.replace('/onboarding/welcome');
-        }}
-        accessibilityLabel="Restart onboarding"
-        style={{ alignSelf: 'center', marginTop: 20 }}>
-        <T size={14} color={t.subtext}>
-          Restart Onboarding (dev)
-        </T>
-      </Bouncy>
     </Screen>
   );
 }

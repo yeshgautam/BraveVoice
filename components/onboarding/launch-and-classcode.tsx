@@ -20,8 +20,9 @@ import Svg, { Path } from 'react-native-svg';
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { DText, KeyIcon, LockIcon, TextLink, useBox, useCanvas } from '@/components/onboarding/design-kit';
 import { FinLoader } from '@/components/onboarding/onboarding-animations';
-import { BV, CLASS_CODE_LENGTH, CLASS_CODE_PATTERN } from '@/constants/onboarding-theme';
+import { BV, CLASS_CODE_LENGTH } from '@/constants/onboarding-theme';
 import { getAssignmentFor } from '@/src/data/practiceAssignments';
+import { findStudentByCode, findTherapistByClassCode } from '@/lib/accounts/store';
 import { finSpeak } from '@/lib/fin-voice';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -58,10 +59,10 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
   const verify = (v: string) => {
     setStatus('checking');
     Keyboard.dismiss();
-    // TODO: real API call — stub accepts the CLASS_CODE_PATTERN shape, or a code with a practice
-    // assignment (those can be shorter, e.g. YG011).
     later(() => {
-      if (CLASS_CODE_PATTERN.test(v) || getAssignmentFor(v)) {
+      // Real validation: the code must match an actual student code, a therapist's class code, or a
+      // demo practice assignment. A made-up code is rejected.
+      if (findStudentByCode(v) || findTherapistByClassCode(v) || getAssignmentFor(v)) {
         setStatus('success');
         finSpeak('code_success');
         later(() => onVerified(v), 1500); // auto-advance
@@ -87,7 +88,11 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
       .slice(0, CLASS_CODE_LENGTH);
     setCode(v);
     if (status === 'fail') setStatus('typing');
-    if (v.length === CLASS_CODE_LENGTH || getAssignmentFor(v)) verify(v);
+    // Check as soon as a real code is matched (student/class codes are shorter than 7) or the boxes
+    // are full (a full but unknown code then fails).
+    if (v.length === CLASS_CODE_LENGTH || findStudentByCode(v) || findTherapistByClassCode(v) || getAssignmentFor(v)) {
+      verify(v);
+    }
   };
 
   const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));

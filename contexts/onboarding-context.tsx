@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 
-import { findTherapistByClassCode } from '@/lib/accounts/store';
+import { findStudentByCode, findTherapistByClassCode, getAccountById } from '@/lib/accounts/store';
 import {
   getClassCode as getStoredClassCode,
   setClassCode as setStoredClassCode,
@@ -62,7 +62,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const connectToTherapist = (code: string) => {
     setClassCode(code);
     setStoredClassCode(code);
-    const therapist = findTherapistByClassCode(code);
+    // Resolve the real therapist, whether they entered a class code or their own student code.
+    const student = findStudentByCode(code);
+    const therapist = student?.therapistAccountId
+      ? getAccountById(student.therapistAccountId)
+      : findTherapistByClassCode(code);
     setTherapistName(therapist?.displayName ?? 'your therapist');
   };
 
