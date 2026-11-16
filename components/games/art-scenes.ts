@@ -151,10 +151,6 @@ export const ART_SCENES: Record<string, { l: number; p: number }> = {
     l: require('@/assets/images/games/scenes/snowball-fort-defense-l.jpg'),
     p: require('@/assets/images/games/scenes/snowball-fort-defense-p.jpg'),
   },
-  'snowboard-summit': {
-    l: require('@/assets/images/games/scenes/snowboard-summit-l.jpg'),
-    p: require('@/assets/images/games/scenes/snowboard-summit-p.jpg'),
-  },
   'spelling-sounds': {
     l: require('@/assets/images/games/scenes/spelling-sounds-l.jpg'),
     p: require('@/assets/images/games/scenes/spelling-sounds-p.jpg'),

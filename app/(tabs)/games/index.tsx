@@ -36,13 +36,15 @@ export default function GamesScreen() {
       rows.push({ kind: 'cards', key: `${prefix}${i}`, games: list.slice(i, i + columns) });
   };
   chunk(GAMES, 'g');
-  rows.push({ kind: 'premium', key: 'premium' });
-  chunk(PREMIUM_GAMES, 'p');
+  if (PREMIUM_GAMES.length) {
+    rows.push({ kind: 'premium', key: 'premium' });
+    chunk(PREMIUM_GAMES, 'p');
+  }
   const premiumRow = rows.findIndex((r) => r.kind === 'premium');
 
   // /games?section=premium jumps straight to the premium games.
   useEffect(() => {
-    if (section !== 'premium') return;
+    if (section !== 'premium' || premiumRow < 0) return;
     const id = setTimeout(() => list.current?.scrollToIndex({ index: premiumRow, animated: true }), 400);
     return () => clearTimeout(id);
   }, [section, premiumRow]);

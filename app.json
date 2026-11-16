@@ -10,8 +10,11 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "BraveVoice listens to your voice to help you practice speaking. Your voice never leaves your device.",
-        "NSMicrophoneUsageDescription": "BraveVoice listens to your voice to help you practice speaking. Your voice never leaves your device."
+        "NSMicrophoneUsageDescription": "BraveVoice listens to your voice to help you practice speaking. Your voice never leaves your device.",
+        "NSPhotoLibraryUsageDescription": "BraveVoice saves your progress card to Photos so you can keep and share it.",
+        "NSPhotoLibraryAddUsageDescription": "BraveVoice saves your progress card to Photos so you can keep and share it."
       },
       "bundleIdentifier": "com.yeshgautam.BraveVoice"
     },
@@ -59,7 +62,7 @@
       [
         "expo-media-library",
         {
-          "photosPermission": false,
+          "photosPermission": "BraveVoice saves your progress card to Photos so you can keep and share it.",
           "savePhotosPermission": "BraveVoice needs access to save your progress card to Photos."
         }
       ]
