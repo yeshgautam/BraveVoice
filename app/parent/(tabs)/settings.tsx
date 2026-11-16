@@ -11,6 +11,7 @@ import { Card, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_EMAIL, PARENT_NAME, THERAPIST_INFO } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { signOut } from '@/lib/accounts/session';
 
 const REMINDER_SETTINGS = [
   { key: 'daily', label: 'Daily practice reminder', default: true, valueLabel: '6:00 PM' },
@@ -204,6 +205,7 @@ export default function ParentSettingsScreen() {
         icon="signout"
         variant="coral"
         onPress={() => {
+          signOut();
           resetOnboarding();
           router.replace('/onboarding/welcome');
         }}

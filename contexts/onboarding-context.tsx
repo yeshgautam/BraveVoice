@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 
+import { findTherapistByClassCode } from '@/lib/accounts/store';
 import {
   getClassCode as getStoredClassCode,
   setClassCode as setStoredClassCode,
@@ -9,9 +10,9 @@ import {
 
 export type OnboardingRole = 'child' | 'parent' | 'therapist';
 export type OnboardingMode = 'young' | 'older';
-/** Grown-up session from the onboarding Log In / Sign Up screens. TODO: real auth — this is a
- * local flag only; no credentials are verified or stored. */
-export type OnboardingAuthSession = { kind: 'login' | 'signup'; username: string };
+/** Pending grown-up sign-in/up from the onboarding screens. For signup we carry the password in
+ *  memory just until who-are-you creates the real account. */
+export type OnboardingAuthSession = { kind: 'login' | 'signup'; username: string; password?: string };
 
 type OnboardingState = {
   role: OnboardingRole | null;
@@ -61,7 +62,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const connectToTherapist = (code: string) => {
     setClassCode(code);
     setStoredClassCode(code);
-    setTherapistName(`Ms. Rivera`);
+    const therapist = findTherapistByClassCode(code);
+    setTherapistName(therapist?.displayName ?? 'your therapist');
   };
 
   const resetOnboarding = () => {

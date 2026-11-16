@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Card, DayNightSwitch, IconTile, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { ACCENTS, DESIGNS, LANGUAGES, TEXT_SIZES, useAppTheme, WHO_SEES } from '@/constants/app-theme';
 import { useSettings } from '@/contexts/settings-context';
+import { signOut } from '@/lib/accounts/session';
 import { isMicDebugEnabled, onMicDebugToggle, setMicDebugEnabled } from '@/lib/brave-mic';
 
 export default function SettingsScreen() {
@@ -82,6 +83,20 @@ export default function SettingsScreen() {
           onPress={() => router.push('/profile/settings/experience')}
         />
       </Card>
+
+      <Section color="purple" label="Account">
+        <Card>
+          <Row
+            icon="back"
+            title="Sign out"
+            subtitle="Switch to another account on this device"
+            onPress={() => {
+              signOut();
+              router.replace('/onboarding/welcome');
+            }}
+          />
+        </Card>
+      </Section>
 
       {__DEV__ ? <DevMicDebugRow /> : null}
 

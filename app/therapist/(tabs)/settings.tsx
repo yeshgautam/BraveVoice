@@ -9,6 +9,7 @@ import { Avatar, BigButton, BRAND } from '@/components/app/grownup';
 import { Card, IconName, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { signOut } from '@/lib/accounts/session';
 
 const CLASS_CODE = 'ABC123';
 
@@ -145,6 +146,7 @@ export default function TherapistSettingsScreen() {
         icon="signout"
         variant="coral"
         onPress={() => {
+          signOut();
           resetOnboarding();
           router.replace('/onboarding/welcome');
         }}

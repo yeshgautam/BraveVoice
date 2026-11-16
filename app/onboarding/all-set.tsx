@@ -15,6 +15,8 @@ import {
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { createStudent, findTherapistByClassCode } from '@/lib/accounts/store';
+import { signInChild } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -47,7 +49,7 @@ function AllSetBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('all_set');
-  const { mode, username } = useOnboarding();
+  const { mode, username, age, classCode } = useOnboarding();
   const nickname = username.trim();
   const pills = ['25 free games', mode === 'older' ? 'Big Voices mode' : 'Little Voices mode', 'Private & safe'];
 
@@ -106,7 +108,19 @@ function AllSetBody() {
         label="Let's play!"
         variant="green"
         fontSize={57}
-        onPress={() => router.replace('/home')}
+        onPress={() => {
+          // Create this child's student record, linked to their therapist if they joined a real
+          // class, then remember them as a signed-in child.
+          const therapist = classCode ? findTherapistByClassCode(classCode) : null;
+          const student = createStudent({
+            name: username || 'Me',
+            age: age ?? null,
+            classCode: therapist?.classCode ?? null,
+            therapistAccountId: therapist?.id ?? null,
+          });
+          signInChild(student);
+          router.replace('/home');
+        }}
         box={box(L.button.x, L.button.y, L.button.w, L.button.h)}
       />
     </>

@@ -21,6 +21,8 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { RunawayButton } from '@/components/onboarding/onboarding-animations';
 import { BV } from '@/constants/onboarding-theme';
 import { OnboardingRole, useOnboarding } from '@/contexts/onboarding-context';
+import { createAccount } from '@/lib/accounts/store';
+import { signInAccount } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -85,13 +87,31 @@ function WhoBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('who');
-  const { role, setRole } = useOnboarding();
+  const { role, setRole, authSession } = useOnboarding();
 
   const next = () => {
-    // Parent/therapist areas were removed from this build — those choices loop back to Welcome.
-    if (role === 'child') router.push('/onboarding/name-age');
-    else if (role === 'parent') router.replace('/parent');
-    else router.replace('/therapist');
+    if (role === 'child') {
+      router.push('/onboarding/name-age');
+      return;
+    }
+    // Parent/therapist: create the real account from the pending sign-up, then sign in (persisted).
+    const grownRole = role === 'parent' ? 'parent' : 'therapist';
+    if (authSession?.kind === 'signup' && authSession.password) {
+      try {
+        const account = createAccount({
+          role: grownRole,
+          username: authSession.username,
+          password: authSession.password,
+          displayName: authSession.username,
+        });
+        signInAccount(account);
+      } catch {
+        // Username was taken between screens — send them to log in instead.
+        router.replace('/onboarding/login');
+        return;
+      }
+    }
+    router.replace(grownRole === 'parent' ? '/parent' : '/therapist');
   };
 
   const chip = (cx: number, cy: number, bg: string, icon: ReactNode) => (

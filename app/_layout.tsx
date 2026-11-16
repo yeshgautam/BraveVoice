@@ -33,6 +33,7 @@ import { SettingsProvider } from '@/contexts/settings-context';
 import { StrategyProvider } from '@/contexts/strategy-context';
 import { TabThemeProvider } from '@/contexts/tab-theme-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { seedSampleIfEmpty } from '@/lib/accounts/seed';
 import { preloadFinVoice } from '@/lib/fin-voice';
 import { startMonitoring, syncIfPossible } from '@/lib/session-sync/sync-service';
 
@@ -74,6 +75,8 @@ export default function RootLayout() {
   }, [fontsLoaded]);
 
   useEffect(() => {
+    // Seed the sample therapist + parent + student (once) so the whole flow is testable on-device.
+    seedSampleIfEmpty();
     // Start WiFi monitoring for background session sync. Homework is fetched by
     // HomeworkProvider on launch.
     startMonitoring();

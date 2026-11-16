@@ -1,6 +1,14 @@
 import { Redirect } from 'expo-router';
 
-// Onboarding-only build: the app opens straight into the onboarding flow.
+import { getSession } from '@/lib/accounts/session';
+
+// "Remember me": if someone is signed in on this device, open straight to their home; otherwise
+// start onboarding. (Grown-ups sign in with a username/password; a child is remembered after they
+// join with a code / finish setup.)
 export default function Index() {
+  const session = getSession();
+  if (session?.role === 'therapist') return <Redirect href="/therapist" />;
+  if (session?.role === 'parent') return <Redirect href="/parent" />;
+  if (session?.role === 'child') return <Redirect href="/home" />;
   return <Redirect href="/onboarding/welcome" />;
 }

@@ -1,0 +1,196 @@
+// Local, on-device accounts + students. This is the "real" relational layer the app was missing:
+// parents and therapists are accounts (username + hashed password); a student is a row linked to a
+// therapist (by class code) and optionally a parent. Codes are generated here and are REAL records —
+// a child can only join with a code that actually exists in this table (see findStudentByCode /
+// findTherapistByClassCode). Everything lives in the same SQLite file as the sync pipeline.
+
+import { openDatabaseSync } from 'expo-sqlite';
+
+import { hashPassword, makeSalt, verifyPassword } from '@/lib/accounts/hash';
+
+const db = openDatabaseSync('bravevoice_sync.db');
+
+db.execSync(`
+  CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY NOT NULL,
+    role TEXT NOT NULL,
+    username TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    class_code TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS students (
+    id TEXT PRIMARY KEY NOT NULL,
+    student_code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    age INTEGER,
+    class_code TEXT,
+    parent_account_id TEXT,
+    therapist_account_id TEXT,
+    created_at TEXT NOT NULL
+  );
+`);
+
+export type AccountRole = 'parent' | 'therapist';
+export type Account = {
+  id: string;
+  role: AccountRole;
+  username: string;
+  displayName: string;
+  classCode: string | null;
+  createdAt: string;
+};
+export type Student = {
+  id: string;
+  studentCode: string;
+  name: string;
+  age: number | null;
+  classCode: string | null;
+  parentAccountId: string | null;
+  therapistAccountId: string | null;
+  createdAt: string;
+};
+
+type AccountRow = {
+  id: string; role: string; username: string; display_name: string;
+  salt: string; password_hash: string; class_code: string | null; created_at: string;
+};
+type StudentRow = {
+  id: string; student_code: string; name: string; age: number | null; class_code: string | null;
+  parent_account_id: string | null; therapist_account_id: string | null; created_at: string;
+};
+
+const toAccount = (r: AccountRow): Account => ({
+  id: r.id, role: r.role as AccountRole, username: r.username, displayName: r.display_name,
+  classCode: r.class_code, createdAt: r.created_at,
+});
+const toStudent = (r: StudentRow): Student => ({
+  id: r.id, studentCode: r.student_code, name: r.name, age: r.age, classCode: r.class_code,
+  parentAccountId: r.parent_account_id, therapistAccountId: r.therapist_account_id, createdAt: r.created_at,
+});
+
+let idSeq = 0;
+function genId(prefix: string): string {
+  idSeq += 1;
+  return `${prefix}_${Date.now().toString(36)}${idSeq.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+}
+
+// Unambiguous alphabet (no 0/O/1/I/L) so codes are easy to read aloud and type.
+const SAFE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const SAFE_ALNUM = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const pickFrom = (set: string) => set[Math.floor(Math.random() * set.length)];
+
+/** A therapist class code: 6 unambiguous chars, guaranteed unique in this DB. */
+export function generateClassCode(): string {
+  for (let tries = 0; tries < 50; tries++) {
+    let code = '';
+    for (let i = 0; i < 6; i++) code += pickFrom(SAFE_ALNUM);
+    if (!findTherapistByClassCode(code)) return code;
+  }
+  return `C${Date.now().toString(36).toUpperCase().slice(-5)}`;
+}
+
+/** A student code: 2 letters + 3 digits (e.g. "KM472"), guaranteed unique in this DB. */
+export function generateStudentCode(): string {
+  for (let tries = 0; tries < 50; tries++) {
+    const code = `${pickFrom(SAFE_LETTERS)}${pickFrom(SAFE_LETTERS)}${Math.floor(100 + Math.random() * 900)}`;
+    if (!findStudentByCode(code)) return code;
+  }
+  return `ST${Date.now().toString().slice(-3)}`;
+}
+
+/* -------------------------------- accounts -------------------------------- */
+
+export function countAccounts(): number {
+  return db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM accounts')?.n ?? 0;
+}
+
+export function getAccountByUsername(username: string): (Account & { salt: string; passwordHash: string }) | null {
+  const r = db.getFirstSync<AccountRow>('SELECT * FROM accounts WHERE username = ? COLLATE NOCASE', username.trim());
+  return r ? { ...toAccount(r), salt: r.salt, passwordHash: r.password_hash } : null;
+}
+
+export function getAccountById(id: string): Account | null {
+  const r = db.getFirstSync<AccountRow>('SELECT * FROM accounts WHERE id = ?', id);
+  return r ? toAccount(r) : null;
+}
+
+/** Create an account. Therapists get a generated class code. Throws if the username is taken. */
+export function createAccount(params: {
+  role: AccountRole; username: string; password: string; displayName: string;
+}): Account {
+  const username = params.username.trim();
+  if (getAccountByUsername(username)) throw new Error('That username is already taken.');
+  const salt = makeSalt();
+  const id = genId('acct');
+  const classCode = params.role === 'therapist' ? generateClassCode() : null;
+  db.runSync(
+    `INSERT INTO accounts (id, role, username, display_name, salt, password_hash, class_code, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, params.role, username, params.displayName.trim() || username, salt,
+    hashPassword(params.password, salt), classCode, new Date().toISOString()
+  );
+  return getAccountById(id)!;
+}
+
+/** Verify a login. Returns the account on success, null on bad username/password. */
+export function authenticate(username: string, password: string): Account | null {
+  const a = getAccountByUsername(username);
+  if (!a) return null;
+  if (!verifyPassword(password, a.salt, a.passwordHash)) return null;
+  return getAccountById(a.id);
+}
+
+export function findTherapistByClassCode(classCode: string): Account | null {
+  const r = db.getFirstSync<AccountRow>(
+    `SELECT * FROM accounts WHERE role = 'therapist' AND class_code = ? COLLATE NOCASE`, classCode.trim()
+  );
+  return r ? toAccount(r) : null;
+}
+
+/* -------------------------------- students -------------------------------- */
+
+export function findStudentByCode(studentCode: string): Student | null {
+  const r = db.getFirstSync<StudentRow>('SELECT * FROM students WHERE student_code = ? COLLATE NOCASE', studentCode.trim());
+  return r ? toStudent(r) : null;
+}
+
+export function getStudentById(id: string): Student | null {
+  const r = db.getFirstSync<StudentRow>('SELECT * FROM students WHERE id = ?', id);
+  return r ? toStudent(r) : null;
+}
+
+export function listStudentsForTherapist(therapistAccountId: string): Student[] {
+  return db
+    .getAllSync<StudentRow>('SELECT * FROM students WHERE therapist_account_id = ? ORDER BY created_at', therapistAccountId)
+    .map(toStudent);
+}
+
+export function listStudentsForParent(parentAccountId: string): Student[] {
+  return db
+    .getAllSync<StudentRow>('SELECT * FROM students WHERE parent_account_id = ? ORDER BY created_at', parentAccountId)
+    .map(toStudent);
+}
+
+/** Add a student under a therapist's class. Generates a real, unique student code. */
+export function createStudent(params: {
+  name: string; age?: number | null; therapistAccountId?: string | null;
+  classCode?: string | null; parentAccountId?: string | null;
+}): Student {
+  const id = genId('stu');
+  const code = generateStudentCode();
+  db.runSync(
+    `INSERT INTO students (id, student_code, name, age, class_code, parent_account_id, therapist_account_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, code, params.name.trim(), params.age ?? null, params.classCode ?? null,
+    params.parentAccountId ?? null, params.therapistAccountId ?? null, new Date().toISOString()
+  );
+  return getStudentById(id)!;
+}
+
+export function linkStudentToParent(studentId: string, parentAccountId: string): void {
+  db.runSync('UPDATE students SET parent_account_id = ? WHERE id = ?', parentAccountId, studentId);
+}

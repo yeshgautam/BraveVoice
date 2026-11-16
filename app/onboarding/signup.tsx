@@ -17,6 +17,7 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { getAccountByUsername } from '@/lib/accounts/store';
 import { passwordError, USERNAME_MAX_LENGTH, usernameError } from '@/lib/onboarding/auth-validation';
 
 // Sign Up for parents & therapists (reached only from the auth chooser). TODO: real auth — this
@@ -46,18 +47,24 @@ function SignupBody() {
     onBlur: () => setFocus(null),
   });
   const shy = { onFocus: () => setFocus('password'), onBlur: () => setFocus(null) };
+  const [takenError, setTakenError] = useState<string | null>(null);
   const errors = {
     username: usernameError(username),
     password: passwordError(password),
   };
-  const message = submitted ? (errors.username ?? errors.password) : null;
+  const message = submitted ? (errors.username ?? errors.password ?? takenError) : null;
 
-  /** Validates and records the session; on success the button dissolves and the flow advances. */
+  /** Validates the shape + that the username is free, then carries the credentials to who-are-you,
+   *  where the real account is created once the grown-up picks parent/therapist. */
   const submit = (): boolean => {
     setSubmitted(true);
+    setTakenError(null);
     if (errors.username || errors.password) return false;
-    // TODO: real auth
-    setAuthSession({ kind: 'signup', username: username.trim() });
+    if (getAccountByUsername(username)) {
+      setTakenError('That username is already taken.');
+      return false;
+    }
+    setAuthSession({ kind: 'signup', username: username.trim(), password });
     return true;
   };
 

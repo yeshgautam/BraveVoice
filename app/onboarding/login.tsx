@@ -18,6 +18,8 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { Account, authenticate } from '@/lib/accounts/store';
+import { signInAccount } from '@/lib/accounts/session';
 import { passwordError, USERNAME_MAX_LENGTH, usernameError } from '@/lib/onboarding/auth-validation';
 
 // Log In (reached only from the auth chooser). TODO: real auth — this only validates the
@@ -40,6 +42,8 @@ function LoginBody() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const authed = useRef<Account | null>(null);
   const [focus, setFocus] = useState<'text' | 'password' | null>(null);
   const mood = focus === 'password' ? 'shy' : focus === 'text' ? 'watch' : 'idle';
   const watch = () => ({
@@ -48,15 +52,28 @@ function LoginBody() {
   });
   const shy = { onFocus: () => setFocus('password'), onBlur: () => setFocus(null) };
   const errors = { username: usernameError(username), password: passwordError(password) };
-  const message = submitted ? (errors.username ?? errors.password) : null;
+  const message = submitted ? (errors.username ?? errors.password ?? authError) : null;
 
-  /** Validates and records the session; on success the button dissolves and the flow advances. */
+  /** Validates shape, then checks the username + password against local accounts. On success we
+   *  sign in (persisted) and the button advances to that account's home. */
   const submit = (): boolean => {
     setSubmitted(true);
+    setAuthError(null);
     if (errors.username || errors.password) return false;
-    // TODO: real auth
+    const account = authenticate(username, password);
+    if (!account) {
+      setAuthError("That username or password isn't right.");
+      return false;
+    }
     setAuthSession({ kind: 'login', username: username.trim() });
+    signInAccount(account);
+    authed.current = account;
     return true;
+  };
+
+  const goHome = () => {
+    const role = authed.current?.role;
+    router.replace(role === 'therapist' ? '/therapist' : '/parent');
   };
 
   const L = landscape
@@ -137,7 +154,7 @@ function LoginBody() {
       <GradientButton
         label="Log In"
         validate={submit}
-        onPress={() => router.push('/onboarding/who-are-you')}
+        onPress={goHome}
         box={box(L.col.x, L.button, L.col.w, 140)}
       />
     </>
