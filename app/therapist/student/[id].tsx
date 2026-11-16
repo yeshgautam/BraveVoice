@@ -1,39 +1,53 @@
-// One student (therapist view): Overview tab with the fluency score, streak/XP, this week's
-// homework, a phoneme breakdown with the AI's priority sounds, and Assign Homework. Progress and
-// History tabs are coming soon (as before).
+// One student (therapist view): Overview, Progress (per-strategy) and History tabs — all driven by
+// the student's real completed-game sessions on this device.
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import {
-  AMBER,
-  Avatar,
-  BigButton,
-  BRAND,
-  CORAL,
-  GREEN,
-  HomeworkRow,
-  Label,
-  Pill,
-  ProgressBar,
-} from '@/components/app/grownup';
+import { Avatar, BigButton, BRAND, GREEN, Label, ProgressBar } from '@/components/app/grownup';
 import { Card, Icon, Screen, Segmented, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
-import { getHomework, getStudent, PHONEME_BREAKDOWN, PRIORITY_PHONEMES } from '@/constants/therapist-data';
+import { getStudentById } from '@/lib/accounts/store';
+import { getSessionsForStudentCode } from '@/lib/session-sync/database';
 
 type DetailTab = 'overview' | 'progress' | 'history';
 
-const phonemeColor = (score: number) => (score >= 80 ? GREEN : score >= 65 ? AMBER : CORAL);
+const fmtDate = (iso: string) => {
+  try {
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch {
+    return iso.slice(0, 10);
+  }
+};
 
 export default function StudentDetailScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const student = getStudent(id ?? '');
-  const homework = getHomework(id ?? '');
+  const student = getStudentById(id ?? '');
+  const sessions = useMemo(() => (student ? getSessionsForStudentCode(student.studentCode) : []), [student]);
   const [tab, setTab] = useState<DetailTab>('overview');
+
+  const stats = useMemo(() => {
+    if (!sessions.length) return { count: 0, avg: 0, stars: 0 };
+    const avg = Math.round((sessions.reduce((n, s) => n + s.fluencyScore, 0) / sessions.length) * 100);
+    const stars = sessions.reduce((n, s) => n + s.starsEarned, 0);
+    return { count: sessions.length, avg, stars };
+  }, [sessions]);
+
+  // Per-strategy averages for the Progress tab.
+  const byStrategy = useMemo(() => {
+    const map = new Map<string, { sum: number; n: number }>();
+    sessions.forEach((s) => {
+      const cur = map.get(s.strategyName) ?? { sum: 0, n: 0 };
+      cur.sum += s.fluencyScore;
+      cur.n += 1;
+      map.set(s.strategyName, cur);
+    });
+    return [...map.entries()].map(([name, v]) => ({ name, pct: Math.round((v.sum / v.n) * 100), n: v.n }));
+  }, [sessions]);
 
   if (!student) {
     return (
@@ -43,8 +57,20 @@ export default function StudentDetailScreen() {
     );
   }
 
+  const Empty = ({ text }: { text: string }) => (
+    <Card padded style={styles.empty}>
+      <T size={30}>🌱</T>
+      <T size={16} color={t.subtext} style={{ textAlign: 'center' }}>
+        {text}
+      </T>
+    </Card>
+  );
+
   return (
-    <Screen title={student.name} subtitle={`Age ${student.age} · ${student.mode} · ${student.lastActive}`} back>
+    <Screen
+      title={student.name}
+      subtitle={`${student.age ? `Age ${student.age} · ` : ''}Code ${student.studentCode}`}
+      back>
       <View style={{ marginBottom: 22 }}>
         <Segmented
           options={[
@@ -57,35 +83,27 @@ export default function StudentDetailScreen() {
         />
       </View>
 
-      {tab !== 'overview' ? (
-        <Card padded style={styles.soon}>
-          <Icon name="timer" size={34} color={t.subtext} strokeWidth={2.2} />
-          <T size={18} color={t.subtext}>
-            {tab === 'progress' ? 'Progress' : 'History'} view is coming soon.
-          </T>
-        </Card>
-      ) : (
+      {tab === 'overview' ? (
         <Animated.View entering={FadeInDown.springify().damping(14)}>
           <View style={styles.top}>
             <Card style={styles.score} tint="blue">
-              <Avatar initials={student.initials} size={70} color={student.needsAttention ? 'orange' : 'blue'} />
+              <Avatar initials={student.name.slice(0, 2).toUpperCase()} size={70} color="blue" />
               <T size={64} weight="fun" color={BRAND}>
-                {student.fluencyScore}%
+                {stats.count ? `${stats.avg}%` : '—'}
               </T>
               <T size={16} color={t.subtext}>
                 Average fluency score
               </T>
-              <Pill label="↑ 12% from last week" color={GREEN} />
             </Card>
             <View style={{ flex: 1, gap: 16 }}>
               <Card style={styles.stat}>
-                <Icon name="flame" size={30} color="#F97316" fill />
+                <Icon name="games" size={30} color={BRAND} />
                 <View>
                   <T size={28} weight="title">
-                    7 Day Streak
+                    {stats.count}
                   </T>
                   <T size={14} color={t.subtext}>
-                    Practicing daily
+                    Games completed
                   </T>
                 </View>
               </Card>
@@ -93,62 +111,96 @@ export default function StudentDetailScreen() {
                 <Icon name="star" size={30} color="#F5B301" />
                 <View>
                   <T size={28} weight="title">
-                    320 XP
+                    {stats.stars}
                   </T>
                   <T size={14} color={t.subtext}>
-                    Earned this week
+                    Stars earned
                   </T>
                 </View>
               </Card>
             </View>
           </View>
 
-          <View style={styles.cols}>
-            <View style={{ flex: 1 }}>
-              <Label text="This week's homework" />
+          <View style={{ marginTop: 22 }}>
+            <Label text="Recent activity" />
+            {sessions.length ? (
               <Card>
-                {homework.map((h, i) => (
-                  <HomeworkRow
-                    key={h.key}
-                    done={h.completed}
-                    divider={i > 0}
-                    title={`${h.strategy} · ${h.gameName}`}
-                    subtitle={h.completed ? `Completed · ${h.fluencyScore}% fluency · ${h.dateLabel}` : h.dateLabel}
-                  />
-                ))}
-              </Card>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Label text="Phoneme breakdown" />
-              <Card padded style={{ gap: 14 }}>
-                {PHONEME_BREAKDOWN.map((p) => (
-                  <View key={p.phoneme} style={styles.phoneme}>
-                    <T size={17} weight="heavy" style={{ width: 40 }}>
-                      {p.phoneme}
-                    </T>
-                    <ProgressBar value={p.score} color={phonemeColor(p.score)} height={12} />
-                    <T size={15} weight="bold" style={{ width: 46, textAlign: 'right' }}>
-                      {p.score}%
+                {sessions.slice(0, 6).map((s, i) => (
+                  <View
+                    key={s.id}
+                    style={[styles.histRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }]}>
+                    <View style={{ flex: 1 }}>
+                      <T size={16} weight="bold">
+                        {s.gameName}
+                      </T>
+                      <T size={13} color={t.subtext}>
+                        {s.strategyName} · {fmtDate(s.sessionDate)}
+                      </T>
+                    </View>
+                    <T size={16} weight="heavy" color={GREEN}>
+                      {Math.round(s.fluencyScore * 100)}%
                     </T>
                   </View>
                 ))}
-                <View style={styles.ai}>
-                  <Icon name="sparkle" size={18} color={BRAND} strokeWidth={2.4} />
-                  <T size={14} color={t.subtext} style={{ fontStyle: 'italic', flex: 1 }}>
-                    AI identified {PRIORITY_PHONEMES.join(' and ')} as priority sounds
-                  </T>
-                </View>
               </Card>
-            </View>
+            ) : (
+              <Empty text={`${student.name} hasn't played yet. Share their code so they can log in and practice!`} />
+            )}
           </View>
 
           <View style={{ marginTop: 26 }}>
-            <BigButton
-              label="Assign Homework"
-              icon="pencil"
-              onPress={() => router.push(`/therapist/assign-homework/${student.id}`)}
-            />
+            <BigButton label="Assign Homework" icon="pencil" onPress={() => router.push(`/therapist/assign-homework/${student.id}`)} />
           </View>
+        </Animated.View>
+      ) : tab === 'progress' ? (
+        <Animated.View entering={FadeInDown.springify().damping(14)}>
+          <Label text="Fluency by strategy" />
+          {byStrategy.length ? (
+            <Card padded style={{ gap: 16 }}>
+              {byStrategy.map((s) => (
+                <View key={s.name} style={{ gap: 7 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <T size={16} weight="bold">
+                      {s.name}
+                    </T>
+                    <T size={14} weight="heavy" color={t.subtext}>
+                      {s.pct}% · {s.n} game{s.n === 1 ? '' : 's'}
+                    </T>
+                  </View>
+                  <ProgressBar value={s.pct} />
+                </View>
+              ))}
+            </Card>
+          ) : (
+            <Empty text="No practice data yet — it'll appear here as they play." />
+          )}
+        </Animated.View>
+      ) : (
+        <Animated.View entering={FadeInDown.springify().damping(14)}>
+          <Label text={`All sessions (${sessions.length})`} />
+          {sessions.length ? (
+            <Card>
+              {sessions.map((s, i) => (
+                <View
+                  key={s.id}
+                  style={[styles.histRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }]}>
+                  <View style={{ flex: 1 }}>
+                    <T size={16} weight="bold">
+                      {s.gameName}
+                    </T>
+                    <T size={13} color={t.subtext}>
+                      {s.strategyName} · {s.wordsCorrect}/{s.wordsAttempted} words · {fmtDate(s.sessionDate)}
+                    </T>
+                  </View>
+                  <T size={16} weight="heavy" color={GREEN}>
+                    {Math.round(s.fluencyScore * 100)}%
+                  </T>
+                </View>
+              ))}
+            </Card>
+          ) : (
+            <Empty text="No sessions yet." />
+          )}
         </Animated.View>
       )}
     </Screen>
@@ -156,11 +208,9 @@ export default function StudentDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  soon: { alignItems: 'center', gap: 10, paddingVertical: 50 },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 40 },
   top: { flexDirection: 'row', gap: 16 },
   score: { flex: 1.2, alignItems: 'center', gap: 6, padding: 24 },
   stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20 },
-  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
-  phoneme: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  ai: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 14 },
 });

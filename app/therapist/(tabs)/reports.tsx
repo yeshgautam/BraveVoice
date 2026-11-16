@@ -1,10 +1,12 @@
 // Therapist Reports — the week's totals, class fluency vs. target, performance per strategy,
 // students needing attention, and export.
 
+import { useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bouncy } from '@/components/app/glass';
+import { shareText } from '@/lib/actions';
 import { AMBER, BigButton, CORAL, Label, LineChart, Pill, ProgressBar, StatTile } from '@/components/app/grownup';
 import { Card, Icon, IconName, Screen, T } from '@/components/app/ui';
 import { CANDY, CandyKey, useAppTheme } from '@/constants/app-theme';
@@ -36,19 +38,33 @@ export default function TherapistReportsScreen() {
   const { width } = useWindowDimensions();
   const chartW = Math.min(width, 1180) - 80 - 48;
   const attention = STUDENTS.map((s) => ({ ...s, tier: tier(s.fluencyScore) })).filter((s) => s.tier);
+  const [range, setRange] = useState('This week');
+
+  const pickRange = () =>
+    Alert.alert('Date range', 'Choose a range', [
+      { text: 'This week', onPress: () => setRange('This week') },
+      { text: 'This month', onPress: () => setRange('This month') },
+      { text: 'All time', onPress: () => setRange('All time') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+
+  const exportReport = () =>
+    shareText(
+      `BraveVoice caseload report (${range}) — generated from the app.\n` +
+        SUMMARY.map((s) => `${s.label}: ${s.value}`).join('\n'),
+      'Export report'
+    );
 
   return (
     <Screen
       title="Reports"
       subtitle="How your caseload is doing this week."
       right={
-        <Bouncy
-          onPress={() => Alert.alert('Date Range', 'More date ranges are coming soon.')}
-          accessibilityLabel="Date range">
+        <Bouncy onPress={pickRange} accessibilityLabel="Date range">
           <Card style={styles.range}>
             <Icon name="calendar" size={18} color={t.text} strokeWidth={2.2} />
             <T size={15} weight="bold">
-              This Week
+              {range}
             </T>
             <Icon name="chevron" size={16} color={t.label} strokeWidth={2.6} />
           </Card>
@@ -122,7 +138,7 @@ export default function TherapistReportsScreen() {
           label="Export Report"
           icon="share"
           variant="outline"
-          onPress={() => Alert.alert('Export Report', 'Export is coming soon.')}
+          onPress={exportReport}
         />
       </View>
     </Screen>

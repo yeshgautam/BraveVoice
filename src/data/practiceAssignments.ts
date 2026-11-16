@@ -75,3 +75,19 @@ export function getAssignmentFor(studentCode: string | null | undefined): Practi
   if (!code) return null;
   return ASSIGNMENTS.find((a) => a.studentCode === code) ?? null;
 }
+
+/** A built-in daily practice (real words/phrases with Fin audio) so Practice is never empty, even
+ *  before a therapist assigns anything. */
+export function defaultAssignment(code: string | null | undefined): PracticeAssignment {
+  return {
+    studentCode: (code ?? '').trim() || 'practice',
+    title: "Today's practice",
+    therapist: 'BraveVoice',
+    items: ASSIGNMENTS[0].items,
+  };
+}
+
+/** The therapist's assignment for this code, or the built-in daily practice if none. Always set. */
+export function resolveAssignment(code: string | null | undefined): PracticeAssignment {
+  return getAssignmentFor(code) ?? defaultAssignment(code);
+}

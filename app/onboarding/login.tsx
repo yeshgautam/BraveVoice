@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Alert, TextInput, View } from 'react-native';
 
 import {
   BackArrow,
@@ -18,7 +18,7 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { Account, authenticate } from '@/lib/accounts/store';
+import { Account, authenticate, getAccountByUsername, updateAccountPassword } from '@/lib/accounts/store';
 import { signInAccount } from '@/lib/accounts/session';
 import { passwordError, USERNAME_MAX_LENGTH, usernameError } from '@/lib/onboarding/auth-validation';
 
@@ -74,6 +74,30 @@ function LoginBody() {
   const goHome = () => {
     const role = authed.current?.role;
     router.replace(role === 'therapist' ? '/therapist' : '/parent');
+  };
+
+  // On-device reset: confirm the username exists, then set a new password right here.
+  const forgotPassword = () => {
+    Alert.prompt('Reset password', 'Enter your username:', (u) => {
+      const acct = getAccountByUsername((u ?? '').trim());
+      if (!acct) {
+        Alert.alert('Not found', "We couldn't find that username on this device.");
+        return;
+      }
+      Alert.prompt(
+        'New password',
+        'At least 6 characters:',
+        (p) => {
+          if ((p ?? '').length < 6) {
+            Alert.alert('Too short', 'Passwords need at least 6 characters.');
+            return;
+          }
+          updateAccountPassword(acct.id, p!);
+          Alert.alert('Done!', 'Your password was reset. You can log in now.');
+        },
+        'secure-text'
+      );
+    });
   };
 
   const L = landscape
@@ -137,8 +161,7 @@ function LoginBody() {
       />
       <TextLink
         label="Forgot password?"
-        // TODO: real auth — password reset flow.
-        onPress={() => {}}
+        onPress={forgotPassword}
         cx={L.col.x + L.col.w - 170}
         cy={L.forgot}
         color={BV.primary}

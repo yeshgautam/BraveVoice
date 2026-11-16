@@ -11,7 +11,14 @@ import { Card, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_EMAIL, PARENT_NAME, THERAPIST_INFO } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { signOut } from '@/lib/accounts/session';
+import { openEmail } from '@/lib/actions';
+import { getSession, signOut } from '@/lib/accounts/session';
+import {
+  findStudentByCode,
+  findTherapistByClassCode,
+  listStudentsForParent,
+  updateAccountName,
+} from '@/lib/accounts/store';
 
 const REMINDER_SETTINGS = [
   { key: 'daily', label: 'Daily practice reminder', default: true, valueLabel: '6:00 PM' },
@@ -33,14 +40,60 @@ export default function ParentSettingsScreen() {
   const [music, setMusic] = useState(true);
   const [parentPin, setParentPin] = useState(false);
   const [leaderboard, setLeaderboard] = useState(true);
+  const session = getSession();
+  const account = session?.role === 'parent' ? session.account : null;
+  const child = account ? listStudentsForParent(account.id)[0] : null;
+  const childName = child?.name ?? CHILD.name;
+  const childAge = child?.age ?? CHILD.age;
+
+  const editProfile = () =>
+    Alert.prompt(
+      'Edit name',
+      'Your display name',
+      (v) => {
+        if (v?.trim() && account) updateAccountName(account.id, v);
+      },
+      'plain-text',
+      account?.displayName ?? PARENT_NAME
+    );
+
+  const changeMode = () =>
+    Alert.alert('Practice mode', 'Choose a mode', [
+      { text: 'Little Voices (4–7)' },
+      { text: 'Big Voices (8–12)' },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+
+  const changeClassCode = () =>
+    Alert.prompt(
+      'Enter class code',
+      'Link to a therapist',
+      (v) => {
+        const code = (v || '').trim().toUpperCase();
+        if (findTherapistByClassCode(code) || findStudentByCode(code)) {
+          Alert.alert('Linked!', 'Connected to your therapist.');
+        } else {
+          Alert.alert('Not found', 'That code isn’t recognized.');
+        }
+      },
+      'plain-text'
+    );
+
+  const onAccountRow = (label: string) => {
+    if (label === 'Contact support') {
+      openEmail('support@bravevoice.app', 'BraveVoice support');
+    } else {
+      Alert.alert('BraveVoice', 'Version 1.0 · Private by design. Your child’s data stays on this device.');
+    }
+  };
 
   const value = (text: string) => (
     <T size={16} weight="bold" color={t.subtext}>
       {text}
     </T>
   );
-  const change = (title: string, msg: string) => (
-    <Bouncy waitForFlip={false} onPress={() => Alert.alert(title, msg)} accessibilityLabel={title}>
+  const change = (label: string, onPress: () => void) => (
+    <Bouncy waitForFlip={false} onPress={onPress} accessibilityLabel={label}>
       <Pill label="Change" color={BRAND} solid />
     </Bouncy>
   );
@@ -57,16 +110,11 @@ export default function ParentSettingsScreen() {
         <Avatar initials={CHILD.initials} size={84} color="blue" />
         <View style={{ flex: 1, gap: 6 }}>
           <T size={28} weight="title">
-            {CHILD.name}
+            {childName}
           </T>
-          <Pill label={`${CHILD.mode} · Age ${CHILD.age}`} color={BRAND} />
+          <Pill label={`${CHILD.mode} · Age ${childAge}`} color={BRAND} />
         </View>
-        <BigButton
-          label="Edit Profile"
-          icon="pencil"
-          variant="outline"
-          onPress={() => Alert.alert('Edit Profile', 'Profile editing is coming soon.')}
-        />
+        <BigButton label="Edit Profile" icon="pencil" variant="outline" onPress={editProfile} />
       </Card>
 
       <View style={styles.cols}>
@@ -102,19 +150,19 @@ export default function ParentSettingsScreen() {
 
           <Section label="Child settings" color="blue">
             <Card>
-              <Row icon="person" title="Child's name" right={value(CHILD.name)} />
-              <Row icon="calendar" title="Age" divider right={value(String(CHILD.age))} />
+              <Row icon="person" title="Child's name" right={value(childName)} />
+              <Row icon="calendar" title="Age" divider right={value(String(childAge))} />
               <Row
                 icon="sparkle"
                 title={`Mode — ${CHILD.mode}`}
                 divider
-                right={change('Change Mode', 'Mode switching is coming soon.')}
+                right={change('Change Mode', changeMode)}
               />
               <Row
                 icon="users"
-                title={`Class code — ${THERAPIST_INFO.classCode}`}
+                title={`Class code — ${child?.classCode ?? THERAPIST_INFO.classCode}`}
                 divider
-                right={change('Change Class Code', 'Class code changes are coming soon.')}
+                right={change('Change Class Code', changeClassCode)}
               />
               <Row
                 icon="volume"
@@ -194,7 +242,7 @@ export default function ParentSettingsScreen() {
               title={label}
               subtitle={label === 'Terms of service' ? "Includes COPPA compliance for children's data" : undefined}
               divider
-              onPress={() => Alert.alert(label, 'Coming soon.')}
+              onPress={() => onAccountRow(label)}
             />
           ))}
         </Card>

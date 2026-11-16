@@ -2,7 +2,7 @@
 // the kids' app uses, so they follow Settings → UI design / dark mode / text size too.
 
 import { LinearGradient } from 'expo-linear-gradient';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Stop, LinearGradient as SvgGradient, Text as SvgText } from 'react-native-svg';
 
 import { Bouncy } from '@/components/app/glass';
@@ -14,7 +14,6 @@ export const CORAL = '#E8724A';
 export const GREEN = '#22A55B';
 export const AMBER = '#F2B705';
 
-export const comingSoon = (title: string, message = 'Coming soon.') => Alert.alert(title, message);
 
 /** Initials in a gradient circle. */
 export function Avatar({ initials, size = 64, color = 'blue' }: { initials: string; size?: number; color?: CandyKey }) {

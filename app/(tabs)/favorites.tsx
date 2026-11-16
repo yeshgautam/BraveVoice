@@ -6,12 +6,13 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bouncy } from '@/components/app/glass';
+import { OptionsMenu } from '@/components/app/options-menu';
 import { Card, Icon, IconTile, Screen, T } from '@/components/app/ui';
 import { Character } from '@/components/characters/character';
 import { letterTee } from '@/components/characters/outfits';
 import { CANDY, useAppTheme } from '@/constants/app-theme';
 import { STRATEGY_BY_KEY, WORD_POSITIONS, wordsFor } from '@/constants/strategies';
-import { favoriteId, useFavorites } from '@/contexts/favorites-context';
+import { useFavorites } from '@/contexts/favorites-context';
 
 export default function FavoritesScreen() {
   const t = useAppTheme();
@@ -61,14 +62,31 @@ export default function FavoritesScreen() {
                   <Card style={styles.card} tint={s.color}>
                     <View style={styles.cardTop}>
                       <IconTile icon={s.icon} color={s.color} size={56} />
-                      <Bouncy
-                        waitForFlip={false}
-                        onPress={() => toggle(f)}
-                        accessibilityLabel={`Remove ${s.name} from favorites`}>
-                        <View style={styles.heart}>
-                          <Icon name="heart" fill size={30} color="#EC4899" strokeWidth={2.4} />
-                        </View>
-                      </Bouncy>
+                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <Bouncy
+                          waitForFlip={false}
+                          onPress={() => toggle(f)}
+                          accessibilityLabel={`Remove ${s.name} from favorites`}>
+                          <View style={styles.heart}>
+                            <Icon name="heart" fill size={30} color="#EC4899" strokeWidth={2.4} />
+                          </View>
+                        </Bouncy>
+                        <OptionsMenu
+                          label={`${s.name} options`}
+                          options={[
+                            {
+                              label: 'Practice this',
+                              icon: 'mic',
+                              onPress: () =>
+                                router.push({
+                                  pathname: '/library/[key]',
+                                  params: { key: s.key, letter: f.letter, position: f.position },
+                                }),
+                            },
+                            { label: 'Remove from favorites', icon: 'heart', destructive: true, onPress: () => toggle(f) },
+                          ]}
+                        />
+                      </View>
                     </View>
                     <View style={styles.cardMid}>
                       <Character

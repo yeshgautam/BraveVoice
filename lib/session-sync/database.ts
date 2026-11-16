@@ -131,6 +131,15 @@ export function getUnsyncedSessionRecords(): SessionRecord[] {
   return rows.map(toSessionRecord);
 }
 
+/** All completed-game sessions for one student code, newest first (for the therapist's student view). */
+export function getSessionsForStudentCode(studentCode: string): SessionRecord[] {
+  const rows = db.getAllSync<SessionRecordRow>(
+    'SELECT * FROM session_records WHERE student_code = ? ORDER BY id DESC',
+    studentCode
+  );
+  return rows.map(toSessionRecord);
+}
+
 export function markSessionRecordsSynced(ids: number[]): void {
   if (ids.length === 0) return;
   const placeholders = ids.map(() => '?').join(', ');

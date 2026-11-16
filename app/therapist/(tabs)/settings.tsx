@@ -9,9 +9,9 @@ import { Avatar, BigButton, BRAND } from '@/components/app/grownup';
 import { Card, IconName, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { signOut } from '@/lib/accounts/session';
-
-const CLASS_CODE = 'ABC123';
+import { openEmail, shareText } from '@/lib/actions';
+import { getSession, signOut } from '@/lib/accounts/session';
+import { updateAccountName, updateAccountPassword } from '@/lib/accounts/store';
 
 const NOTIFICATION_SETTINGS: { key: string; label: string; default: boolean; icon: IconName }[] = [
   { key: 'homework', label: 'Homework completed alerts', default: true, icon: 'clipboard' },
@@ -33,52 +33,85 @@ export default function TherapistSettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { resetOnboarding } = useOnboarding();
+  const session = getSession();
+  const account = session?.role === 'therapist' ? session.account : null;
+  const [name, setName] = useState(account?.displayName ?? 'Therapist');
+  const classCode = account?.classCode ?? '';
   const [notifications, setNotifications] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(NOTIFICATION_SETTINGS.map((n) => [n.key, n.default]))
   );
+
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('')
+      .slice(0, 2) || 'T';
+
+  const shareCode = () =>
+    shareText(`Join my BraveVoice class with code: ${classCode}`, 'Class code');
+
+  const editName = () =>
+    Alert.prompt(
+      'Edit name',
+      'Your display name',
+      (v) => {
+        if (v && v.trim() && account) {
+          updateAccountName(account.id, v);
+          setName(v.trim());
+        }
+      },
+      'plain-text',
+      name
+    );
+
+  const accountRowAction = (label: string) => {
+    if (label === 'Change password') {
+      Alert.prompt(
+        'New password',
+        'At least 6 characters',
+        (v) => {
+          if (v && v.length >= 6 && account) updateAccountPassword(account.id, v);
+        },
+        'secure-text'
+      );
+    } else if (label === 'Contact support') {
+      openEmail('support@bravevoice.app', 'BraveVoice support');
+    } else {
+      // Privacy policy / Terms of service / about
+      Alert.alert('BraveVoice', 'Version 1.0 · Private by design. Your data stays on this device.');
+    }
+  };
 
   return (
     <Screen title="Settings" subtitle="Your profile, class code and notifications.">
       <View style={styles.top}>
         <Card style={styles.profile} tint="teal">
-          <Avatar initials="SJ" size={84} color="teal" />
+          <Avatar initials={initials} size={84} color="teal" />
           <View style={{ flex: 1, gap: 2 }}>
             <T size={26} weight="title">
-              Dr. Sarah Johnson
+              Hi, {name}
             </T>
             <T size={15} color={t.subtext}>
               Speech Language Pathologist
             </T>
           </View>
-          <BigButton
-            label="Edit Profile"
-            icon="pencil"
-            variant="outline"
-            onPress={() => Alert.alert('Edit Profile', 'Profile editing is coming soon.')}
-          />
+          <BigButton label="Edit Profile" icon="pencil" variant="outline" onPress={editName} />
         </Card>
         <Card style={styles.code} tint="blue">
           <T size={14} weight="heavy" color={t.subtext}>
             MY CLASS CODE
           </T>
           <T size={44} weight="fun" color={BRAND} style={{ letterSpacing: 4 }}>
-            {CLASS_CODE}
+            {classCode}
           </T>
           <T size={14} color={t.subtext}>
             Share this code with your students
           </T>
           <View style={styles.codeBtns}>
-            <BigButton
-              label="Copy Code"
-              icon="copy"
-              onPress={() => Alert.alert('Copied!', 'Class code copied to clipboard.')}
-            />
-            <BigButton
-              label="Share"
-              icon="share"
-              variant="outline"
-              onPress={() => Alert.alert('Share', 'Sharing is coming soon.')}
-            />
+            <BigButton label="Copy Code" icon="copy" onPress={shareCode} />
+            <BigButton label="Share" icon="share" variant="outline" onPress={shareCode} />
           </View>
         </Card>
       </View>
@@ -114,7 +147,7 @@ export default function TherapistSettingsScreen() {
                   icon={s.icon}
                   title={s.label}
                   divider={i > 0}
-                  onPress={() => Alert.alert(s.label, 'Editing this setting is coming soon.')}
+                  onPress={() => Alert.alert(s.label, `Currently set to ${s.value}.`)}
                   right={
                     <T size={16} weight="bold" color={t.subtext}>
                       {s.value}
@@ -135,7 +168,7 @@ export default function TherapistSettingsScreen() {
               icon={label === 'Change password' ? 'lock' : label === 'Contact support' ? 'message' : 'shield'}
               title={label}
               divider={i > 0}
-              onPress={() => Alert.alert(label, 'Coming soon.')}
+              onPress={() => accountRowAction(label)}
             />
           ))}
         </Card>

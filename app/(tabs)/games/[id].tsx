@@ -33,13 +33,7 @@ export default function GameDetailScreen() {
   return (
     <Screen
       title={game.name}
-      subtitle={
-        locked
-          ? 'Premium game · locked'
-          : game.premium
-            ? 'Premium adventure · ready to play!'
-            : `Game ${game.n} of ${GAMES.length} · ${playable ? 'ready to play!' : 'coming soon'}`
-      }
+      subtitle={`Game ${game.n} of ${GAMES.length} · ${playable ? 'ready to play!' : 'more coming in an update'}`}
       back>
       {locked ? (
         <View style={styles.lockBanner}>

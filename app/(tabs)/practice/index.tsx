@@ -14,7 +14,7 @@ import { CANDY, useAppTheme } from '@/constants/app-theme';
 import { STRATEGY_BY_KEY } from '@/constants/strategies';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { lastPracticeSession } from '@/lib/practice-session';
-import { getAssignmentFor, ITEM_TYPE_LABEL } from '@/src/data/practiceAssignments';
+import { ITEM_TYPE_LABEL, resolveAssignment } from '@/src/data/practiceAssignments';
 
 const BRAND = '#1A6FA8';
 const CORAL = '#E8724A';
@@ -23,31 +23,15 @@ export default function PracticeScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { classCode } = useOnboarding();
-  const assignment = getAssignmentFor(classCode);
+  const assignment = resolveAssignment(classCode);
 
   // Re-read after a practice run so the card shows it's done.
-  const [last, setLast] = useState(() => (assignment ? lastPracticeSession(assignment.studentCode) : null));
+  const [last, setLast] = useState(() => lastPracticeSession(assignment.studentCode));
   useFocusEffect(
     useCallback(() => {
-      setLast(assignment ? lastPracticeSession(assignment.studentCode) : null);
+      setLast(lastPracticeSession(assignment.studentCode));
     }, [assignment])
   );
-
-  if (!assignment) {
-    return (
-      <Screen title="Practice">
-        <Card padded style={styles.empty}>
-          <Character kind="fin" size={240} routine={['thinking', 'lookAt', 'wave']} />
-          <T size={34} weight="title" style={{ textAlign: 'center' }}>
-            No practice yet! Check back soon.
-          </T>
-          <T size={18} color={t.subtext} style={{ textAlign: 'center' }}>
-            When your speech coach sends practice to your code, it shows up here.
-          </T>
-        </Card>
-      </Screen>
-    );
-  }
 
   const doneToday = !!last && new Date(last.date).toDateString() === new Date().toDateString();
   const counts = assignment.items.reduce<Record<string, number>>((acc, i) => {

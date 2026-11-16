@@ -8,9 +8,17 @@ import { Avatar, BigButton, BRAND, HomeworkRow, Label, Pill } from '@/components
 import { Card, Icon, Screen, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { RECENT_HOMEWORK_ASSIGNED, THERAPIST_INFO, THERAPIST_NOTE, UPCOMING_SESSIONS } from '@/constants/parent-data';
+import { openEmail, openPhone } from '@/lib/actions';
+import { getSession } from '@/lib/accounts/session';
+import { getAccountById, listStudentsForParent } from '@/lib/accounts/store';
 
 export default function ParentTherapistScreen() {
   const t = useAppTheme();
+  const session = getSession();
+  const account = session?.role === 'parent' ? session.account : null;
+  const child = account ? listStudentsForParent(account.id)[0] : null;
+  const therapist = child?.therapistAccountId ? getAccountById(child.therapistAccountId) : null;
+  const therapistName = therapist?.displayName ?? THERAPIST_INFO.name;
   return (
     <Screen title="My Therapist" subtitle="Sessions, homework and notes from your child's therapist.">
       <Animated.View entering={FadeInDown.springify().damping(14)}>
@@ -18,7 +26,7 @@ export default function ParentTherapistScreen() {
           <Avatar initials={THERAPIST_INFO.initials} size={92} color="teal" />
           <View style={{ flex: 1, gap: 4 }}>
             <T size={30} weight="title">
-              {THERAPIST_INFO.name}
+              {therapistName}
             </T>
             <T size={16} color={t.subtext}>
               {THERAPIST_INFO.role}
@@ -31,13 +39,13 @@ export default function ParentTherapistScreen() {
             <BigButton
               label="Message"
               icon="message"
-              onPress={() => Alert.alert('Message', 'Messaging is coming soon.')}
+              onPress={() => openEmail('therapist@bravevoice.app', 'About my child’s practice')}
             />
             <BigButton
               label="Call"
               icon="phone"
               variant="outline"
-              onPress={() => Alert.alert('Call', 'Calling is coming soon.')}
+              onPress={() => openPhone('+15555550123')}
             />
           </View>
         </Card>
@@ -111,7 +119,7 @@ export default function ParentTherapistScreen() {
         <BigButton
           label="Message Therapist"
           icon="message"
-          onPress={() => Alert.alert('Message Therapist', 'Messaging is coming soon.')}
+          onPress={() => openEmail('therapist@bravevoice.app', 'About my child’s practice')}
         />
       </View>
     </Screen>

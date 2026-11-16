@@ -29,7 +29,7 @@ import { useOnboarding } from '@/contexts/onboarding-context';
 import { finSpeak } from '@/lib/fin-voice';
 import type { FinLineKey } from '@/lib/fin-voice-clips';
 import { savePracticeSession } from '@/lib/practice-session';
-import { getAssignmentFor, ITEM_TYPE_LABEL, PracticeItemType } from '@/src/data/practiceAssignments';
+import { ITEM_TYPE_LABEL, PracticeItemType, resolveAssignment } from '@/src/data/practiceAssignments';
 
 const BRAND = '#1A6FA8';
 const CORAL = '#E8724A';
@@ -43,7 +43,7 @@ export default function PracticeSessionScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { classCode } = useOnboarding();
-  const assignment = getAssignmentFor(classCode);
+  const assignment = resolveAssignment(classCode);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 

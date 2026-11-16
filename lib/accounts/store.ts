@@ -144,6 +144,16 @@ export function authenticate(username: string, password: string): Account | null
   return getAccountById(a.id);
 }
 
+export function updateAccountName(id: string, displayName: string): void {
+  const name = displayName.trim();
+  if (name) db.runSync('UPDATE accounts SET display_name = ? WHERE id = ?', name, id);
+}
+
+export function updateAccountPassword(id: string, password: string): void {
+  const salt = makeSalt();
+  db.runSync('UPDATE accounts SET salt = ?, password_hash = ? WHERE id = ?', salt, hashPassword(password, salt), id);
+}
+
 export function findTherapistByClassCode(classCode: string): Account | null {
   const r = db.getFirstSync<AccountRow>(
     `SELECT * FROM accounts WHERE role = 'therapist' AND class_code = ? COLLATE NOCASE`, classCode.trim()

@@ -1,6 +1,7 @@
 // Parent Progress — fluency over time vs. the target, the 5 strategies, game achievements, areas to
 // encourage, and a progress report download.
 
+import { useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -17,6 +18,9 @@ import {
   FLUENCY_TREND_LABELS,
   STRATEGY_BREAKDOWN,
 } from '@/constants/parent-data';
+import { shareText } from '@/lib/actions';
+import { getSession } from '@/lib/accounts/session';
+import { listStudentsForParent } from '@/lib/accounts/store';
 
 const STRATEGY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
   'easy-onset': { icon: 'sun', color: 'teal' },
@@ -40,19 +44,29 @@ export default function ParentProgressScreen() {
   const { width } = useWindowDimensions();
   const improvement = FLUENCY_TREND[FLUENCY_TREND.length - 1] - FLUENCY_TREND[0];
   const chartW = Math.min(width, 1180) - 80 - 48;
+  const session = getSession();
+  const account = session?.role === 'parent' ? session.account : null;
+  const child = account ? listStudentsForParent(account.id)[0] : null;
+  const [range, setRange] = useState('This week');
+
+  const pickRange = () =>
+    Alert.alert('Date range', 'Choose a range', [
+      { text: 'This week', onPress: () => setRange('This week') },
+      { text: 'This month', onPress: () => setRange('This month') },
+      { text: 'All time', onPress: () => setRange('All time') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
 
   return (
     <Screen
       title="Progress"
       subtitle={`${CHILD.name}'s fluency, strategies and achievements.`}
       right={
-        <Bouncy
-          onPress={() => Alert.alert('Date Range', 'More date ranges are coming soon.')}
-          accessibilityLabel="Date range">
+        <Bouncy onPress={pickRange} accessibilityLabel="Date range">
           <Card style={styles.range}>
             <Icon name="calendar" size={18} color={t.text} strokeWidth={2.2} />
             <T size={15} weight="bold">
-              This Month
+              {range}
             </T>
             <Icon name="chevron" size={16} color={t.label} strokeWidth={2.6} />
           </Card>
@@ -159,7 +173,12 @@ export default function ParentProgressScreen() {
           label="Download Progress Report"
           icon="download"
           variant="outline"
-          onPress={() => Alert.alert('Download Report', `A progress report for ${CHILD.name} is coming soon.`)}
+          onPress={() =>
+            shareText(
+              `BraveVoice progress report for ${child?.name ?? CHILD.name} (${range})`,
+              'Progress report'
+            )
+          }
         />
       </View>
     </Screen>

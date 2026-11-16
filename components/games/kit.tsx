@@ -150,9 +150,10 @@ export function useSayWord() {
   const startedAt = useRef(0);
   const currentWord = useRef<string | undefined>(undefined);
   const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, verdict: 'nothing' });
-  // Grade the finished attempt: the word must be right AND the chosen strategy must be heard.
-  // Resolves the game's promise true ONLY on full success; wrong word / missing strategy resolve
-  // false with a gentle, specific nudge so the child simply tries again (never a harsh failure).
+  // Any real voiced attempt counts — the mic always REWARDS effort so it feels responsive (this is
+  // a therapy app, not a test). The chosen strategy is still detected and surfaced as positive
+  // feedback (Fin claps + "Perfect!" on a clean strategy hit; a gentle strategy tip otherwise), but
+  // it never blocks the child from moving on. Only genuine silence (nothing heard) asks for a retry.
   const settle = (heardSomething: boolean) => {
     const resolve = pending.current;
     const c = coachRef.current;
@@ -168,21 +169,20 @@ export function useSayWord() {
           heldMs: a.heldMs,
         });
     attempt.current = { ...attempt.current, verdict };
-    if (resolve) {
+    if (resolve && heardSomething) {
       if (verdict === 'success') {
         setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
-      } else if (verdict === 'wrongWord') {
-        const w = currentWord.current;
-        setMicNote({ kind: 'encourage', text: w ? `Almost! Try saying "${w}"` : 'Almost — try again!', at: Date.now() });
-      } else if (verdict === 'noStrategy') {
-        setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
+      } else {
+        // Heard a brave attempt — count it, and gently cue the strategy for next time.
+        setMicNote({ kind: 'bonus', text: `${c.icon} ${c.cue}`, at: Date.now() });
       }
     }
     pending.current = null;
     held.current = false;
     releaseHeld = null;
     mic.stop();
-    if (resolve) resolve(verdict === 'success');
+    // Advance on any voiced attempt; only silence (nothing heard) asks to try again.
+    if (resolve) resolve(heardSomething);
   };
   const mic = useBraveMic({
     mode: 'targetWord',
@@ -234,12 +234,15 @@ export function useSayWord() {
               heldMs: ms,
             });
             attempt.current = { heldMs: ms, smoothStart: ms >= 1500, hints: [], matched: true, verdict };
-            if (verdict === 'success') setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
-            else setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
+            const heard = ms >= 300;
+            if (heard) {
+              if (verdict === 'success') setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
+              else setMicNote({ kind: 'bonus', text: `${c.icon} ${c.cue}`, at: Date.now() });
+            }
             pending.current = null;
             held.current = false;
             releaseHeld = null;
-            resolve(verdict === 'success');
+            resolve(heard);
           };
           return;
         }

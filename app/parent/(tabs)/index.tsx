@@ -12,6 +12,8 @@ import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_NAME, SUMMARY_CARDS, TODAYS_HOMEWORK, WEEKLY_CALENDAR } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { getSession } from '@/lib/accounts/session';
+import { listStudentsForParent } from '@/lib/accounts/store';
 
 const SUMMARY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
   fluency: { icon: 'chart', color: 'blue' },
@@ -25,11 +27,14 @@ export default function ParentHomeScreen() {
   const router = useRouter();
   const { resetOnboarding } = useOnboarding();
   const done = TODAYS_HOMEWORK.filter((h) => h.completed).length;
+  const session = getSession();
+  const account = session?.role === 'parent' ? session.account : null;
+  const childName = (account ? listStudentsForParent(account.id)[0]?.name : null) ?? CHILD.name;
 
   return (
     <Screen
       title={`Hi, ${PARENT_NAME}`}
-      subtitle={`Here's how ${CHILD.name} is doing this week.`}
+      subtitle={`Here's how ${childName} is doing this week.`}
       right={
         <CircleButton
           icon="bell"
@@ -43,7 +48,7 @@ export default function ParentHomeScreen() {
           <Avatar initials={CHILD.initials} size={92} color="blue" />
           <View style={{ flex: 1, gap: 6 }}>
             <T size={34} weight="title">
-              {CHILD.name}
+              {childName}
             </T>
             <T size={16} color={t.subtext}>
               {CHILD.mode} · Age {CHILD.age}
@@ -100,10 +105,10 @@ export default function ParentHomeScreen() {
           </Card>
           <View style={{ marginTop: 16 }}>
             <BigButton
-              label={`Remind ${CHILD.name} to Practice!`}
+              label={`Remind ${childName} to Practice!`}
               icon="bell"
               variant="coral"
-              onPress={() => Alert.alert('Reminder Sent!', `${CHILD.name} will get a nudge to practice.`)}
+              onPress={() => Alert.alert('Reminder Sent!', `${childName} will get a nudge to practice.`)}
             />
           </View>
         </View>

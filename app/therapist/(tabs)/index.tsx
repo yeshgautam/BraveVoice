@@ -14,6 +14,7 @@ import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
 import { createStudent, listStudentsForTherapist, Student } from '@/lib/accounts/store';
 import { getSession } from '@/lib/accounts/session';
+import { shareText } from '@/lib/actions';
 
 const AVATAR_COLORS: CandyKey[] = ['blue', 'purple', 'teal', 'pink', 'orange'];
 
@@ -96,7 +97,7 @@ export default function TherapistDashboardScreen() {
                     label={`${s.name} options`}
                     options={[
                       { label: 'Open student', icon: 'chevron', onPress: () => router.push(`/therapist/student/${s.id}`) },
-                      { label: 'Share code', icon: 'copy', onPress: () => Alert.alert(`${s.name}'s code`, s.studentCode) },
+                      { label: 'Share code', icon: 'copy', onPress: () => shareText(`${s.name}'s BraveVoice code: ${s.studentCode}`, 'Student code') },
                       { label: 'Assign homework', icon: 'pencil', onPress: () => router.push(`/therapist/assign-homework/${s.id}`) },
                     ]}
                   />
