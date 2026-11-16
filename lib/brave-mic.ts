@@ -672,6 +672,11 @@ export function updateMicTarget(sessionId: number, targetWord: string | undefine
 export const isMicOwner = (sessionId: number) => owner?.id === sessionId;
 export const isMicListening = () => nativeListening;
 export const getFloorDb = () => floorDb;
+/** Whether target-word matching can actually run: speech recognition permitted AND on-device
+ *  recognition available. When false, callers should skip the word gate (we can't check the word)
+ *  and judge on the strategy alone. */
+export const isWordMatchAvailable = () =>
+  !!speechAllowed && safe(() => native?.isOnDeviceRecognitionAvailable() ?? false, false);
 
 /* ------------------------------------------------------------------ */
 /* Dev debug overlay toggle                                              */

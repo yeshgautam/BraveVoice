@@ -37,15 +37,16 @@ import { CircleButton, Icon, T } from '@/components/app/ui';
 import { Character, CharacterAction } from '@/components/characters/character';
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { GameInfo } from '@/constants/games';
-import { STRATEGY_META, Strategy, useStrategy } from '@/contexts/strategy-context';
+import { STRATEGY_META, Strategy, StrategyChoice, useStrategy } from '@/contexts/strategy-context';
 import { useBraveMic } from '@/hooks/use-brave-mic';
+import { isWordMatchAvailable } from '@/lib/brave-mic';
 import type { FluencyHint } from '@/lib/brave-mic';
+import { judgeAttempt, type Verdict } from '@/lib/strategy-detect';
 import { earnBadge } from '@/lib/game-badges';
 import { finSpeak } from '@/lib/fin-voice';
 
 const BRAND = '#1A6FA8';
 const CORAL = '#E8724A';
-const CHEERS: CharacterAction[] = ['cheer', 'clap', 'jump', 'proud', 'dance', 'celebrate'];
 const CHEER_LINES = ['Great job!', 'You said it!', 'Awesome!', 'Nice and brave!', 'Way to go!', 'Super!'];
 
 export const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
@@ -93,9 +94,12 @@ export type AttemptInfo = {
   heldMs: number;
   /** The engine heard a smooth, easy start. */
   smoothStart: boolean;
-  /** Disfluency signals the engine heard this attempt (repetition / prolongation / block).
-   *  Bonus-context only: games may respond with extra warmth or a strategy cue, never a penalty. */
+  /** Disfluency signals the engine heard this attempt (repetition / prolongation / block). */
   hints: FluencyHint[];
+  /** On-device speech recognition matched the target word this attempt. */
+  matched: boolean;
+  /** How the attempt was graded against the active strategy (see useSayWord). */
+  verdict: Verdict;
 };
 
 /* ------------------------------------------------------------------ */
@@ -113,12 +117,22 @@ const STRATEGY_CUES: Record<Strategy, string> = {
   cancellation: 'Pause… take a breath… then once more, smooth!',
 };
 
-/** The active strategy as a coaching kit: Fin's pose, a cue line, icon and label. */
+/** The active strategy as a coaching kit: Fin's pose, a cue line, icon and label. In 'all' mode the
+ *  child may use any strategy, so the coach is a gentle catch-all. */
 export function useStrategyCoach() {
-  const { activeStrategy } = useStrategy();
+  const { activeStrategy, anyStrategy } = useStrategy();
+  if (anyStrategy) {
+    return {
+      strategy: 'all' as StrategyChoice,
+      action: 'proud' as CharacterAction,
+      cue: 'Use any strategy you know — easy onset, stretchy, slow…',
+      icon: '✨',
+      label: 'Any strategy',
+    };
+  }
   const meta = STRATEGY_META[activeStrategy];
   return {
-    strategy: activeStrategy,
+    strategy: activeStrategy as StrategyChoice,
     /** Fin pose that models this strategy (every Strategy key is a CharacterAction). */
     action: activeStrategy as CharacterAction,
     cue: STRATEGY_CUES[activeStrategy],
@@ -134,15 +148,33 @@ export function useSayWord() {
   const pending = useRef<((said: boolean) => void) | null>(null);
   const held = useRef(false);
   const startedAt = useRef(0);
-  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [] });
-  const settle = (said: boolean) => {
+  const currentWord = useRef<string | undefined>(undefined);
+  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, verdict: 'nothing' });
+  // Grade the finished attempt: the word must be right AND the chosen strategy must be heard.
+  // Resolves the game's promise true ONLY on full success; wrong word / missing strategy resolve
+  // false with a gentle, specific nudge so the child simply tries again (never a harsh failure).
+  const settle = (heardSomething: boolean) => {
     const resolve = pending.current;
+    const c = coachRef.current;
+    attempt.current = { ...attempt.current, heldMs: Date.now() - startedAt.current };
+    const a = attempt.current;
+    const verdict: Verdict = !heardSomething
+      ? 'nothing'
+      : judgeAttempt(c.strategy, {
+          matched: a.matched,
+          canMatchWord: isWordMatchAvailable(),
+          smoothStart: a.smoothStart,
+          hints: a.hints,
+          heldMs: a.heldMs,
+        });
+    attempt.current = { ...attempt.current, verdict };
     if (resolve) {
-      attempt.current = { ...attempt.current, heldMs: Date.now() - startedAt.current };
-      // The engine heard a bumpy moment (an "arrhythmia": repetition / prolongation / block).
-      // The attempt still fully counts — the only response is a gentle active-strategy cue.
-      if (said && attempt.current.hints.length) {
-        const c = coachRef.current;
+      if (verdict === 'success') {
+        setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
+      } else if (verdict === 'wrongWord') {
+        const w = currentWord.current;
+        setMicNote({ kind: 'encourage', text: w ? `Almost! Try saying "${w}"` : 'Almost — try again!', at: Date.now() });
+      } else if (verdict === 'noStrategy') {
         setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
       }
     }
@@ -150,21 +182,19 @@ export function useSayWord() {
     held.current = false;
     releaseHeld = null;
     mic.stop();
-    if (resolve) resolve(said);
+    if (resolve) resolve(verdict === 'success');
   };
   const mic = useBraveMic({
     mode: 'targetWord',
     holdToTalk: true,
     onTargetAttempt: (a) => {
-      if (a.matched) setMicNote({ kind: 'bonus', text: 'You said it!', at: Date.now() });
+      attempt.current = { ...attempt.current, matched: a.matched };
       settle(a.heardSomething);
     },
     onFluencyHint: (hint) => {
-      // Bonus only: a smooth start earns a star. Disfluency signals are recorded for supportive
-      // coaching (see settle / AttemptInfo.hints) but never change the result.
+      // Collect the engine's signals; settle() turns them into the verdict for the active strategy.
       if (hint === 'smoothStart') {
         attempt.current = { ...attempt.current, smoothStart: true };
-        setMicNote({ kind: 'bonus', text: '+⭐ Smooth start!', at: Date.now() });
       } else {
         attempt.current = { ...attempt.current, hints: [...attempt.current.hints, hint] };
       }
@@ -186,17 +216,30 @@ export function useSayWord() {
       setMicNote(null);
       held.current = true;
       startedAt.current = Date.now();
-      attempt.current = { heldMs: 0, smoothStart: false, hints: [] };
+      currentWord.current = word;
+      attempt.current = { heldMs: 0, smoothStart: false, hints: [], matched: false, verdict: 'nothing' };
       return new Promise<boolean>((resolve) => {
         pending.current = resolve;
         if (FAKE_MIC) {
+          // Dev-only flow test (no audio): a longer hold simulates using a slow/stretchy strategy
+          // and passes; a quick tap fails with the strategy cue. Mirrors the real verdict path.
           releaseHeld = () => {
             const ms = Date.now() - startedAt.current;
-            attempt.current = { heldMs: ms, smoothStart: ms >= 2000, hints: [] };
+            const c = coachRef.current;
+            const verdict = judgeAttempt(c.strategy, {
+              matched: true,
+              canMatchWord: false,
+              smoothStart: ms >= 1500,
+              hints: [],
+              heldMs: ms,
+            });
+            attempt.current = { heldMs: ms, smoothStart: ms >= 1500, hints: [], matched: true, verdict };
+            if (verdict === 'success') setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
+            else setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
             pending.current = null;
             held.current = false;
             releaseHeld = null;
-            resolve(ms >= 400);
+            resolve(verdict === 'success');
           };
           return;
         }
@@ -248,7 +291,8 @@ export function useFinMood(initial: string) {
   return {
     mood,
     say: (line: string, action: CharacterAction = 'talking') => set(action, line, 2200),
-    cheer: (line?: string) => set(pick(CHEERS), line ?? pick(CHEER_LINES), 2000),
+    // A correct attempt = Fin claps (the app's reward for word + strategy done right).
+    cheer: (line?: string) => set('clap', line ?? pick(CHEER_LINES), 2000),
     listen: () => set('listening', "I'm listening…"),
     retry: () => set('encourage', 'Hold the mic and try again!', 2400),
     think: (line: string) => set('thinking', line),

@@ -7,6 +7,8 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 
 export type Strategy = 'easyOnset' | 'lightContact' | 'slowSpeech' | 'stretchySpeech' | 'cancellation';
+/** What the child is being asked to use: one specific strategy, or 'all' (any strategy counts). */
+export type StrategyChoice = Strategy | 'all';
 
 export type StrategyMeta = {
   key: Strategy;
@@ -38,8 +40,14 @@ export const DIFFICULTY_TIERS: { key: DifficultyTier; label: string }[] = [
 ];
 
 type StrategyContextValue = {
+  /** The specific strategy that's selected (used when not in "all" mode). */
   activeStrategy: Strategy;
   setActiveStrategy: (strategy: Strategy) => void;
+  /** "All" mode: any recognised strategy counts as correct. */
+  anyStrategy: boolean;
+  setAnyStrategy: (on: boolean) => void;
+  /** What grading should judge against: 'all' in any-strategy mode, else the active strategy. */
+  strategyChoice: StrategyChoice;
   difficultyTier: DifficultyTier;
   setDifficultyTier: (tier: DifficultyTier) => void;
 };
@@ -48,10 +56,14 @@ const StrategyContext = createContext<StrategyContextValue | null>(null);
 
 export function StrategyProvider({ children }: { children: ReactNode }) {
   const [activeStrategy, setActiveStrategy] = useState<Strategy>('easyOnset');
+  // Default to "all" so a child can use whichever strategy they know; pick a specific one to drill it.
+  const [anyStrategy, setAnyStrategy] = useState(true);
   const [difficultyTier, setDifficultyTier] = useState<DifficultyTier>('word');
+  const strategyChoice: StrategyChoice = anyStrategy ? 'all' : activeStrategy;
 
   return (
-    <StrategyContext.Provider value={{ activeStrategy, setActiveStrategy, difficultyTier, setDifficultyTier }}>
+    <StrategyContext.Provider
+      value={{ activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy, strategyChoice, difficultyTier, setDifficultyTier }}>
       {children}
     </StrategyContext.Provider>
   );

@@ -10,7 +10,8 @@ import { Fonts } from '@/constants/theme';
 import { DIFFICULTY_TIERS, STRATEGIES, useStrategy } from '@/contexts/strategy-context';
 
 export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { activeStrategy, setActiveStrategy, difficultyTier, setDifficultyTier } = useStrategy();
+  const { activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy, difficultyTier, setDifficultyTier } =
+    useStrategy();
 
   return (
     <Modal
@@ -24,13 +25,27 @@ export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; 
         <View style={styles.sheet}>
           <Text style={styles.title}>Choose a Strategy</Text>
           <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
+            <Pressable
+              key="all"
+              style={({ pressed }) => [styles.card, anyStrategy && styles.cardActive, pressed && styles.pressed]}
+              onPress={() => setAnyStrategy(true)}>
+              <Text style={styles.cardIcon}>✨</Text>
+              <View style={styles.cardInfo}>
+                <Text style={styles.cardLabel}>All strategies</Text>
+                <Text style={styles.cardDescription}>Use any strategy you know — any one counts</Text>
+              </View>
+              {anyStrategy && <Text style={styles.check}>✓</Text>}
+            </Pressable>
             {STRATEGIES.map((s) => {
-              const active = activeStrategy === s.key;
+              const active = !anyStrategy && activeStrategy === s.key;
               return (
                 <Pressable
                   key={s.key}
                   style={({ pressed }) => [styles.card, active && styles.cardActive, pressed && styles.pressed]}
-                  onPress={() => setActiveStrategy(s.key)}>
+                  onPress={() => {
+                    setAnyStrategy(false);
+                    setActiveStrategy(s.key);
+                  }}>
                   <Text style={styles.cardIcon}>{s.icon}</Text>
                   <View style={styles.cardInfo}>
                     <Text style={styles.cardLabel}>{s.label}</Text>
