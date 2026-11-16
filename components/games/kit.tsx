@@ -150,39 +150,45 @@ export function useSayWord() {
   const startedAt = useRef(0);
   const currentWord = useRef<string | undefined>(undefined);
   const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, verdict: 'nothing' });
-  // Any real voiced attempt counts — the mic always REWARDS effort so it feels responsive (this is
-  // a therapy app, not a test). The chosen strategy is still detected and surfaced as positive
-  // feedback (Fin claps + "Perfect!" on a clean strategy hit; a gentle strategy tip otherwise), but
-  // it never blocks the child from moving on. Only genuine silence (nothing heard) asks for a retry.
+  // The mic senses SPEECH, not just noise: to move on, the child must actually SAY THE WORD. When
+  // on-device speech recognition is available we require the (loosely) matched target word; if it
+  // isn't (e.g. Speech Recognition permission is off) we accept a real spoken attempt so the game
+  // stays playable. The chosen strategy is detected and celebrated as a bonus (Fin claps on a clean
+  // word+strategy hit) but never blocks. Wrong word → a gentle "say X" and another try.
   const settle = (heardSomething: boolean) => {
     const resolve = pending.current;
     const c = coachRef.current;
     attempt.current = { ...attempt.current, heldMs: Date.now() - startedAt.current };
     const a = attempt.current;
+    const canMatch = isWordMatchAvailable();
     const verdict: Verdict = !heardSomething
       ? 'nothing'
       : judgeAttempt(c.strategy, {
           matched: a.matched,
-          canMatchWord: isWordMatchAvailable(),
+          canMatchWord: canMatch,
           smoothStart: a.smoothStart,
           hints: a.hints,
           heldMs: a.heldMs,
         });
     attempt.current = { ...attempt.current, verdict };
-    if (resolve && heardSomething) {
-      if (verdict === 'success') {
-        setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
-      } else {
-        // Heard a brave attempt — count it, and gently cue the strategy for next time.
-        setMicNote({ kind: 'bonus', text: `${c.icon} ${c.cue}`, at: Date.now() });
+    // Said the target word? Require the match when we can check it; otherwise accept a spoken try.
+    const saidWord = canMatch ? a.matched : heardSomething;
+    if (resolve) {
+      if (saidWord && verdict === 'success') {
+        setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — word + strategy!`, at: Date.now() });
+      } else if (saidWord) {
+        setMicNote({ kind: 'bonus', text: `You said it! ${c.icon} ${c.cue}`, at: Date.now() });
+      } else if (heardSomething) {
+        const w = currentWord.current;
+        setMicNote({ kind: 'encourage', text: w ? `Almost! Try saying "${w}"` : 'Almost — try again!', at: Date.now() });
       }
     }
     pending.current = null;
     held.current = false;
     releaseHeld = null;
     mic.stop();
-    // Advance on any voiced attempt; only silence (nothing heard) asks to try again.
-    if (resolve) resolve(heardSomething);
+    // Advance only when the word was said (or can't be checked); wrong word / silence → try again.
+    if (resolve) resolve(saidWord);
   };
   const mic = useBraveMic({
     mode: 'targetWord',
