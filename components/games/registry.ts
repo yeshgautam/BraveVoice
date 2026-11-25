@@ -36,6 +36,9 @@ import MysteryPictures from '@/components/games/mystery-pictures';
 import PictureMaker from '@/components/games/picture-maker';
 import TwentyFortyEight from '@/components/games/twenty-forty-eight';
 import ButterflyGarden from '@/components/games/butterfly-garden';
+import ColorByNumber from '@/components/games/color-by-number';
+import PictureGrid from '@/components/games/picture-grid';
+import FloodFill from '@/components/games/flood-fill';
 import type { GameInfo } from '@/constants/games';
 
 export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
@@ -73,6 +76,9 @@ export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
   'coloring-page': ColoringPage,
   'picture-maker': PictureMaker,
   'butterfly-garden': ButterflyGarden,
+  'color-by-number': ColorByNumber,
+  'picture-grid': PictureGrid,
+  'flood-fill': FloodFill,
 };
 
 export const isPlayable = (id: string) => id in PLAYABLE;

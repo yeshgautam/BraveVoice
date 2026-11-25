@@ -468,6 +468,24 @@ const ROWS: Row[] = [
     { top: 'tee', color: LIME, glyph: 'sprout', printColor: GREEN, hat: 'bandana', hatColor: PINK, hatAccent: WHITE },
     { shape: 'circle', colors: ['#C4B5FD', PURPLE], glyph: 'sprout' },
   ],
+  [
+    'Color by Number',
+    'Say a word to fill the next cell. Colour the whole picture!',
+    { top: 'smock', color: PINK, hat: 'beret', hatColor: NAVY, hatAccent: WHITE },
+    { shape: 'square', colors: ['#FBCFE8', PINK], glyph: 'brush' },
+  ],
+  [
+    'Picture Grid',
+    'Use the number clues, say a word to fill a cell, and reveal a hidden pixel picture!',
+    { top: 'vest', color: TEAL, hat: 'goggles', hatColor: NAVY, hatAccent: TEAL },
+    { shape: 'square', colors: ['#99F6E4', TEAL], glyph: 'tangram' },
+  ],
+  [
+    'Flood Fill',
+    'Pick a colour and say a word to flood the board. Make it all one colour!',
+    { top: 'hoodie', color: PURPLE, hat: 'cap', hatColor: NAVY, hatAccent: PURPLE },
+    { shape: 'hexagon', colors: ['#C4B5FD', PURPLE], glyph: 'blocks' },
+  ],
 ];
 
 const slug = (s: string) =>
