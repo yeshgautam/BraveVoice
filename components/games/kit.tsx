@@ -177,20 +177,23 @@ export function useSayWord() {
           heldMs: a.heldMs,
         });
     attempt.current = { ...attempt.current, verdict };
-    // Did the child actually SPEAK? Real voiced speech (not a tap/clap/background noise) is the
-    // reliable gate — it only needs mic permission. Speech recognition, when available, adds word
-    // accuracy on top, but it never has to work for the game to respond.
+    // STRICT: to count, the child must (1) actually SPEAK — real voiced speech, so a tap/clap/noise
+    // never passes — AND (2) say the RIGHT WORD (loose on-device match, when available) AND (3) use
+    // the SELECTED STRATEGY. verdict === 'success' already means word (or uncheckable) + strategy;
+    // we additionally require real voicing as a floor.
     const spoke = a.voicedMs >= MIN_VOICE_MS;
-    const matchedWord = canMatch && a.matched;
-    const advance = spoke || matchedWord;
+    const advance = spoke && verdict === 'success';
     if (resolve) {
-      if (advance && verdict === 'success') {
+      const w = currentWord.current;
+      if (advance) {
         setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — word + strategy!`, at: Date.now() });
-      } else if (advance) {
-        setMicNote({ kind: 'bonus', text: `You said it! ${c.icon} ${c.cue}`, at: Date.now() });
+      } else if (spoke && verdict === 'wrongWord') {
+        setMicNote({ kind: 'encourage', text: w ? `Say "${w}" — try again!` : 'Try the word again!', at: Date.now() });
+      } else if (spoke && verdict === 'noStrategy') {
+        // Right word, but the chosen strategy wasn't heard — cue it.
+        setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
       } else if (heardSomething) {
-        // Heard a noise, but no real voice — ask for the word, not just a sound.
-        const w = currentWord.current;
+        // A noise, not real speech.
         setMicNote({ kind: 'encourage', text: w ? `I'm listening — say "${w}"!` : "I'm listening — say it!", at: Date.now() });
       }
     }
@@ -198,7 +201,7 @@ export function useSayWord() {
     held.current = false;
     releaseHeld = null;
     mic.stop();
-    // Advance only when the child actually spoke (or the word was recognised). Noise/silence waits.
+    // Advance ONLY on: real voice + right word + right strategy. Everything else gently retries.
     if (resolve) resolve(advance);
   };
   const mic = useBraveMic({
