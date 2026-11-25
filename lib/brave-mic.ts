@@ -82,7 +82,7 @@ const DEFAULT_FLOOR_DB = -60;
 
 export type BraveMicMode = 'ambient' | 'targetWord';
 export type FluencyHint = 'repetition' | 'prolongation' | 'block' | 'smoothStart';
-export type TargetAttempt = { matched: boolean; heardSomething: boolean; target: string };
+export type TargetAttempt = { matched: boolean; heardSomething: boolean; target: string; voicedMs: number };
 
 export type BraveMicHandlers = {
   onWord?: (count: number) => void;
@@ -570,7 +570,9 @@ function reportAttempt(matched: boolean, heardSomething = true) {
   attemptReported = true;
   const target = owner.targetWord ?? '';
   debugState.lastAttempt = `${matched ? 'MATCH' : heardSomething ? 'attempt' : 'nothing heard'} "${target}" ← "${hypothesis}"`;
-  emit('onTargetAttempt', { matched, heardSomething, target });
+  // voicedMs = how long the child actually VOICED speech this attempt (the engine rejects steady
+  // noise). Consumers gate "did they really speak" on this, not on loudness alone.
+  emit('onTargetAttempt', { matched, heardSomething, target, voicedMs });
   notify();
 }
 

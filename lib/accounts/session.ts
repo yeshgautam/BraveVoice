@@ -14,6 +14,7 @@ export type Session =
 const K_ROLE = 'sessionRole';
 const K_ACCT = 'sessionAccountId';
 const K_STU = 'sessionStudentId';
+const K_PERSIST = 'sessionPersistent';
 
 /** The current signed-in session, or null to show onboarding. */
 export function getSession(): Session | null {
@@ -29,11 +30,18 @@ export function getSession(): Session | null {
   return { role, account };
 }
 
-/** Sign in a parent/therapist account (persists across restarts). */
-export function signInAccount(account: Account): void {
+/** Sign in a parent/therapist account. When `remember` is false the session is dropped on the next
+ *  cold start (see sessionIsPersistent + app/index.tsx) rather than kept across app restarts. */
+export function signInAccount(account: Account, remember = true): void {
   setIdentityValue(K_ROLE, account.role);
   setIdentityValue(K_ACCT, account.id);
   setIdentityValue(K_STU, '');
+  setIdentityValue(K_PERSIST, remember ? '1' : '0');
+}
+
+/** False only when the signed-in user unchecked "Remember me" — the app should then start fresh. */
+export function sessionIsPersistent(): boolean {
+  return getIdentityValue(K_PERSIST) !== '0';
 }
 
 /** Sign in as a child, optionally bound to a specific student record. Also points the sync
@@ -42,6 +50,7 @@ export function signInChild(student: Student | null): void {
   setIdentityValue(K_ROLE, 'child');
   setIdentityValue(K_ACCT, '');
   setIdentityValue(K_STU, student?.id ?? '');
+  setIdentityValue(K_PERSIST, '1');
   if (student) {
     setIdentityValue('studentCode', student.studentCode);
     if (student.classCode) setIdentityValue('classCode', student.classCode);
@@ -52,4 +61,5 @@ export function signOut(): void {
   setIdentityValue(K_ROLE, '');
   setIdentityValue(K_ACCT, '');
   setIdentityValue(K_STU, '');
+  setIdentityValue(K_PERSIST, '');
 }

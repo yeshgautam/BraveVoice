@@ -98,9 +98,15 @@ export type AttemptInfo = {
   hints: FluencyHint[];
   /** On-device speech recognition matched the target word this attempt. */
   matched: boolean;
+  /** Milliseconds of real VOICED speech this attempt (the engine rejects steady noise). The gate
+   *  for "did the child actually talk" — distinguishes a spoken word from a tap/clap/bang. */
+  voicedMs: number;
   /** How the attempt was graded against the active strategy (see useSayWord). */
   verdict: Verdict;
 };
+
+/** Minimum real voicing (ms) that counts as "the child spoke" — a word is 200ms+, a tap is ~0. */
+const MIN_VOICE_MS = 120;
 
 /* ------------------------------------------------------------------ */
 /* Strategy coaching                                                    */
@@ -149,7 +155,7 @@ export function useSayWord() {
   const held = useRef(false);
   const startedAt = useRef(0);
   const currentWord = useRef<string | undefined>(undefined);
-  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, verdict: 'nothing' });
+  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, voicedMs: 0, verdict: 'nothing' });
   // The mic senses SPEECH, not just noise: to move on, the child must actually SAY THE WORD. When
   // on-device speech recognition is available we require the (loosely) matched target word; if it
   // isn't (e.g. Speech Recognition permission is off) we accept a real spoken attempt so the game
@@ -171,30 +177,35 @@ export function useSayWord() {
           heldMs: a.heldMs,
         });
     attempt.current = { ...attempt.current, verdict };
-    // Said the target word? Require the match when we can check it; otherwise accept a spoken try.
-    const saidWord = canMatch ? a.matched : heardSomething;
+    // Did the child actually SPEAK? Real voiced speech (not a tap/clap/background noise) is the
+    // reliable gate — it only needs mic permission. Speech recognition, when available, adds word
+    // accuracy on top, but it never has to work for the game to respond.
+    const spoke = a.voicedMs >= MIN_VOICE_MS;
+    const matchedWord = canMatch && a.matched;
+    const advance = spoke || matchedWord;
     if (resolve) {
-      if (saidWord && verdict === 'success') {
+      if (advance && verdict === 'success') {
         setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — word + strategy!`, at: Date.now() });
-      } else if (saidWord) {
+      } else if (advance) {
         setMicNote({ kind: 'bonus', text: `You said it! ${c.icon} ${c.cue}`, at: Date.now() });
       } else if (heardSomething) {
+        // Heard a noise, but no real voice — ask for the word, not just a sound.
         const w = currentWord.current;
-        setMicNote({ kind: 'encourage', text: w ? `Almost! Try saying "${w}"` : 'Almost — try again!', at: Date.now() });
+        setMicNote({ kind: 'encourage', text: w ? `I'm listening — say "${w}"!` : "I'm listening — say it!", at: Date.now() });
       }
     }
     pending.current = null;
     held.current = false;
     releaseHeld = null;
     mic.stop();
-    // Advance only when the word was said (or can't be checked); wrong word / silence → try again.
-    if (resolve) resolve(saidWord);
+    // Advance only when the child actually spoke (or the word was recognised). Noise/silence waits.
+    if (resolve) resolve(advance);
   };
   const mic = useBraveMic({
     mode: 'targetWord',
     holdToTalk: true,
     onTargetAttempt: (a) => {
-      attempt.current = { ...attempt.current, matched: a.matched };
+      attempt.current = { ...attempt.current, matched: a.matched, voicedMs: a.voicedMs };
       settle(a.heardSomething);
     },
     onFluencyHint: (hint) => {
@@ -223,7 +234,7 @@ export function useSayWord() {
       held.current = true;
       startedAt.current = Date.now();
       currentWord.current = word;
-      attempt.current = { heldMs: 0, smoothStart: false, hints: [], matched: false, verdict: 'nothing' };
+      attempt.current = { heldMs: 0, smoothStart: false, hints: [], matched: false, voicedMs: 0, verdict: 'nothing' };
       return new Promise<boolean>((resolve) => {
         pending.current = resolve;
         if (FAKE_MIC) {
@@ -239,7 +250,7 @@ export function useSayWord() {
               hints: [],
               heldMs: ms,
             });
-            attempt.current = { heldMs: ms, smoothStart: ms >= 1500, hints: [], matched: true, verdict };
+            attempt.current = { heldMs: ms, smoothStart: ms >= 1500, hints: [], matched: true, voicedMs: ms, verdict };
             const heard = ms >= 300;
             if (heard) {
               if (verdict === 'success') setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });

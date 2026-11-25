@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, TextInput, View } from 'react-native';
+import { Alert, Pressable, TextInput, View } from 'react-native';
 
 import {
   BackArrow,
+  CheckCircleIcon,
   DText,
   Field,
   FinArt,
@@ -34,13 +35,14 @@ export default function LoginScreen() {
 
 function LoginBody() {
   const router = useRouter();
-  const { landscape } = useCanvas();
+  const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('login');
   const { setAuthSession } = useOnboarding();
   const passwordRef = useRef<TextInput>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const authed = useRef<Account | null>(null);
@@ -66,7 +68,7 @@ function LoginBody() {
       return false;
     }
     setAuthSession({ kind: 'login', username: username.trim() });
-    signInAccount(account);
+    signInAccount(account, remember);
     authed.current = account;
     return true;
   };
@@ -159,6 +161,31 @@ function LoginBody() {
         onSubmitEditing={() => submit()}
         error={submitted && !!errors.password}
       />
+      <Pressable
+        onPress={() => setRemember((r) => !r)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: remember }}
+        accessibilityLabel="Remember me"
+        style={box(L.col.x, L.forgot - 30, 560, 64)}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 * s }}>
+          {remember ? (
+            <CheckCircleIcon size={48 * s} color={BV.primary} strokeWidth={2.6} />
+          ) : (
+            <View
+              style={{
+                width: 44 * s,
+                height: 44 * s,
+                borderRadius: 22 * s,
+                borderWidth: 3 * s,
+                borderColor: BV.subtext,
+              }}
+            />
+          )}
+          <DText size={34} color={BV.subtext}>
+            Remember me
+          </DText>
+        </View>
+      </Pressable>
       <TextLink
         label="Forgot password?"
         onPress={forgotPassword}
