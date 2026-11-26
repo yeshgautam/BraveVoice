@@ -141,7 +141,9 @@ final class StutterDetectionEngine {
 
     let session = AVAudioSession.sharedInstance()
     do {
-      try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .duckOthers, .allowBluetooth])
+      // .default (not .measurement) keeps iOS automatic-gain-control ON, so a child speaking softly
+      // is boosted enough to register. .measurement disables AGC and often reads too quiet to detect.
+      try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .duckOthers, .allowBluetooth])
       try session.setActive(true, options: .notifyOthersOnDeactivation)
     } catch {
       delegate?.engine(self, didFailWithError: "Could not start the microphone session.")

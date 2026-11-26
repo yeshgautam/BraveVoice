@@ -40,7 +40,7 @@ import { GameInfo } from '@/constants/games';
 import { useGameSettings } from '@/contexts/game-settings-context';
 import { STRATEGY_META, Strategy, StrategyChoice, useStrategy } from '@/contexts/strategy-context';
 import { useBraveMic } from '@/hooks/use-brave-mic';
-import { isWordMatchAvailable } from '@/lib/brave-mic';
+import { isWordMatchAvailable, micVolume } from '@/lib/brave-mic';
 import type { FluencyHint } from '@/lib/brave-mic';
 import { judgeAttempt, type Verdict } from '@/lib/strategy-detect';
 import { earnBadge } from '@/lib/game-badges';
@@ -185,7 +185,9 @@ export function useSayWord() {
     // never passes — AND (2) say the RIGHT WORD (loose on-device match, when available) AND (3) use
     // the SELECTED STRATEGY. verdict === 'success' already means word (or uncheckable) + strategy;
     // we additionally require real voicing as a floor.
-    const spoke = a.voicedMs >= MIN_VOICE_MS;
+    // "Spoke" = clear voicing, OR a sustained held attempt that was heard (covers soft voices the
+    // syllable detector may miss) — but still not an instant tap/clap.
+    const spoke = a.voicedMs >= MIN_VOICE_MS || (heardSomething && a.heldMs >= 450);
     const advance = spoke && verdict === 'success';
     // Self-grade: the child taps ✓/✗ afterwards (MicButton), so the mic only confirms they spoke.
     // Auto ("Fin checks"): the mic itself decides (real voice + right word + strategy).
@@ -529,7 +531,12 @@ export function MicButton({
       ? withRepeat(withSequence(withTiming(1.12, { duration: 420 }), withTiming(1, { duration: 420 })), -1)
       : withSpring(1);
   }, [listening, pulse]);
-  const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: listening ? 0.35 : 0 }));
+  // While listening, the ring grows + brightens with the child's actual voice level, so you can SEE
+  // the mic hearing you. (If it never moves while you talk, the mic isn't capturing.)
+  const ring = useAnimatedStyle(() => ({
+    transform: [{ scale: listening ? 1 + micVolume.value * 1.1 : pulse.value }],
+    opacity: listening ? 0.25 + micVolume.value * 0.65 : 0,
+  }));
 
   const ready = enabled && !!word && !listening && !awaiting;
   const [holding, setHolding] = useState(false);
