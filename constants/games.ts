@@ -522,6 +522,18 @@ const ROWS: Row[] = [
     { top: 'smock', color: PURPLE, hat: 'beret', hatColor: NAVY, hatAccent: PURPLE },
     { shape: 'hexagon', colors: ['#DDD6FE', PURPLE], glyph: 'brush' },
   ],
+  [
+    'Mini Sudoku',
+    'Tap a square, tap a number, and say a word to place it. Fill the 4×4 grid!',
+    { top: 'labcoat', color: BLUE, hat: 'goggles', hatColor: NAVY, hatAccent: BLUE },
+    { shape: 'square', colors: ['#BFDBFE', BLUE], glyph: 'list' },
+  ],
+  [
+    'Maze',
+    'Tap a square next to Fin and say a word to step there. Find the way out!',
+    { top: 'parka', color: GREEN, hat: 'beanie', hatColor: NAVY, hatAccent: GREEN },
+    { shape: 'hexagon', colors: ['#BBF7D0', GREEN], glyph: 'flag' },
+  ],
 ];
 
 const slug = (s: string) =>
