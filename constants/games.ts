@@ -498,6 +498,18 @@ const ROWS: Row[] = [
     { top: 'smock', color: SKY, hat: 'beret', hatColor: NAVY, hatAccent: SKY },
     { shape: 'star', colors: ['#BAE6FD', SKY], glyph: 'star' },
   ],
+  [
+    'Water Sort',
+    'Tap a tube, tap another, and say a word to pour. Sort each tube to one colour!',
+    { top: 'labcoat', color: TEAL, hat: 'goggles', hatColor: NAVY, hatAccent: TEAL },
+    { shape: 'hexagon', colors: ['#99F6E4', TEAL], glyph: 'pot' },
+  ],
+  [
+    'Word Search',
+    'Say the highlighted word to find it in the grid. Find them all!',
+    { top: 'vest', color: ORANGE, hat: 'fedora', hatColor: BROWN, hatAccent: ORANGE },
+    { shape: 'square', colors: ['#FED7AA', ORANGE], glyph: 'search' },
+  ],
 ];
 
 const slug = (s: string) =>
