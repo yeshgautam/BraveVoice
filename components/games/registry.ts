@@ -39,6 +39,8 @@ import ButterflyGarden from '@/components/games/butterfly-garden';
 import ColorByNumber from '@/components/games/color-by-number';
 import PictureGrid from '@/components/games/picture-grid';
 import FloodFill from '@/components/games/flood-fill';
+import LightsOut from '@/components/games/lights-out';
+import DotToDot from '@/components/games/dot-to-dot';
 import type { GameInfo } from '@/constants/games';
 
 export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
@@ -79,6 +81,8 @@ export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
   'color-by-number': ColorByNumber,
   'picture-grid': PictureGrid,
   'flood-fill': FloodFill,
+  'lights-out': LightsOut,
+  'dot-to-dot': DotToDot,
 };
 
 export const isPlayable = (id: string) => id in PLAYABLE;

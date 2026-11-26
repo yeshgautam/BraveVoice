@@ -486,6 +486,18 @@ const ROWS: Row[] = [
     { top: 'hoodie', color: PURPLE, hat: 'cap', hatColor: NAVY, hatAccent: PURPLE },
     { shape: 'hexagon', colors: ['#C4B5FD', PURPLE], glyph: 'blocks' },
   ],
+  [
+    'Lights Out',
+    'Tap a light and say a word to flip it and its neighbours. Turn them all off!',
+    { top: 'spacesuit', color: NAVY, hat: 'goggles', hatColor: YELLOW, hatAccent: NAVY },
+    { shape: 'square', colors: ['#FDE68A', GOLD], glyph: 'bolt' },
+  ],
+  [
+    'Dot to Dot',
+    'Say a word to draw the line to the next dot. Connect them to reveal a picture!',
+    { top: 'smock', color: SKY, hat: 'beret', hatColor: NAVY, hatAccent: SKY },
+    { shape: 'star', colors: ['#BAE6FD', SKY], glyph: 'star' },
+  ],
 ];
 
 const slug = (s: string) =>
