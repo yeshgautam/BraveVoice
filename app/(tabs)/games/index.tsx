@@ -14,6 +14,11 @@ import { Character } from '@/components/characters/character';
 import { isPlayable } from '@/components/games/registry';
 import { useAppTheme } from '@/constants/app-theme';
 import { GameInfo, GAMES, PREMIUM_GAMES } from '@/constants/games';
+import { useProgress } from '@/contexts/progress-context';
+
+// Deterministic puzzle of the day — same for everyone on a given date, changes daily.
+const PLAYABLE_GAMES = GAMES.filter((g) => isPlayable(g.id));
+const dailyGame = () => PLAYABLE_GAMES[Math.floor(Date.now() / 86400000) % PLAYABLE_GAMES.length];
 
 type ListRow = { kind: 'cards'; key: string; games: GameInfo[] } | { kind: 'premium'; key: string };
 
@@ -78,6 +83,7 @@ export default function GamesScreen() {
               <T size={17} color={t.subtext}>
                 {GAMES.length} voice games — the green PLAY ones are ready now. Win a game to earn its badge!
               </T>
+              <DailyBanner onPlay={(id) => router.push(`/game-setup/${id}`)} />
             </View>
           }
           renderItem={({ item }) =>
@@ -94,6 +100,45 @@ export default function GamesScreen() {
         />
       </SafeAreaView>
     </View>
+  );
+}
+
+function DailyBanner({ onPlay }: { onPlay: (id: string) => void }) {
+  const t = useAppTheme();
+  const { streakDays } = useProgress();
+  const daily = dailyGame();
+  if (!daily) return null;
+  const c2 = daily.badge.colors[1];
+  return (
+    <Bouncy onPress={() => onPlay(daily.id)} accessibilityLabel={`Today's puzzle: ${daily.name}`} style={{ marginTop: 16 }}>
+      <View style={[styles.daily, { backgroundColor: `${c2}18`, borderColor: c2 }]}>
+        <GameBadge badge={daily.badge} id={`${daily.id}-daily`} size={60} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={styles.dailyTop}>
+            <T size={12} weight="heavy" color={c2}>
+              ⭐ TODAY&apos;S PUZZLE
+            </T>
+            <View style={styles.streak}>
+              <Icon name="flame" size={15} color="#F97316" fill />
+              <T size={13} weight="heavy" color="#C2410C">
+                {streakDays} day{streakDays === 1 ? '' : 's'}
+              </T>
+            </View>
+          </View>
+          <T size={21} weight="title" numberOfLines={1}>
+            {daily.name}
+          </T>
+          <T size={13} color={t.subtext} numberOfLines={1}>
+            {daily.how}
+          </T>
+        </View>
+        <View style={styles.dailyPlay}>
+          <T size={15} weight="heavy" color="#FFFFFF">
+            PLAY
+          </T>
+        </View>
+      </View>
+    </Bouncy>
   );
 }
 
@@ -187,6 +232,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   list: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: PAD, paddingBottom: 170, gap: GAP },
   header: { paddingTop: 16, paddingBottom: 10, gap: 4 },
+  daily: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, borderWidth: 2, padding: 14 },
+  dailyTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dailyPlay: { backgroundColor: '#16A34A', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10 },
   card: { padding: 16, gap: 4, minHeight: 330 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   num: {
