@@ -47,6 +47,8 @@ import BubblePop from '@/components/games/bubble-pop';
 import GradientPuzzle from '@/components/games/gradient-puzzle';
 import MiniSudoku from '@/components/games/mini-sudoku';
 import Maze from '@/components/games/maze';
+import Minesweeper from '@/components/games/minesweeper';
+import SlidingPuzzle from '@/components/games/sliding-puzzle';
 import type { GameInfo } from '@/constants/games';
 
 export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
@@ -95,6 +97,8 @@ export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
   'gradient': GradientPuzzle,
   'mini-sudoku': MiniSudoku,
   'maze': Maze,
+  'gem-sweeper': Minesweeper,
+  'sliding-puzzle': SlidingPuzzle,
 };
 
 export const isPlayable = (id: string) => id in PLAYABLE;

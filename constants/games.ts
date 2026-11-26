@@ -534,6 +534,18 @@ const ROWS: Row[] = [
     { top: 'parka', color: GREEN, hat: 'beanie', hatColor: NAVY, hatAccent: GREEN },
     { shape: 'hexagon', colors: ['#BBF7D0', GREEN], glyph: 'flag' },
   ],
+  [
+    'Gem Sweeper',
+    'Tap a square and say a word to clear it. Numbers show nearby gems — clear them all!',
+    { top: 'spacesuit', color: NAVY, hat: 'goggles', hatColor: SKY, hatAccent: NAVY },
+    { shape: 'square', colors: ['#CBD5E1', NAVY], glyph: 'eye' },
+  ],
+  [
+    'Sliding Puzzle',
+    'Tap a tile next to the gap and say a word to slide it. Put 1 to 8 in order!',
+    { top: 'hoodie', color: ORANGE, hat: 'cap', hatColor: NAVY, hatAccent: ORANGE },
+    { shape: 'square', colors: ['#FED7AA', ORANGE], glyph: 'grid4' },
+  ],
 ];
 
 const slug = (s: string) =>
