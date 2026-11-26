@@ -30,6 +30,7 @@ import { ProgressProvider } from '@/contexts/progress-context';
 import { RewardsProvider } from '@/contexts/rewards-context';
 import { FavoritesProvider } from '@/contexts/favorites-context';
 import { SettingsProvider } from '@/contexts/settings-context';
+import { GameSettingsProvider } from '@/contexts/game-settings-context';
 import { StrategyProvider } from '@/contexts/strategy-context';
 import { TabThemeProvider } from '@/contexts/tab-theme-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -104,6 +105,7 @@ export default function RootLayout() {
                 <HomeworkProvider>
                   <TabThemeProvider>
                     <StrategyProvider>
+                      <GameSettingsProvider>
                       <FluencyRatingProvider>
                         <CheckInProvider>
                           <DiagnosticProvider>
@@ -114,6 +116,10 @@ export default function RootLayout() {
                                 <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
                                 <Stack.Screen name="parent" options={{ headerShown: false, animation: 'fade' }} />
                                 <Stack.Screen name="therapist" options={{ headerShown: false, animation: 'fade' }} />
+                                <Stack.Screen
+                                  name="game-setup/[id]"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
                                 <Stack.Screen
                                   name="play/[id]"
                                   options={{ headerShown: false, animation: 'fade_from_bottom' }}
@@ -129,6 +135,7 @@ export default function RootLayout() {
                           </DiagnosticProvider>
                         </CheckInProvider>
                       </FluencyRatingProvider>
+                      </GameSettingsProvider>
                     </StrategyProvider>
                   </TabThemeProvider>
                 </HomeworkProvider>

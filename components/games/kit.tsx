@@ -37,6 +37,7 @@ import { CircleButton, Icon, T } from '@/components/app/ui';
 import { Character, CharacterAction } from '@/components/characters/character';
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { GameInfo } from '@/constants/games';
+import { useGameSettings } from '@/contexts/game-settings-context';
 import { STRATEGY_META, Strategy, StrategyChoice, useStrategy } from '@/contexts/strategy-context';
 import { useBraveMic } from '@/hooks/use-brave-mic';
 import { isWordMatchAvailable } from '@/lib/brave-mic';
@@ -149,6 +150,9 @@ export function useStrategyCoach() {
 
 export function useSayWord() {
   const coach = useStrategyCoach();
+  const { gradeMode } = useGameSettings();
+  const gradeModeRef = useRef(gradeMode);
+  gradeModeRef.current = gradeMode;
   const coachRef = useRef(coach);
   coachRef.current = coach;
   const pending = useRef<((said: boolean) => void) | null>(null);
@@ -183,17 +187,23 @@ export function useSayWord() {
     // we additionally require real voicing as a floor.
     const spoke = a.voicedMs >= MIN_VOICE_MS;
     const advance = spoke && verdict === 'success';
+    // Self-grade: the child taps ✓/✗ afterwards (MicButton), so the mic only confirms they spoke.
+    // Auto ("Fin checks"): the mic itself decides (real voice + right word + strategy).
+    const selfGrade = gradeModeRef.current === 'self';
+    const result = selfGrade ? spoke : advance;
     if (resolve) {
       const w = currentWord.current;
-      if (advance) {
+      if (selfGrade) {
+        if (!spoke && heardSomething) {
+          setMicNote({ kind: 'encourage', text: w ? `I'm listening — say "${w}"!` : "I'm listening — say it!", at: Date.now() });
+        }
+      } else if (advance) {
         setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — word + strategy!`, at: Date.now() });
       } else if (spoke && verdict === 'wrongWord') {
         setMicNote({ kind: 'encourage', text: w ? `Say "${w}" — try again!` : 'Try the word again!', at: Date.now() });
       } else if (spoke && verdict === 'noStrategy') {
-        // Right word, but the chosen strategy wasn't heard — cue it.
         setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
       } else if (heardSomething) {
-        // A noise, not real speech.
         setMicNote({ kind: 'encourage', text: w ? `I'm listening — say "${w}"!` : "I'm listening — say it!", at: Date.now() });
       }
     }
@@ -201,8 +211,7 @@ export function useSayWord() {
     held.current = false;
     releaseHeld = null;
     mic.stop();
-    // Advance ONLY on: real voice + right word + right strategy. Everything else gently retries.
-    if (resolve) resolve(advance);
+    if (resolve) resolve(result);
   };
   const mic = useBraveMic({
     mode: 'targetWord',
@@ -512,6 +521,8 @@ export function MicButton({
   showWord?: boolean;
 }) {
   const note = useMicNote();
+  const { gradeMode } = useGameSettings();
+  const [awaiting, setAwaiting] = useState(false);
   const pulse = useSharedValue(1);
   useEffect(() => {
     pulse.value = listening
@@ -520,7 +531,7 @@ export function MicButton({
   }, [listening, pulse]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: listening ? 0.35 : 0 }));
 
-  const ready = enabled && !!word && !listening;
+  const ready = enabled && !!word && !listening && !awaiting;
   const [holding, setHolding] = useState(false);
   const down = async () => {
     if (!ready || holding) return;
@@ -528,7 +539,14 @@ export function MicButton({
     const pressedAt = Date.now();
     const said = await say(word ?? undefined);
     setHolding(false);
-    onResult(said || (__DEV__ && Date.now() - pressedAt >= 1500));
+    const spoke = said || (__DEV__ && Date.now() - pressedAt >= 1500);
+    // Self-grade: once they've spoken, the child taps ✓/✗ to decide. Auto mode: the mic already did.
+    if (gradeMode === 'self' && spoke) setAwaiting(true);
+    else onResult(spoke);
+  };
+  const grade = (ok: boolean) => {
+    setAwaiting(false);
+    onResult(ok);
   };
   const up = () => releaseHeld?.();
   const active = listening || holding;
@@ -553,23 +571,39 @@ export function MicButton({
           )}
         </View>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={word ? `Hold and say ${word}` : 'Microphone'}
-        accessibilityHint="Hold the button while you talk, then let go"
-        accessibilityState={{ disabled: !ready && !active }}
-        onPressIn={down}
-        onPressOut={up}
-        style={{ opacity: ready || active ? 1 : 0.45 }}>
-        <View style={styles.micWrap}>
-          <Animated.View style={[styles.micRing, ring]} />
-          <LinearGradient
-            colors={active ? ['#FF9A76', CORAL] : ['#2A86C4', BRAND]}
-            style={[styles.mic, active && { transform: [{ scale: 0.94 }] }]}>
-            <Icon name="mic" size={46} color="#FFFFFF" strokeWidth={2.6} />
-          </LinearGradient>
+      {awaiting ? (
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <T size={16} weight="bold" color="#4B4868">
+            Did you say it well?
+          </T>
+          <View style={{ flexDirection: 'row', gap: 22 }}>
+            <Pressable accessibilityLabel="Got it right" onPress={() => grade(true)} style={({ pressed }) => [styles.judge, { backgroundColor: '#16A34A' }, pressed && { opacity: 0.8 }]}>
+              <Icon name="check" size={40} color="#FFFFFF" strokeWidth={3} />
+            </Pressable>
+            <Pressable accessibilityLabel="Try again" onPress={() => grade(false)} style={({ pressed }) => [styles.judge, { backgroundColor: '#E5484D' }, pressed && { opacity: 0.8 }]}>
+              <Icon name="close" size={40} color="#FFFFFF" strokeWidth={3} />
+            </Pressable>
+          </View>
         </View>
-      </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={word ? `Hold and say ${word}` : 'Microphone'}
+          accessibilityHint="Hold the button while you talk, then let go"
+          accessibilityState={{ disabled: !ready && !active }}
+          onPressIn={down}
+          onPressOut={up}
+          style={{ opacity: ready || active ? 1 : 0.45 }}>
+          <View style={styles.micWrap}>
+            <Animated.View style={[styles.micRing, ring]} />
+            <LinearGradient
+              colors={active ? ['#FF9A76', CORAL] : ['#2A86C4', BRAND]}
+              style={[styles.mic, active && { transform: [{ scale: 0.94 }] }]}>
+              <Icon name="mic" size={46} color="#FFFFFF" strokeWidth={2.6} />
+            </LinearGradient>
+          </View>
+        </Pressable>
+      )}
       {note && Date.now() - note.at < 2500 && (note.kind === 'bonus' || active) ? (
         <Animated.View key={note.at} entering={ZoomIn.springify().damping(10)}>
           <T size={17} weight="heavy" color={note.kind === 'bonus' ? '#D97706' : BRAND}>
@@ -734,6 +768,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(26,111,168,0.15)',
   },
   micNote: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.85)' },
+  judge: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#24345F',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
   micWrap: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
   micRing: { position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: CORAL },
   mic: {

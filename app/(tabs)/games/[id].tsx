@@ -66,7 +66,7 @@ export default function GameDetailScreen() {
               {game.name.toUpperCase()} BADGE
             </T>
             {playable ? (
-              <Bouncy onPress={() => router.push(`/play/${game.id}`)} accessibilityLabel={`Play ${game.name}`}>
+              <Bouncy onPress={() => router.push(`/game-setup/${game.id}`)} accessibilityLabel={`Play ${game.name}`}>
                 <View style={styles.play}>
                   <Icon name="games" size={30} color="#FFFFFF" strokeWidth={2.6} />
                   <T size={28} weight="title" color="#FFFFFF">
