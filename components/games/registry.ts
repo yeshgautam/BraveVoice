@@ -43,6 +43,8 @@ import LightsOut from '@/components/games/lights-out';
 import DotToDot from '@/components/games/dot-to-dot';
 import WaterSort from '@/components/games/water-sort';
 import WordSearch from '@/components/games/word-search';
+import BubblePop from '@/components/games/bubble-pop';
+import GradientPuzzle from '@/components/games/gradient-puzzle';
 import type { GameInfo } from '@/constants/games';
 
 export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
@@ -87,6 +89,8 @@ export const PLAYABLE: Record<string, ComponentType<{ game: GameInfo }>> = {
   'dot-to-dot': DotToDot,
   'water-sort': WaterSort,
   'word-search': WordSearch,
+  'bubble-pop': BubblePop,
+  'gradient': GradientPuzzle,
 };
 
 export const isPlayable = (id: string) => id in PLAYABLE;

@@ -510,6 +510,18 @@ const ROWS: Row[] = [
     { top: 'vest', color: ORANGE, hat: 'fedora', hatColor: BROWN, hatAccent: ORANGE },
     { shape: 'square', colors: ['#FED7AA', ORANGE], glyph: 'search' },
   ],
+  [
+    'Bubble Pop',
+    'Say a word to pop the next number in order. Pop them all, 1 to 10!',
+    { top: 'tee', color: PINK, hat: 'beanie', hatColor: SKY, hatAccent: PINK },
+    { shape: 'circle', colors: ['#FBCFE8', PINK], glyph: 'star' },
+  ],
+  [
+    'Gradient',
+    'Tap two tiles and say a word to swap them. Rebuild the smooth colour blend!',
+    { top: 'smock', color: PURPLE, hat: 'beret', hatColor: NAVY, hatAccent: PURPLE },
+    { shape: 'hexagon', colors: ['#DDD6FE', PURPLE], glyph: 'brush' },
+  ],
 ];
 
 const slug = (s: string) =>
