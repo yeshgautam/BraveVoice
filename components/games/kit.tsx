@@ -181,32 +181,33 @@ export function useSayWord() {
           heldMs: a.heldMs,
         });
     attempt.current = { ...attempt.current, verdict };
-    // STRICT: to count, the child must (1) actually SPEAK — real voiced speech, so a tap/clap/noise
-    // never passes — AND (2) say the RIGHT WORD (loose on-device match, when available) AND (3) use
-    // the SELECTED STRATEGY. verdict === 'success' already means word (or uncheckable) + strategy;
-    // we additionally require real voicing as a floor.
-    // "Spoke" = clear voicing, OR a sustained held attempt that was heard (covers soft voices the
-    // syllable detector may miss) — but still not an instant tap/clap.
-    const spoke = a.voicedMs >= MIN_VOICE_MS || (heardSomething && a.heldMs >= 450);
-    const advance = spoke && verdict === 'success';
-    // Self-grade: the child taps ✓/✗ afterwards (MicButton), so the mic only confirms they spoke.
-    // Auto ("Fin checks"): the mic itself decides (real voice + right word + strategy).
+    // On-device word/strategy recognition is only ~50–70% reliable for a young child speaking in
+    // real time, so it COACHES and celebrates — it never BLOCKS. A clear spoken attempt ALWAYS
+    // advances (the game must never feel dead when the child plainly spoke); a clean word+strategy
+    // hit earns the big "Perfect" bonus on top. "Spoke" = real voicing, or a heard sustained
+    // attempt — never an instant tap/clap.
+    const spoke = a.voicedMs >= MIN_VOICE_MS || (heardSomething && a.heldMs >= 250);
+    const perfect = spoke && verdict === 'success';
+    // Both modes advance on a real spoken attempt. Auto ("Fin checks") adds the word+strategy
+    // celebration; self-grade then shows the ✓/✗ the child taps.
     const selfGrade = gradeModeRef.current === 'self';
-    const result = selfGrade ? spoke : advance;
+    const result = spoke;
     if (resolve) {
       const w = currentWord.current;
-      if (selfGrade) {
-        if (!spoke && heardSomething) {
+      if (!spoke) {
+        if (heardSomething) {
           setMicNote({ kind: 'encourage', text: w ? `I'm listening — say "${w}"!` : "I'm listening — say it!", at: Date.now() });
         }
-      } else if (advance) {
+      } else if (selfGrade) {
+        // The ✓/✗ overlay (MicButton) decides; no mic note needed here.
+      } else if (perfect) {
         setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — word + strategy!`, at: Date.now() });
-      } else if (spoke && verdict === 'wrongWord') {
-        setMicNote({ kind: 'encourage', text: w ? `Say "${w}" — try again!` : 'Try the word again!', at: Date.now() });
-      } else if (spoke && verdict === 'noStrategy') {
-        setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
-      } else if (heardSomething) {
-        setMicNote({ kind: 'encourage', text: w ? `I'm listening — say "${w}"!` : "I'm listening — say it!", at: Date.now() });
+      } else if (verdict === 'noStrategy') {
+        setMicNote({ kind: 'bonus', text: `${c.icon} ${c.cue}`, at: Date.now() });
+      } else if (verdict === 'wrongWord' && w) {
+        setMicNote({ kind: 'bonus', text: `Nice and brave! That one was "${w}".`, at: Date.now() });
+      } else {
+        setMicNote({ kind: 'bonus', text: `${c.icon} Great speaking!`, at: Date.now() });
       }
     }
     pending.current = null;
