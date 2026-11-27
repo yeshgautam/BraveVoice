@@ -40,7 +40,8 @@ import { GameInfo } from '@/constants/games';
 import { useGameSettings } from '@/contexts/game-settings-context';
 import { STRATEGY_META, Strategy, StrategyChoice, useStrategy } from '@/contexts/strategy-context';
 import { useBraveMic } from '@/hooks/use-brave-mic';
-import { isWordMatchAvailable, micVolume } from '@/lib/brave-mic';
+import { getFloorDb, isWordMatchAvailable, micVolume } from '@/lib/brave-mic';
+import { extractAcoustics } from '@/lib/strategy-acoustics';
 import type { FluencyHint } from '@/lib/brave-mic';
 import { anyVerifiableStrategy, judgeAttempt, usedStrategy, type Verdict } from '@/lib/strategy-detect';
 import { earnBadge } from '@/lib/game-badges';
@@ -159,6 +160,9 @@ export function useSayWord() {
   const pending = useRef<((said: boolean) => void) | null>(null);
   const held = useRef(false);
   const startedAt = useRef(0);
+  // The dB amplitude envelope of the current attempt (brave-mic onFrame), for acoustic strategy
+  // detection (attack slope, first-syllable voicing). Reset at the start of each attempt.
+  const framesBuf = useRef<{ t: number; db: number }[]>([]);
   const currentWord = useRef<string | undefined>(undefined);
   const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, voicedMs: 0, verdict: 'nothing' });
   // The mic senses SPEECH, not just noise: to move on, the child must actually SAY THE WORD. When
@@ -188,7 +192,8 @@ export function useSayWord() {
     // Did the child use the CHOSEN strategy? Strategy is sensed from onset/duration (reliable),
     // NOT from exact-word recognition (which isn't) — so Fin-checks gates on the STRATEGY, the
     // actual therapy goal, and the word stays flavor.
-    const sig = { matched: a.matched, canMatchWord: canMatch, smoothStart: a.smoothStart, hints: a.hints, heldMs: a.heldMs };
+    const feats = extractAcoustics(framesBuf.current, getFloorDb());
+    const sig = { matched: a.matched, canMatchWord: canMatch, smoothStart: a.smoothStart, hints: a.hints, heldMs: a.heldMs, attackMs: feats.attackMs, firstVoicedMs: feats.firstVoicedMs };
     const strategyOk = c.strategy === 'all' ? anyVerifiableStrategy(sig) : usedStrategy(c.strategy, sig);
     // Self-grade: a real attempt shows the ✓/✗ the child taps. Fin-checks: the attempt must use the
     // chosen strategy to advance; a fragment or a strategy-less blurt is coached, not passed.
@@ -230,6 +235,12 @@ export function useSayWord() {
         attempt.current = { ...attempt.current, hints: [...attempt.current.hints, hint] };
       }
     },
+    onFrame: (db, t) => {
+      // Record the envelope for this attempt (cap ~60s at 20ms frames) so settle() can read the
+      // attack slope and first-syllable voicing.
+      const buf = framesBuf.current;
+      if (buf.length < 3000) buf.push({ t, db });
+    },
     onVoiceStart: () => {
       if (micNote?.kind === 'encourage') setMicNote(null);
     },
@@ -249,6 +260,7 @@ export function useSayWord() {
       startedAt.current = Date.now();
       currentWord.current = word;
       attempt.current = { heldMs: 0, smoothStart: false, hints: [], matched: false, voicedMs: 0, verdict: 'nothing' };
+      framesBuf.current = [];
       return new Promise<boolean>((resolve) => {
         pending.current = resolve;
         if (FAKE_MIC) {

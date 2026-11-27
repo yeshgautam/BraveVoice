@@ -30,6 +30,12 @@ export type AttemptSignals = {
   hints: FluencyHint[];
   /** How long the word was held, ms — a proxy for slow / stretched speech. */
   heldMs: number;
+  /** Acoustic onset time (ms) from brave-mic's amplitude envelope — a gentle Easy Onset rises
+   *  gradually; a hard glottal attack spikes in well under this. Optional: absent on the simulator
+   *  or before calibration, where the coarse onset flag / hold time are used instead. */
+  attackMs?: number | null;
+  /** Continuous voiced duration of the first syllable (ms), from the envelope. Optional. */
+  firstVoicedMs?: number;
 };
 
 export type Verdict = 'success' | 'wrongWord' | 'noStrategy' | 'nothing';
@@ -39,6 +45,11 @@ export const STRATEGY_TUNING = {
   slowMinMs: 1300,
   /** Extra hold beyond slowMinMs that reads as a stretched/prolonged sound. */
   stretchExtraMs: 400,
+  /** Easy Onset: an attack this slow (ms) or slower reads as a gentle, gradual onset. A hard
+   *  glottal attack peaks in well under this (~30ms). Envelope-measured; tune on device. */
+  easyMinAttackMs: 50,
+  /** Stretchy Speech: first-syllable voicing held at least this long (ms). */
+  stretchMinVoicedMs: 300,
 };
 
 const VERIFIABLE: Strategy[] = ['easyOnset', 'stretchySpeech', 'slowSpeech', 'cancellation'];
@@ -48,11 +59,16 @@ export function usedStrategy(strategy: Strategy, a: AttemptSignals): boolean {
   const has = (h: FluencyHint) => a.hints.includes(h);
   switch (strategy) {
     case 'easyOnset':
-      // Gentle onset the engine flagged — or a deliberate, unblocked word (on-device onset
-      // detection isn't perfect, so a calm, held attempt with no hard block counts as easy too).
-      return !has('block') && (a.smoothStart || a.heldMs >= 450);
+      // Gentle, GRADUAL onset — the real acoustic signature. With the envelope we time the attack
+      // slope (a hard glottal attack spikes to peak almost instantly); without it we fall back to
+      // the engine's onset flag or a calm held word. A hard block never counts.
+      if (has('block')) return false;
+      if (a.attackMs != null) return a.attackMs >= STRATEGY_TUNING.easyMinAttackMs;
+      return a.smoothStart || a.heldMs >= 450;
     case 'stretchySpeech':
-      // A sound held/stretched long enough to register as a prolongation.
+      // Continuous voicing held on the first syllable — envelope-measured when available, else the
+      // prolongation hint or a long hold.
+      if (a.firstVoicedMs != null && a.firstVoicedMs > 0) return a.firstVoicedMs >= STRATEGY_TUNING.stretchMinVoicedMs;
       return has('prolongation') || a.heldMs >= STRATEGY_TUNING.slowMinMs + STRATEGY_TUNING.stretchExtraMs;
     case 'slowSpeech':
       // The whole word taken slowly.
