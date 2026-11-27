@@ -12,7 +12,9 @@ import { Card, Icon, Screen, T } from '@/components/app/ui';
 import { Character } from '@/components/characters/character';
 import { CANDY, useAppTheme } from '@/constants/app-theme';
 import { STRATEGY_BY_KEY } from '@/constants/strategies';
+import { useGameSettings } from '@/contexts/game-settings-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { STRATEGIES, useStrategy } from '@/contexts/strategy-context';
 import { lastPracticeSession } from '@/lib/practice-session';
 import { ITEM_TYPE_LABEL, resolveAssignment } from '@/src/data/practiceAssignments';
 
@@ -24,6 +26,8 @@ export default function PracticeScreen() {
   const router = useRouter();
   const { classCode } = useOnboarding();
   const assignment = resolveAssignment(classCode);
+  const { gradeMode, setGradeMode } = useGameSettings();
+  const { activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy } = useStrategy();
 
   // Re-read after a practice run so the card shows it's done.
   const [last, setLast] = useState(() => lastPracticeSession(assignment.studentCode));
@@ -66,6 +70,27 @@ export default function PracticeScreen() {
               </T>
             </View>
           ) : null}
+          <View style={styles.setup}>
+            <View style={styles.setupRow}>
+              <OptChip label="🎤 Fin checks" selected={gradeMode === 'auto'} onPress={() => setGradeMode('auto')} />
+              <OptChip label="✓ I grade myself" selected={gradeMode === 'self'} onPress={() => setGradeMode('self')} />
+            </View>
+            <View style={styles.setupWrap}>
+              <OptChip small label="✨ Any" selected={anyStrategy} onPress={() => setAnyStrategy(true)} />
+              {STRATEGIES.map((s) => (
+                <OptChip
+                  key={s.key}
+                  small
+                  label={`${s.icon} ${s.label}`}
+                  selected={!anyStrategy && activeStrategy === s.key}
+                  onPress={() => {
+                    setAnyStrategy(false);
+                    setActiveStrategy(s.key);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
           <Bouncy onPress={() => router.push('/practice-session')} accessibilityLabel="Start practice">
             <View style={[styles.start, { backgroundColor: BRAND }]}>
               <Icon name="mic" size={30} color="#FFFFFF" strokeWidth={2.6} />
@@ -110,8 +135,26 @@ export default function PracticeScreen() {
   );
 }
 
+function OptChip({ label, selected, small, onPress }: { label: string; selected: boolean; small?: boolean; onPress: () => void }) {
+  const t = useAppTheme();
+  return (
+    <Bouncy onPress={onPress} accessibilityLabel={label}>
+      <View style={[small ? styles.chipSmall : styles.chip, { borderColor: selected ? BRAND : t.border, backgroundColor: selected ? BRAND : 'transparent' }]}>
+        <T size={small ? 14 : 16} weight="bold" color={selected ? '#FFFFFF' : t.text}>
+          {label}
+        </T>
+      </View>
+    </Bouncy>
+  );
+}
+
 const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 16, paddingVertical: 48 },
+  setup: { gap: 10, marginTop: 4 },
+  setupRow: { flexDirection: 'row', gap: 10 },
+  setupWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 2, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center' },
+  chipSmall: { borderWidth: 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 28, marginBottom: 28 },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
   start: {

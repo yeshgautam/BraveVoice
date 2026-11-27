@@ -11,12 +11,15 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSSpeechRecognitionUsageDescription": "BraveVoice listens to your voice to help you practice speaking. Your voice never leaves your device.",
-        "NSMicrophoneUsageDescription": "BraveVoice listens to your voice to help you practice speaking. Your voice never leaves your device.",
+        "NSSpeechRecognitionUsageDescription": "BraveVoice listens on this iPad to hear the words you practice. Your voice never leaves your device and is never saved.",
+        "NSMicrophoneUsageDescription": "BraveVoice listens to your voice to help you practice speaking. Nothing is recorded, and your voice never leaves your device.",
         "NSPhotoLibraryUsageDescription": "BraveVoice saves your progress card to Photos so you can keep and share it.",
         "NSPhotoLibraryAddUsageDescription": "BraveVoice saves your progress card to Photos so you can keep and share it."
       },
-      "bundleIdentifier": "com.yeshgautam.BraveVoice"
+      "bundleIdentifier": "com.yeshgautam.BraveVoice",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,7 +31,22 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO"
       ]
     },
     "web": {
@@ -77,6 +95,9 @@
         "projectId": "f55d3693-e648-4a88-a40c-fd7c0dae6a92"
       }
     },
-    "owner": "yeshgautam"
+    "owner": "yeshgautam",
+    "updates": {
+      "url": "https://u.expo.dev/f55d3693-e648-4a88-a40c-fd7c0dae6a92"
+    }
   }
 }

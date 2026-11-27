@@ -48,8 +48,9 @@ export function usedStrategy(strategy: Strategy, a: AttemptSignals): boolean {
   const has = (h: FluencyHint) => a.hints.includes(h);
   switch (strategy) {
     case 'easyOnset':
-      // Gentle onset the engine flagged, with no hard block at the start.
-      return a.smoothStart && !has('block');
+      // Gentle onset the engine flagged — or a deliberate, unblocked word (on-device onset
+      // detection isn't perfect, so a calm, held attempt with no hard block counts as easy too).
+      return !has('block') && (a.smoothStart || a.heldMs >= 450);
     case 'stretchySpeech':
       // A sound held/stretched long enough to register as a prolongation.
       return has('prolongation') || a.heldMs >= STRATEGY_TUNING.slowMinMs + STRATEGY_TUNING.stretchExtraMs;

@@ -42,7 +42,7 @@ import { STRATEGY_META, Strategy, StrategyChoice, useStrategy } from '@/contexts
 import { useBraveMic } from '@/hooks/use-brave-mic';
 import { isWordMatchAvailable, micVolume } from '@/lib/brave-mic';
 import type { FluencyHint } from '@/lib/brave-mic';
-import { judgeAttempt, type Verdict } from '@/lib/strategy-detect';
+import { anyVerifiableStrategy, judgeAttempt, usedStrategy, type Verdict } from '@/lib/strategy-detect';
 import { earnBadge } from '@/lib/game-badges';
 import { finSpeak } from '@/lib/fin-voice';
 
@@ -106,8 +106,9 @@ export type AttemptInfo = {
   verdict: Verdict;
 };
 
-/** Minimum real voicing (ms) that counts as "the child spoke" — a word is 200ms+, a tap is ~0. */
-const MIN_VOICE_MS = 120;
+/** Minimum real voicing (ms) that counts as a genuine attempt — a full word is 250ms+, while a
+ *  tap or just the tail fragment of a word is short. Higher so a half-said word doesn't pass. */
+const MIN_VOICE_MS = 220;
 
 /* ------------------------------------------------------------------ */
 /* Strategy coaching                                                    */
@@ -181,17 +182,18 @@ export function useSayWord() {
           heldMs: a.heldMs,
         });
     attempt.current = { ...attempt.current, verdict };
-    // On-device word/strategy recognition is only ~50–70% reliable for a young child speaking in
-    // real time, so it COACHES and celebrates — it never BLOCKS. A clear spoken attempt ALWAYS
-    // advances (the game must never feel dead when the child plainly spoke); a clean word+strategy
-    // hit earns the big "Perfect" bonus on top. "Spoke" = real voicing, or a heard sustained
-    // attempt — never an instant tap/clap.
-    const spoke = a.voicedMs >= MIN_VOICE_MS || (heardSomething && a.heldMs >= 250);
-    const perfect = spoke && verdict === 'success';
-    // Both modes advance on a real spoken attempt. Auto ("Fin checks") adds the word+strategy
-    // celebration; self-grade then shows the ✓/✗ the child taps.
+    // A real attempt is the floor: enough voicing to be a word, not a tap or just the tail
+    // fragment of one. (voicedMs = real voiced speech; heldMs backstops very soft voices.)
+    const spoke = a.voicedMs >= MIN_VOICE_MS || (heardSomething && a.heldMs >= 500);
+    // Did the child use the CHOSEN strategy? Strategy is sensed from onset/duration (reliable),
+    // NOT from exact-word recognition (which isn't) — so Fin-checks gates on the STRATEGY, the
+    // actual therapy goal, and the word stays flavor.
+    const sig = { matched: a.matched, canMatchWord: canMatch, smoothStart: a.smoothStart, hints: a.hints, heldMs: a.heldMs };
+    const strategyOk = c.strategy === 'all' ? anyVerifiableStrategy(sig) : usedStrategy(c.strategy, sig);
+    // Self-grade: a real attempt shows the ✓/✗ the child taps. Fin-checks: the attempt must use the
+    // chosen strategy to advance; a fragment or a strategy-less blurt is coached, not passed.
     const selfGrade = gradeModeRef.current === 'self';
-    const result = spoke;
+    const result = selfGrade ? spoke : spoke && strategyOk;
     if (resolve) {
       const w = currentWord.current;
       if (!spoke) {
@@ -200,14 +202,11 @@ export function useSayWord() {
         }
       } else if (selfGrade) {
         // The ✓/✗ overlay (MicButton) decides; no mic note needed here.
-      } else if (perfect) {
-        setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — word + strategy!`, at: Date.now() });
-      } else if (verdict === 'noStrategy') {
-        setMicNote({ kind: 'bonus', text: `${c.icon} ${c.cue}`, at: Date.now() });
-      } else if (verdict === 'wrongWord' && w) {
-        setMicNote({ kind: 'bonus', text: `Nice and brave! That one was "${w}".`, at: Date.now() });
+      } else if (strategyOk) {
+        setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — ${c.label}!`, at: Date.now() });
       } else {
-        setMicNote({ kind: 'bonus', text: `${c.icon} Great speaking!`, at: Date.now() });
+        // A clear word, but the chosen strategy wasn't heard — coach it and try again.
+        setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
       }
     }
     pending.current = null;

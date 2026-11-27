@@ -26,6 +26,7 @@ import { FinCorner, FinCornerHandle, SUCCESS_ANIMATIONS } from '@/components/pra
 import { CANDY, useAppTheme } from '@/constants/app-theme';
 import { STRATEGY_BY_KEY } from '@/constants/strategies';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { useStrategy } from '@/contexts/strategy-context';
 import { finSpeak } from '@/lib/fin-voice';
 import type { FinLineKey } from '@/lib/fin-voice-clips';
 import { savePracticeSession } from '@/lib/practice-session';
@@ -44,6 +45,7 @@ export default function PracticeSessionScreen() {
   const router = useRouter();
   const { classCode } = useOnboarding();
   const assignment = resolveAssignment(classCode);
+  const { activeStrategy, anyStrategy } = useStrategy();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
@@ -87,7 +89,8 @@ export default function PracticeSessionScreen() {
   }
 
   const item = assignment.items[index];
-  const strategy = STRATEGY_BY_KEY[item.strategy];
+  // Honor the strategy the child picked on the Practice screen; "Any" keeps the per-item suggestion.
+  const strategy = STRATEGY_BY_KEY[anyStrategy ? item.strategy : activeStrategy];
   const [c1, c2] = CANDY[strategy.color];
 
   const onResult = (said: boolean) => {
