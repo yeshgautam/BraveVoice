@@ -7,5 +7,6 @@ website/
 server/
 supabase/
 assets/images/games/butterfly/raw/
+**/raw/
 *.mjs
 *.log
