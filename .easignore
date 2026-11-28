@@ -1,8 +1,11 @@
+node_modules/
+.git/
+ios/
+android/
+dist/
 website/
 server/
 supabase/
-*.mjs
-sbtest.mjs
-e2e.mjs
-probe.mjs
 assets/images/games/butterfly/raw/
+*.mjs
+*.log
