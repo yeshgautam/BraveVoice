@@ -12,6 +12,7 @@ import { useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_EMAIL, PARENT_NAME } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { openEmail } from '@/lib/actions';
+import { setDailyReminder as scheduleDailyReminder } from '@/lib/notifications';
 import { getSession, signOut } from '@/lib/accounts/session';
 import {
   linkStudentToClassCode,
@@ -20,26 +21,13 @@ import {
   updateAccountPassword,
 } from '@/lib/accounts/store';
 
-const REMINDER_SETTINGS = [
-  { key: 'daily', label: 'Daily practice reminder', default: true, valueLabel: '6:00 PM' },
-  { key: 'homework-due', label: 'Homework due reminders', default: true, valueLabel: null },
-  { key: 'weekly-report', label: 'Weekly progress report', default: true, valueLabel: null },
-  { key: 'therapist-messages', label: 'Therapist messages', default: true, valueLabel: null },
-] as const;
-
 const ACCOUNT_ROWS = ['Change password', 'Privacy policy', 'Terms of service', 'Contact support'];
 
 export default function ParentSettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { resetOnboarding, mode, setMode } = useOnboarding();
-  const [reminders, setReminders] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(REMINDER_SETTINGS.map((r) => [r.key, r.default]))
-  );
-  const [soundEffects, setSoundEffects] = useState(true);
-  const [music, setMusic] = useState(true);
-  const [parentPin, setParentPin] = useState(false);
-  const [leaderboard, setLeaderboard] = useState(true);
+  const [dailyReminder, setDailyReminderOn] = useState(false);
   const session = getSession();
   const account = session?.role === 'parent' ? session.account : null;
   const child = account ? listStudentsForParent(account.id)[0] : null;
@@ -134,30 +122,21 @@ export default function ParentSettingsScreen() {
         <View style={{ flex: 1 }}>
           <Section label="Practice reminders" color="orange">
             <Card>
-              {REMINDER_SETTINGS.map((r, i) => (
-                <Row
-                  key={r.key}
-                  icon={
-                    r.key === 'daily'
-                      ? 'timer'
-                      : r.key === 'homework-due'
-                        ? 'clipboard'
-                        : r.key === 'weekly-report'
-                          ? 'chart'
-                          : 'message'
-                  }
-                  title={r.label}
-                  subtitle={r.valueLabel && reminders[r.key] ? r.valueLabel : undefined}
-                  divider={i > 0}
-                  right={
-                    <Toggle
-                      label={r.label}
-                      value={reminders[r.key]}
-                      onChange={(v) => setReminders((prev) => ({ ...prev, [r.key]: v }))}
-                    />
-                  }
-                />
-              ))}
+              <Row
+                icon="timer"
+                title="Daily practice reminder"
+                subtitle={dailyReminder ? '6:00 PM each day' : 'Off'}
+                right={
+                  <Toggle
+                    label="Daily practice reminder"
+                    value={dailyReminder}
+                    onChange={(v) => {
+                      setDailyReminderOn(v);
+                      void scheduleDailyReminder(v);
+                    }}
+                  />
+                }
+              />
             </Card>
           </Section>
 
@@ -177,19 +156,7 @@ export default function ParentSettingsScreen() {
                 divider
                 right={change('Change Class Code', changeClassCode)}
               />
-              <Row
-                icon="volume"
-                title="Sound effects"
-                divider
-                right={<Toggle label="Sound effects" value={soundEffects} onChange={setSoundEffects} />}
-              />
-              <Row
-                icon="music"
-                title="Music"
-                divider
-                right={<Toggle label="Music" value={music} onChange={setMusic} />}
-              />
-              <Row icon="mic" title="Voice recording" subtitle="Required" divider right={locked} />
+              <Row icon="mic" title="Voice recording" subtitle="Never kept — on-device only" divider right={locked} />
             </Card>
           </Section>
         </View>
@@ -197,20 +164,7 @@ export default function ParentSettingsScreen() {
         <View style={{ flex: 1 }}>
           <Section label="Parent controls" color="purple">
             <Card>
-              <Row
-                icon="lock"
-                title="Require parent PIN"
-                subtitle="To access settings"
-                right={<Toggle label="Parent PIN" value={parentPin} onChange={setParentPin} />}
-              />
-              <Row icon="timer" title="Screen time limit" subtitle="Per session" divider right={value('15 minutes')} />
-              <Row
-                icon="trophy"
-                title="Allow leaderboard"
-                divider
-                right={<Toggle label="Leaderboard" value={leaderboard} onChange={setLeaderboard} />}
-              />
-              <Row icon="shield" title="Share progress with therapist" subtitle="Required" divider right={locked} />
+              <Row icon="shield" title="Share progress with therapist" subtitle="Scores only — never voice" right={locked} />
             </Card>
           </Section>
 

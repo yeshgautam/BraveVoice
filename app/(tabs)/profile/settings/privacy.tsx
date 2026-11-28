@@ -1,121 +1,43 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Card, Icon, IconTile, Row, Screen, Section, Segmented, T, Toggle } from '@/components/app/ui';
-import { useAppTheme, WHO_SEES } from '@/constants/app-theme';
-import { AppSettings, useSettings, WhoSeesKey } from '@/contexts/settings-context';
+import { Card, IconTile, Row, Screen, Section, T } from '@/components/app/ui';
+import { useAppTheme } from '@/constants/app-theme';
 
-const LEVELS = ['Open', 'Open', 'Balanced', 'Balanced', 'Private', 'Private'];
-
-function privacyScore(p: AppSettings['privacy']) {
-  return (
-    (p.whoSees === 'onlyme' ? 2 : p.whoSees === 'therapist' ? 1 : 0) +
-    (p.showStreak ? 0 : 1) +
-    (p.shareWithTherapist ? 0 : 1) +
-    (p.keepNoRecordings ? 1 : 0)
-  );
-}
-
+// Privacy is a GUARANTEE here, not a set of toggles: everything below is always true by design, so
+// this screen states the facts plainly rather than offering switches that wouldn't change anything.
 export default function PrivacyScreen() {
   const t = useAppTheme();
-  const { settings, update } = useSettings();
-  const p = settings.privacy;
-  const set = (patch: Partial<AppSettings['privacy']>) =>
-    update((s) => ({ ...s, privacy: { ...s.privacy, ...patch } }));
-  const score = privacyScore(p);
-
   return (
-    <Screen title="Privacy" subtitle="You decide who sees what." back showPending>
-      <Card padded style={{ marginBottom: 24, gap: 14 }}>
-        <View style={styles.levelHead}>
-          <IconTile icon="eye" size={44} />
-          <View>
-            <T size={13} color={t.subtext}>
-              Privacy level
-            </T>
-            <T size={20} weight="heavy">
-              {LEVELS[score]}
-            </T>
-          </View>
-        </View>
-        <View style={styles.meter}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <View key={i} style={[styles.meterSeg, { backgroundColor: i < Math.max(1, score) ? t.accent : t.track }]} />
-          ))}
-        </View>
+    <Screen title="Privacy" subtitle="Private by design — here's exactly how." back>
+      <Card padded style={{ marginBottom: 24, gap: 14, alignItems: 'center' }}>
+        <IconTile icon="lock" size={56} />
+        <T size={22} weight="heavy" style={{ textAlign: 'center' }}>
+          Your voice stays on this iPad
+        </T>
+        <T size={15} color={t.subtext} style={{ textAlign: 'center' }}>
+          BraveVoice listens to help you practice — then forgets. Nothing you say is recorded, stored,
+          or sent anywhere.
+        </T>
       </Card>
 
-      <Section color="blue" label="Who can see my progress">
-        <Card padded style={{ gap: 12 }}>
-          <Segmented
-            options={(Object.keys(WHO_SEES) as WhoSeesKey[]).map((k) => ({ key: k, label: WHO_SEES[k].label }))}
-            value={p.whoSees}
-            onChange={(whoSees) => set({ whoSees })}
-            height={84}
-            render={(key, selected) => (
-              <View style={{ alignItems: 'center', gap: 6 }}>
-                <Icon
-                  name={key === 'grownups' ? 'users' : key === 'therapist' ? 'heart' : 'lock'}
-                  size={22}
-                  color={selected ? t.accent : t.subtext}
-                />
-                <T size={13.5} weight="bold" color={selected ? t.accent : t.subtext}>
-                  {WHO_SEES[key].label}
-                </T>
-              </View>
-            )}
-          />
-          <T size={13.5} color={t.subtext}>
-            {WHO_SEES[p.whoSees].blurb}
-          </T>
+      <Section color="teal" label="The promises">
+        <Card>
+          <Row icon="mic" title="No recordings, ever" subtitle="Fin listens in the moment, then it's gone — no audio is saved." />
+          <Row divider icon="eye" title="On-device only" subtitle="Speech analysis runs right here. Your voice never leaves the iPad." />
+          <Row divider icon="chart" title="Therapists see scores, not voice" subtitle="If you join a class, only practice results are shared — never audio." />
+          <Row divider icon="heart" title="No ads, no tracking" subtitle="No advertising, and a child's data is never sold." />
         </Card>
       </Section>
 
-      <Section color="orange" label="Status">
-        <Card>
-          <Row
-            icon="flame"
-            title="Show my streak"
-            subtitle="Others see your practice streak"
-            right={<Toggle value={p.showStreak} onChange={(v) => set({ showStreak: v })} label="Show my streak" />}
-          />
-          <Row
-            divider
-            icon="chart"
-            title="Share practice with my therapist"
-            subtitle="Scores only — never your voice"
-            right={
-              <Toggle
-                value={p.shareWithTherapist}
-                onChange={(v) => set({ shareWithTherapist: v })}
-                label="Share practice with my therapist"
-              />
-            }
-          />
-        </Card>
-      </Section>
-
-      <Section color="teal" label="Recordings">
-        <Card>
-          <Row
-            icon="mic"
-            title="Never keep recordings"
-            subtitle="Fin listens, then forgets right away"
-            right={
-              <Toggle
-                value={p.keepNoRecordings}
-                onChange={(v) => set({ keepNoRecordings: v })}
-                label="Never keep recordings"
-              />
-            }
-          />
-        </Card>
-      </Section>
+      <View style={styles.note}>
+        <T size={13} color={t.subtext} style={{ textAlign: 'center' }}>
+          Full privacy policy available at bravevoice.app
+        </T>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  levelHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  meter: { flexDirection: 'row', gap: 6 },
-  meterSeg: { flex: 1, height: 6, borderRadius: 3 },
+  note: { marginTop: 20, paddingHorizontal: 12 },
 });

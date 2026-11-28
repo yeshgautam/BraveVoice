@@ -35,17 +35,8 @@ export default function SecurityScreen() {
           <Row
             icon="lock"
             title="Grown-up lock"
-            subtitle="Settings need a grown-up to open"
+            subtitle="A quick question gates Settings so a grown-up has to open it"
             right={<Toggle value={sec.grownUpLock} onChange={(v) => set({ grownUpLock: v })} label="Grown-up lock" />}
-          />
-          <Row
-            divider
-            icon="timer"
-            title="Lock when idle"
-            subtitle="Lock the app after 10 quiet minutes"
-            right={
-              <Toggle value={sec.lockAfterIdle} onChange={(v) => set({ lockAfterIdle: v })} label="Lock when idle" />
-            }
           />
         </Card>
       </Section>

@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Card, Icon, IconTile, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
+import { Card, IconTile, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { AppSettings, useSettings } from '@/contexts/settings-context';
+import { ensureNotifPermission, setDailyReminder } from '@/lib/notifications';
 
 type NotifKey = keyof AppSettings['notifications'];
 
@@ -13,24 +15,16 @@ export default function NotificationsScreen() {
   const set = (key: NotifKey) => (value: boolean) =>
     update((s) => ({ ...s, notifications: { ...s.notifications, [key]: value } }));
 
-  const toggleRow = (
-    key: NotifKey,
-    icon: Parameters<typeof Row>[0]['icon'],
-    title: string,
-    subtitle: string,
-    divider = false,
-    disabled = false
-  ) => (
-    <View style={disabled && { opacity: 0.4 }} pointerEvents={disabled ? 'none' : 'auto'}>
-      <Row
-        divider={divider}
-        icon={icon}
-        title={title}
-        subtitle={subtitle}
-        right={<Toggle value={n[key]} onChange={set(key)} label={title} />}
-      />
-    </View>
-  );
+  // The only real notification: a daily local practice reminder. Keep the OS schedule in sync.
+  const reminderOn = n.push && n.practiceReminders;
+  useEffect(() => {
+    setDailyReminder(reminderOn);
+  }, [reminderOn]);
+
+  const onPush = (value: boolean) => {
+    if (value) void ensureNotifPermission();
+    set('push')(value);
+  };
 
   return (
     <Screen title="Notifications" subtitle="Choose what's worth a buzz." back showPending>
@@ -41,75 +35,50 @@ export default function NotificationsScreen() {
             Fin
           </T>
           <T size={12} color={t.subtext}>
-            now
+            6:00 PM
           </T>
         </View>
-        <T size={15} color={n.push ? t.text : t.subtext}>
-          {n.push ? 'Time for a quick practice — your streak is waiting!' : 'Notifications are off'}
+        <T size={15} color={reminderOn ? t.text : t.subtext}>
+          {reminderOn ? 'Time to practice! 🎤 Fin is waiting.' : 'Reminders are off'}
         </T>
-        <View style={styles.previewChips}>
-          <PreviewChip icon="music" label={n.soundEffects ? 'Chime' : 'Silent'} />
-          <PreviewChip icon="vibrate" label={n.haptics ? 'Buzz' : 'No buzz'} />
-        </View>
       </Card>
 
       <Card style={{ marginBottom: 24 }}>
         <Row
           icon="bell"
-          title="Push notifications"
+          title="Allow notifications"
           subtitle={n.push ? 'On for this iPad' : 'Off'}
-          right={<Toggle value={n.push} onChange={set('push')} label="Push notifications" />}
+          right={<Toggle value={n.push} onChange={onPush} label="Allow notifications" />}
         />
       </Card>
 
-      <Section color="orange" label="Notify me about">
+      <Section color="orange" label="Reminders">
         <Card>
-          {toggleRow(
-            'practiceReminders',
-            'calendar',
-            'Practice reminders',
-            "A nudge when it's practice time",
-            false,
-            !n.push
-          )}
-          {toggleRow('streakAlerts', 'flame', 'Streak alerts', 'Before your streak runs out', true, !n.push)}
-          {toggleRow('newGames', 'gift', 'New games', 'When Fin adds something new', true, !n.push)}
+          <View style={!n.push && { opacity: 0.4 }} pointerEvents={n.push ? 'auto' : 'none'}>
+            <Row
+              icon="calendar"
+              title="Daily practice reminder"
+              subtitle="A gentle nudge at 6:00 PM each day"
+              right={<Toggle value={n.practiceReminders} onChange={set('practiceReminders')} label="Daily practice reminder" />}
+            />
+          </View>
         </Card>
       </Section>
 
-      <Section color="purple" label="Sound & vibration">
+      <Section color="purple" label="Sound">
         <Card>
-          {toggleRow('finVoice', 'volume', "Fin's voice", 'Fin talks to you out loud')}
-          {toggleRow('soundEffects', 'music', 'Sound effects', 'Chimes and cheers in games', true)}
-          {toggleRow('haptics', 'vibrate', 'Haptics', 'Little buzzes when you tap', true)}
+          <Row
+            icon="volume"
+            title="Fin's voice"
+            subtitle="Fin talks to you out loud"
+            right={<Toggle value={n.finVoice} onChange={set('finVoice')} label="Fin's voice" />}
+          />
         </Card>
       </Section>
     </Screen>
   );
 }
 
-function PreviewChip({ icon, label }: { icon: 'music' | 'vibrate'; label: string }) {
-  const t = useAppTheme();
-  return (
-    <View style={[styles.chip, { borderColor: t.border, backgroundColor: t.card }]}>
-      <Icon name={icon} size={14} color={t.subtext} />
-      <T size={12.5} weight="bold" color={t.subtext}>
-        {label}
-      </T>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   previewHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  previewChips: { flexDirection: 'row', gap: 8 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
 });

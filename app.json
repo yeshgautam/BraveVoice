@@ -77,6 +77,7 @@
       "expo-asset",
       "expo-audio",
       "expo-sqlite",
+      "expo-notifications",
       [
         "expo-media-library",
         {
@@ -98,6 +99,9 @@
     "owner": "yeshgautam",
     "updates": {
       "url": "https://u.expo.dev/f55d3693-e648-4a88-a40c-fd7c0dae6a92"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }
