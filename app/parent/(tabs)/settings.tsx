@@ -32,7 +32,7 @@ const ACCOUNT_ROWS = ['Change password', 'Privacy policy', 'Terms of service', '
 export default function ParentSettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { resetOnboarding } = useOnboarding();
+  const { resetOnboarding, mode, setMode } = useOnboarding();
   const [reminders, setReminders] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(REMINDER_SETTINGS.map((r) => [r.key, r.default]))
   );
@@ -45,6 +45,7 @@ export default function ParentSettingsScreen() {
   const child = account ? listStudentsForParent(account.id)[0] : null;
   const childName = child?.name ?? CHILD.name;
   const childAge = child?.age ?? CHILD.age;
+  const modeLabel = mode === 'older' ? 'Big Voices' : 'Little Voices';
 
   const editProfile = () =>
     Alert.prompt(
@@ -59,8 +60,8 @@ export default function ParentSettingsScreen() {
 
   const changeMode = () =>
     Alert.alert('Practice mode', 'Choose a mode', [
-      { text: 'Little Voices (4–7)' },
-      { text: 'Big Voices (8–12)' },
+      { text: 'Little Voices (4–7)', onPress: () => setMode('young') },
+      { text: 'Big Voices (8–12)', onPress: () => setMode('older') },
       { text: 'Cancel', style: 'cancel' },
     ]);
 
@@ -124,7 +125,7 @@ export default function ParentSettingsScreen() {
           <T size={28} weight="title">
             {childName}
           </T>
-          <Pill label={`${CHILD.mode} · Age ${childAge}`} color={BRAND} />
+          <Pill label={`${modeLabel} · Age ${childAge}`} color={BRAND} />
         </View>
         <BigButton label="Edit Profile" icon="pencil" variant="outline" onPress={editProfile} />
       </Card>
@@ -166,7 +167,7 @@ export default function ParentSettingsScreen() {
               <Row icon="calendar" title="Age" divider right={value(String(childAge))} />
               <Row
                 icon="sparkle"
-                title={`Mode — ${CHILD.mode}`}
+                title={`Mode — ${modeLabel}`}
                 divider
                 right={change('Change Mode', changeMode)}
               />

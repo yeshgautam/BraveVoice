@@ -10,6 +10,7 @@ import { useAppTheme } from '@/constants/app-theme';
 import { FOCUS_OPTIONS } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useProgress } from '@/contexts/progress-context';
+import { useSettings } from '@/contexts/settings-context';
 import { currentStudentId } from '@/lib/accounts/session';
 import { findTherapistByClassCode, linkStudentToClassCode } from '@/lib/accounts/store';
 
@@ -18,6 +19,26 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { username, mode, age, focuses, classCode, therapistName, connectToTherapist } = useOnboarding();
   const { streakDays, totalXP, gameStats } = useProgress();
+  const { settings } = useSettings();
+
+  // Grown-up lock: when on, a simple sum gates the Settings screen so a child can't change it.
+  const openSettings = () => {
+    if (!settings.security.grownUpLock) {
+      router.push('/profile/settings');
+      return;
+    }
+    const a = 3 + Math.floor(Math.random() * 6);
+    const b = 2 + Math.floor(Math.random() * 6);
+    Alert.prompt(
+      'Grown-ups only 🔒',
+      `What is ${a} + ${b}?`,
+      (v) => {
+        if (parseInt((v || '').trim(), 10) === a + b) router.push('/profile/settings');
+        else Alert.alert('Not quite', 'Ask a grown-up to open settings.');
+      },
+      'plain-text'
+    );
+  };
 
   // Join (or change) a therapist's class code after onboarding.
   const joinClassCode = () =>
@@ -54,7 +75,7 @@ export default function ProfileScreen() {
     <Screen
       title="Profile"
       center
-      right={<CircleButton icon="gear" label="Settings" onPress={() => router.push('/profile/settings')} />}>
+      right={<CircleButton icon="gear" label="Settings" onPress={openSettings} />}>
       <View style={styles.header}>
         <View style={[styles.avatarRing, { borderColor: t.accent }]}>
           <View style={[styles.avatar, { backgroundColor: t.accentSoft }]}>

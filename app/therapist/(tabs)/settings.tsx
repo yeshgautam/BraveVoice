@@ -110,7 +110,7 @@ export default function TherapistSettingsScreen() {
             Share this code with your students
           </T>
           <View style={styles.codeBtns}>
-            <BigButton label="Copy Code" icon="copy" onPress={shareCode} />
+            <BigButton label="Share code" icon="share" onPress={shareCode} />
             <BigButton label="Share" icon="share" variant="outline" onPress={shareCode} />
           </View>
         </Card>
