@@ -49,6 +49,14 @@ for (const col of [
   }
 }
 
+// Migration: each therapist gets a sequential number (1st therapist = 1) so student codes can be
+// tagged T01, T02, … Local-only numbering for now (becomes server-issued with the backend).
+try {
+  db.execSync('ALTER TABLE accounts ADD COLUMN teacher_number INTEGER');
+} catch {
+  // column already exists — fine.
+}
+
 export type AccountRole = 'parent' | 'therapist';
 export type Account = {
   id: string;
@@ -56,6 +64,7 @@ export type Account = {
   username: string;
   displayName: string;
   classCode: string | null;
+  teacherNumber: number | null;
   createdAt: string;
 };
 export type Student = {
@@ -74,6 +83,7 @@ export type Student = {
 type AccountRow = {
   id: string; role: string; username: string; display_name: string;
   salt: string; password_hash: string; class_code: string | null; created_at: string;
+  teacher_number: number | null;
 };
 type StudentRow = {
   id: string; student_code: string; name: string; age: number | null; class_code: string | null;
@@ -83,7 +93,7 @@ type StudentRow = {
 
 const toAccount = (r: AccountRow): Account => ({
   id: r.id, role: r.role as AccountRole, username: r.username, displayName: r.display_name,
-  classCode: r.class_code, createdAt: r.created_at,
+  classCode: r.class_code, teacherNumber: r.teacher_number ?? null, createdAt: r.created_at,
 });
 const toStudent = (r: StudentRow): Student => ({
   id: r.id, studentCode: r.student_code, name: r.name, age: r.age, classCode: r.class_code,
@@ -114,14 +124,27 @@ export function generateClassCode(): string {
   return `CLS${Date.now().toString(36).toUpperCase().slice(-5)}`;
 }
 
-/** A student code: 8 unambiguous chars, guaranteed unique in this DB. */
-export function generateStudentCode(): string {
-  for (let tries = 0; tries < 50; tries++) {
-    let code = '';
-    for (let i = 0; i < CODE_LENGTH; i++) code += pickFrom(SAFE_ALNUM);
+const pad2 = (n: number) => String(Math.abs(Math.trunc(n)) % 100).padStart(2, '0');
+
+/** Two-letter student initials: first letters of the first two words, else the first two letters of
+ *  a single-word name (padded). */
+function studentInitials(name: string): string {
+  const parts = name.trim().toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`;
+  const w = parts[0] ?? '';
+  return (w.slice(0, 2) || 'ST').padEnd(2, 'X');
+}
+
+/** A structured student code: T<teacher#><initials><2 random digits> — e.g. "T01YG22". Tagged to the
+ *  therapist (1st therapist = T01) + the student's initials, and guaranteed unique in this DB. */
+export function generateStudentCode(name: string, teacherNumber: number | null): string {
+  const tag = `T${pad2(teacherNumber ?? 0)}`;
+  const initials = studentInitials(name);
+  for (let tries = 0; tries < 80; tries++) {
+    const code = `${tag}${initials}${pad2(Math.floor(Math.random() * 100))}`;
     if (!findStudentByCode(code)) return code;
   }
-  return `STU${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  return `${tag}${initials}${pad2(Date.now())}`;
 }
 
 /** A readable login username for a student: their name + two digits, 3–8 chars (the sign-in form's
@@ -166,14 +189,24 @@ export function createAccount(params: {
   if (getAccountByUsername(username)) throw new Error('That username is already taken.');
   const salt = makeSalt();
   const id = genId('acct');
-  const classCode = params.role === 'therapist' ? generateClassCode() : null;
+  const isTherapist = params.role === 'therapist';
+  const classCode = isTherapist ? generateClassCode() : null;
+  const teacherNumber = isTherapist ? nextTeacherNumber() : null;
   db.runSync(
-    `INSERT INTO accounts (id, role, username, display_name, salt, password_hash, class_code, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO accounts (id, role, username, display_name, salt, password_hash, class_code, teacher_number, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id, params.role, username, params.displayName.trim() || username, salt,
-    hashPassword(params.password, salt), classCode, new Date().toISOString()
+    hashPassword(params.password, salt), classCode, teacherNumber, new Date().toISOString()
   );
   return getAccountById(id)!;
+}
+
+/** The next sequential therapist number (1-based) — used to tag student codes T01, T02, … */
+function nextTeacherNumber(): number {
+  const r = db.getFirstSync<{ n: number }>(
+    "SELECT COALESCE(MAX(teacher_number), 0) AS n FROM accounts WHERE role = 'therapist'"
+  );
+  return (r?.n ?? 0) + 1;
 }
 
 /** Verify a login. Returns the account on success, null on bad username/password. */
@@ -269,7 +302,8 @@ export function createStudent(params: {
   classCode?: string | null; parentAccountId?: string | null;
 }): { student: Student; tempPassword: string } {
   const id = genId('stu');
-  const code = generateStudentCode();
+  const therapist = params.therapistAccountId ? getAccountById(params.therapistAccountId) : null;
+  const code = generateStudentCode(params.name, therapist?.teacherNumber ?? null);
   const username = generateStudentUsername(params.name);
   const tempPassword = generateTempPassword();
   const salt = makeSalt();
