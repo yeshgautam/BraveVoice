@@ -77,7 +77,6 @@
       "expo-asset",
       "expo-audio",
       "expo-sqlite",
-      "expo-notifications",
       [
         "expo-media-library",
         {
