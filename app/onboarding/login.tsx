@@ -19,15 +19,8 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import {
-  Account,
-  authenticate,
-  authenticateStudent,
-  getAccountByUsername,
-  Student,
-  updateAccountPassword,
-} from '@/lib/accounts/store';
-import { signInAccount, signInChild } from '@/lib/accounts/session';
+import { cloudSignIn } from '@/lib/accounts/cloud';
+import { signInCloudProfile } from '@/lib/accounts/session';
 import { passwordError, USERNAME_MAX_LENGTH, usernameError } from '@/lib/onboarding/auth-validation';
 
 // Log In (reached only from the auth chooser). TODO: real auth — this only validates the
@@ -52,8 +45,7 @@ function LoginBody() {
   const [remember, setRemember] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const authed = useRef<Account | null>(null);
-  const authedStudent = useRef<Student | null>(null);
+  const busy = useRef(false);
   const [focus, setFocus] = useState<'text' | 'password' | null>(null);
   const mood = focus === 'password' ? 'shy' : focus === 'text' ? 'watch' : 'idle';
   const watch = () => ({
@@ -64,69 +56,34 @@ function LoginBody() {
   const errors = { username: usernameError(username), password: passwordError(password) };
   const message = submitted ? (errors.username ?? errors.password ?? authError) : null;
 
-  /** Validates shape, then checks the username + password against local accounts. On success we
-   *  sign in (persisted) and the button advances to that account's home. */
-  const submit = (): boolean => {
+  const validateShape = (): boolean => {
     setSubmitted(true);
     setAuthError(null);
-    if (errors.username || errors.password) return false;
-    const account = authenticate(username, password);
-    if (account) {
-      setAuthSession({ kind: 'login', username: username.trim() });
-      signInAccount(account, remember);
-      authed.current = account;
-      authedStudent.current = null;
-      return true;
-    }
-    // Students sign in with the username + one-time password their therapist gave them.
-    const student = authenticateStudent(username, password);
-    if (student) {
-      authedStudent.current = student;
-      authed.current = null;
-      // Only sign in now if they've set their own password; otherwise force the change first.
-      if (!student.mustChangePassword) signInChild(student);
-      return true;
-    }
-    setAuthError("That username or password isn't right.");
-    return false;
+    return !errors.username && !errors.password;
   };
 
-  const goHome = () => {
-    if (authed.current) {
-      router.replace(authed.current.role === 'therapist' ? '/therapist' : '/parent');
+  // Cloud sign-in for grown-ups. The button doesn't dissolve (dissolve={false}) so a wrong-password
+  // error can show in place. (Kids sign in with just their code on the "I have a student code" screen.)
+  const doLogin = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    const profile = await cloudSignIn(username, password);
+    busy.current = false;
+    if (!profile) {
+      setAuthError("That username or password isn't right.");
       return;
     }
-    const student = authedStudent.current;
-    if (!student) return;
-    if (student.mustChangePassword) {
-      router.replace({ pathname: '/onboarding/new-password', params: { studentId: student.id, name: student.name } });
-    } else {
-      router.replace('/home');
-    }
+    setAuthSession({ kind: 'login', username: username.trim() });
+    signInCloudProfile(profile, remember);
+    router.replace(profile.role === 'therapist' ? '/therapist' : '/parent');
   };
 
   // On-device reset: confirm the username exists, then set a new password right here.
   const forgotPassword = () => {
-    Alert.prompt('Reset password', 'Enter your username:', (u) => {
-      const acct = getAccountByUsername((u ?? '').trim());
-      if (!acct) {
-        Alert.alert('Not found', "We couldn't find that username on this device.");
-        return;
-      }
-      Alert.prompt(
-        'New password',
-        'At least 6 characters:',
-        (p) => {
-          if ((p ?? '').length < 6) {
-            Alert.alert('Too short', 'Passwords need at least 6 characters.');
-            return;
-          }
-          updateAccountPassword(acct.id, p!);
-          Alert.alert('Done!', 'Your password was reset. You can log in now.');
-        },
-        'secure-text'
-      );
-    });
+    Alert.alert(
+      'Reset password',
+      'Email support@bravevoice.com from the address on your account and we’ll reset it for you.'
+    );
   };
 
   const L = landscape
@@ -185,7 +142,9 @@ function LoginBody() {
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="done"
-        onSubmitEditing={() => submit()}
+        onSubmitEditing={() => {
+          if (validateShape()) void doLogin();
+        }}
         error={submitted && !!errors.password}
       />
       <Pressable
@@ -230,8 +189,9 @@ function LoginBody() {
       ) : null}
       <GradientButton
         label="Log In"
-        validate={submit}
-        onPress={goHome}
+        validate={validateShape}
+        onPress={() => void doLogin()}
+        dissolve={false}
         box={box(L.col.x, L.button, L.col.w, 140)}
       />
     </>

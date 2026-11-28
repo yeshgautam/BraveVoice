@@ -2,7 +2,7 @@
 // tap a student to open their detail page.
 
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -12,7 +12,7 @@ import { OptionsMenu } from '@/components/app/options-menu';
 import { Card, CircleButton, Icon, IconName, Screen, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
-import { createStudent, listStudentsForTherapist, Student } from '@/lib/accounts/store';
+import { CloudStudent, createStudentCloud, listMyStudents } from '@/lib/accounts/cloud';
 import { getSession } from '@/lib/accounts/session';
 import { shareText } from '@/lib/actions';
 
@@ -26,31 +26,34 @@ export default function TherapistDashboardScreen() {
   const router = useRouter();
   const session = getSession();
   const account = session?.role === 'therapist' ? session.account : null;
-  const [students, setStudents] = useState<Student[]>(() =>
-    account ? listStudentsForTherapist(account.id) : []
-  );
+  const [students, setStudents] = useState<CloudStudent[]>([]);
 
-  const refresh = useCallback(() => {
-    if (account) setStudents(listStudentsForTherapist(account.id));
-  }, [account]);
+  const refresh = useCallback(async () => {
+    setStudents(await listMyStudents());
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const addStudent = useCallback(() => {
-    if (!account) return;
     Alert.prompt?.('Add a student', "Enter the child's first name:", (name) => {
       const trimmed = (name ?? '').trim();
       if (!trimmed) return;
-      const { student, tempPassword } = createStudent({
-        name: trimmed,
-        therapistAccountId: account.id,
-        classCode: account.classCode,
-      });
-      refresh();
-      router.push({
-        pathname: '/therapist/student-created',
-        params: { name: trimmed, code: student.studentCode, username: student.username ?? '', temp: tempPassword },
-      });
+      void (async () => {
+        try {
+          const student = await createStudentCloud(trimmed);
+          await refresh();
+          router.push({
+            pathname: '/therapist/student-created',
+            params: { name: trimmed, code: student.studentCode, classCode: student.classCode ?? '' },
+          });
+        } catch (e) {
+          Alert.alert('Could not add student', e instanceof Error ? e.message : 'Please try again.');
+        }
+      })();
     });
-  }, [account, refresh, router]);
+  }, [refresh, router]);
 
   const SUMMARY: { key: string; value: string; label: string; icon: IconName; color: CandyKey }[] = [
     { key: 'students', value: `${students.length} Student${students.length === 1 ? '' : 's'}`, label: 'On your caseload', icon: 'users', color: 'blue' },
@@ -94,7 +97,7 @@ export default function TherapistDashboardScreen() {
                       {s.name}
                     </T>
                     <T size={14} color={t.subtext}>
-                      {s.age ? `Age ${s.age} · ` : ''}Code {s.studentCode}
+                      Code {s.studentCode}
                     </T>
                   </View>
                   <OptionsMenu

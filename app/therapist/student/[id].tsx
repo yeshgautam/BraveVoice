@@ -2,15 +2,14 @@
 // the student's real completed-game sessions on this device.
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Avatar, BigButton, BRAND, GREEN, Label, ProgressBar } from '@/components/app/grownup';
 import { Card, Icon, Screen, Segmented, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
-import { getStudentById } from '@/lib/accounts/store';
-import { getSessionsForStudentCode } from '@/lib/session-sync/database';
+import { CloudSession, CloudStudent, getStudentByIdCloud, studentSessionsCloud } from '@/lib/accounts/cloud';
 
 type DetailTab = 'overview' | 'progress' | 'history';
 
@@ -26,9 +25,24 @@ export default function StudentDetailScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const student = getStudentById(id ?? '');
-  const sessions = useMemo(() => (student ? getSessionsForStudentCode(student.studentCode) : []), [student]);
+  const [student, setStudent] = useState<CloudStudent | null>(null);
+  const [sessions, setSessions] = useState<CloudSession[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<DetailTab>('overview');
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const stu = id ? await getStudentByIdCloud(id) : null;
+      if (!alive) return;
+      setStudent(stu);
+      setSessions(stu ? await studentSessionsCloud(stu.studentCode) : []);
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
   const stats = useMemo(() => {
     if (!sessions.length) return { count: 0, avg: 0, stars: 0 };
@@ -49,6 +63,35 @@ export default function StudentDetailScreen() {
     return [...map.entries()].map(([name, v]) => ({ name, pct: Math.round((v.sum / v.n) * 100), n: v.n }));
   }, [sessions]);
 
+  // What they're struggling with: the most common disfluency type + their weakest strategy.
+  const struggles = useMemo(() => {
+    const totals = sessions.reduce(
+      (a, s) => ({
+        blocks: a.blocks + s.stutter.blocks,
+        repetitions: a.repetitions + s.stutter.repetitions,
+        prolongations: a.prolongations + s.stutter.prolongations,
+      }),
+      { blocks: 0, repetitions: 0, prolongations: 0 }
+    );
+    const types: [string, number][] = [
+      ['Blocks', totals.blocks],
+      ['Repetitions', totals.repetitions],
+      ['Prolongations', totals.prolongations],
+    ];
+    const topType = [...types].sort((a, b) => b[1] - a[1])[0];
+    const weakest = byStrategy.length ? [...byStrategy].sort((a, b) => a.pct - b.pct)[0] : null;
+    return { totals, topType, weakest, any: totals.blocks + totals.repetitions + totals.prolongations > 0 };
+  }, [sessions, byStrategy]);
+
+  if (loading) {
+    return (
+      <Screen title="Loading…" back>
+        <T size={16} color={t.subtext}>
+          Loading progress…
+        </T>
+      </Screen>
+    );
+  }
   if (!student) {
     return (
       <Screen title="Student not found" back>
@@ -69,7 +112,7 @@ export default function StudentDetailScreen() {
   return (
     <Screen
       title={student.name}
-      subtitle={`${student.age ? `Age ${student.age} · ` : ''}Code ${student.studentCode}`}
+      subtitle={`Code ${student.studentCode}`}
       back>
       <View style={{ marginBottom: 22 }}>
         <Segmented
@@ -154,6 +197,37 @@ export default function StudentDetailScreen() {
         </Animated.View>
       ) : tab === 'progress' ? (
         <Animated.View entering={FadeInDown.springify().damping(14)}>
+          <Label text="Focus areas" />
+          {sessions.length ? (
+            <Card padded style={{ gap: 12, marginBottom: 22 }}>
+              {struggles.weakest ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="chart" size={22} color={BRAND} />
+                  <T size={16} weight="bold" style={{ flex: 1 }}>
+                    Weakest strategy: {struggles.weakest.name}
+                  </T>
+                  <T size={15} weight="heavy" color={t.subtext}>
+                    {struggles.weakest.pct}%
+                  </T>
+                </View>
+              ) : null}
+              {struggles.any ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="alert" size={22} color="#E8724A" />
+                  <T size={16} weight="bold" style={{ flex: 1 }}>
+                    Most common disfluency: {struggles.topType[0]}
+                  </T>
+                </View>
+              ) : null}
+              <T size={13.5} color={t.subtext}>
+                Blocks {struggles.totals.blocks} · Repetitions {struggles.totals.repetitions} · Prolongations{' '}
+                {struggles.totals.prolongations}
+              </T>
+            </Card>
+          ) : (
+            <Empty text="No practice yet — focus areas appear here as they play." />
+          )}
+
           <Label text="Fluency by strategy" />
           {byStrategy.length ? (
             <Card padded style={{ gap: 16 }}>

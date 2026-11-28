@@ -187,3 +187,48 @@ export async function sessionsForStudentCloud(studentCode: string): Promise<Row[
   if (error || !data) return [];
   return data as Row[];
 }
+
+export type CloudSession = {
+  id: string;
+  gameName: string;
+  strategyName: string;
+  fluencyScore: number;
+  starsEarned: number;
+  wordsCorrect: number;
+  wordsAttempted: number;
+  sessionDate: string;
+  stutter: { total: number; blocks: number; repetitions: number; prolongations: number };
+};
+const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+
+/** Look up one of the therapist's students by id (RLS-scoped). */
+export async function getStudentByIdCloud(id: string): Promise<CloudStudent | null> {
+  const { data, error } = await supabase.from('students').select('*').eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  return toStudent(data as Row);
+}
+
+/** A student's sessions mapped to the detail-screen shape (unpacks the metrics jsonb). */
+export async function studentSessionsCloud(studentCode: string): Promise<CloudSession[]> {
+  const rows = await sessionsForStudentCloud(studentCode);
+  return rows.map((r) => {
+    const m = (r.metrics ?? {}) as Record<string, unknown>;
+    const st = (m.stutter ?? {}) as Record<string, unknown>;
+    return {
+      id: str(r.id),
+      gameName: str(m.gameName) || 'Practice',
+      strategyName: str(m.strategyName) || 'Any',
+      fluencyScore: num(m.fluencyScore),
+      starsEarned: num(r.stars),
+      wordsCorrect: num(m.wordsCorrect),
+      wordsAttempted: num(m.wordsAttempted),
+      sessionDate: str(r.created_at),
+      stutter: {
+        total: num(st.total),
+        blocks: num(st.blocks),
+        repetitions: num(st.repetitions),
+        prolongations: num(st.prolongations),
+      },
+    };
+  });
+}

@@ -1,6 +1,5 @@
-// Shown right after a therapist adds a student: their new code + login (username + one-time
-// password), with a clear note that the password is one-time and the student changes it on first
-// sign-in. The temp password is passed in once and never shown again.
+// Shown right after a therapist adds a student: their new sign-in code. The student enters this one
+// code (no password) on any iPad to sign in and connect to this therapist.
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -14,43 +13,33 @@ import { shareText } from '@/lib/actions';
 export default function StudentCreatedScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { name, code, username, temp } = useLocalSearchParams<{
-    name: string;
-    code: string;
-    username: string;
-    temp: string;
-  }>();
+  const { name, code, classCode } = useLocalSearchParams<{ name: string; code: string; classCode: string }>();
   const who = name || 'Your student';
 
   const shareAll = () =>
     shareText(
-      `BraveVoice login for ${who}:\n\n` +
-        `Username: ${username}\n` +
-        `One-time password: ${temp}\n` +
-        `Student code: ${code}\n\n` +
-        `${who} will create their own password the first time they sign in.`,
-      'BraveVoice login'
+      `${who}'s BraveVoice sign-in code: ${code}\n\nOpen BraveVoice → "I have a student code" → enter ${code}. That's it — no password.`,
+      'BraveVoice sign-in code'
     );
 
   return (
-    <Screen title={`${who} is ready! 🎉`} subtitle="Share these so they can sign in." back>
+    <Screen title={`${who} is ready! 🎉`} subtitle="Share this code so they can sign in." back>
       <View style={styles.finRow}>
         <WavingFin size={120} routine={['wave', 'cheer', 'proud']} />
       </View>
 
-      <Cred label="Username" value={username ?? ''} icon="person" color="#1A6FA8" t={t} />
-      <Cred label="One-time password" value={temp ?? ''} icon="lock" color="#E8724A" t={t} />
-      <Cred label="Student code" value={code ?? ''} icon="sparkle" color="#16A34A" t={t} />
+      <Cred label="Sign-in code" value={code ?? ''} icon="sparkle" color="#16A34A" t={t} big />
+      {classCode ? <Cred label="Your class code" value={classCode} icon="lock" color="#1A6FA8" t={t} /> : null}
 
-      <View style={[styles.warn, { borderColor: '#E8724A', backgroundColor: '#E8724A18' }]}>
-        <Icon name="alert" size={24} color="#E8724A" strokeWidth={2.6} />
+      <View style={[styles.note, { borderColor: '#1A6FA8', backgroundColor: '#1A6FA818' }]}>
+        <Icon name="check" size={24} color="#1A6FA8" strokeWidth={2.6} />
         <T size={15} weight="bold" color={t.text} style={{ flex: 1 }}>
-          This is a one-time password. {who} will create their own the first time they sign in — and
-          it won&apos;t be shown here again, so write it down or share it now.
+          {who} enters this code on any iPad — &quot;I have a student code&quot; — to sign in and connect to
+          you. No password to remember. Their practice shows up on your dashboard automatically.
         </T>
       </View>
 
-      <BigButton label="Share login details" icon="share" onPress={shareAll} />
+      <BigButton label="Share code" icon="share" onPress={shareAll} />
       <View style={{ height: 12 }} />
       <BigButton label="Done" icon="check" variant="outline" onPress={() => router.back()} />
     </Screen>
@@ -63,12 +52,14 @@ function Cred({
   icon,
   color,
   t,
+  big,
 }: {
   label: string;
   value: string;
   icon: IconName;
   color: string;
   t: ReturnType<typeof useAppTheme>;
+  big?: boolean;
 }) {
   return (
     <Card style={styles.cred}>
@@ -79,7 +70,7 @@ function Cred({
         <T size={13} weight="bold" color={t.subtext}>
           {label.toUpperCase()}
         </T>
-        <T size={30} weight="title" style={{ letterSpacing: 1 }}>
+        <T size={big ? 40 : 26} weight="title" style={{ letterSpacing: 2 }}>
           {value}
         </T>
       </View>
@@ -91,7 +82,7 @@ const styles = StyleSheet.create({
   finRow: { alignItems: 'center', marginBottom: 8 },
   cred: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, marginBottom: 12 },
   credIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  warn: {
+  note: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

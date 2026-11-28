@@ -22,7 +22,7 @@ import { DText, KeyIcon, LockIcon, TextLink, useBox, useCanvas } from '@/compone
 import { FinLoader } from '@/components/onboarding/onboarding-animations';
 import { BV, CLASS_CODE_LENGTH } from '@/constants/onboarding-theme';
 import { getAssignmentFor } from '@/src/data/practiceAssignments';
-import { findStudentByCode, findTherapistByClassCode } from '@/lib/accounts/store';
+import { findClassCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
 import { finSpeak } from '@/lib/fin-voice';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -56,28 +56,27 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
   );
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
 
-  const verify = (v: string) => {
+  const verify = async (v: string) => {
     setStatus('checking');
     Keyboard.dismiss();
-    later(() => {
-      // Real validation: the code must match an actual student code, a therapist's class code, or a
-      // demo practice assignment. A made-up code is rejected.
-      if (findStudentByCode(v) || findTherapistByClassCode(v) || getAssignmentFor(v)) {
-        setStatus('success');
-        finSpeak('code_success');
-        later(() => onVerified(v), 1500); // auto-advance
-      } else {
-        setStatus('fail');
-        shake.value = withSequence(
-          withTiming(-12, { duration: 55 }),
-          withTiming(12, { duration: 55 }),
-          withTiming(-8, { duration: 55 }),
-          withTiming(8, { duration: 55 }),
-          withTiming(0, { duration: 55 })
-        );
-        later(() => setCode(''), 600); // clear for retry
-      }
-    }, 700);
+    // Cloud lookup — works across devices (a code made on the therapist's iPad validates here) —
+    // plus the built-in demo assignment. A made-up code is rejected.
+    const [stu, cls] = await Promise.all([studentByCodeCloud(v), findClassCloud(v)]);
+    if (stu || cls || getAssignmentFor(v)) {
+      setStatus('success');
+      finSpeak('code_success');
+      later(() => onVerified(v), 1500); // auto-advance
+    } else {
+      setStatus('fail');
+      shake.value = withSequence(
+        withTiming(-12, { duration: 55 }),
+        withTiming(12, { duration: 55 }),
+        withTiming(-8, { duration: 55 }),
+        withTiming(8, { duration: 55 }),
+        withTiming(0, { duration: 55 })
+      );
+      later(() => setCode(''), 600); // clear for retry
+    }
   };
 
   const onChange = (raw: string) => {
@@ -88,10 +87,9 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
       .slice(0, CLASS_CODE_LENGTH);
     setCode(v);
     if (status === 'fail') setStatus('typing');
-    // Check as soon as a real code is matched (student/class codes are shorter than 7) or the boxes
-    // are full (a full but unknown code then fails).
-    if (v.length === CLASS_CODE_LENGTH || findStudentByCode(v) || findTherapistByClassCode(v) || getAssignmentFor(v)) {
-      verify(v);
+    // Verify once the boxes are full (or a demo code matches).
+    if (v.length === CLASS_CODE_LENGTH || getAssignmentFor(v)) {
+      void verify(v);
     }
   };
 

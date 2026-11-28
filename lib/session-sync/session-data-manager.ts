@@ -2,6 +2,7 @@
 // game session to local storage immediately, then attempts a sync. Never waits on the
 // network: the row is durable in SQLite the instant this returns.
 
+import { recordSessionCloud } from '@/lib/accounts/cloud';
 import { findHomeworkCompletion, insertSessionRecord, updateHomeworkProgress } from '@/lib/session-sync/database';
 import * as syncService from '@/lib/session-sync/sync-service';
 import { getClassCode, getOrCreateStudentCode } from '@/lib/session-sync/student-identity';
@@ -51,7 +52,25 @@ export function saveSession(params: SaveSessionParams): SessionRecord {
     applyHomeworkProgress(studentCode, classCode, params.gameName, params.strategyName, params.fluencyScore);
   }
 
-  // Attempt sync immediately if online; syncIfPossible no-ops when offline or on cellular.
+  // Sync to the cloud so the therapist/parent see this from any device. Fire-and-forget; the RPC
+  // rejects a code-less (local-only) child harmlessly. metrics carries the full detail — fluency,
+  // which strategy, words right/attempted, and the stutter breakdown (what they struggled on).
+  void recordSessionCloud(studentCode, classCode || null, params.starsEarned, Math.round(params.durationSeconds * 1000), {
+    gameName: params.gameName,
+    strategyName: params.strategyName,
+    wordsAttempted: params.wordsAttempted,
+    wordsCorrect: params.wordsCorrect,
+    fluencyScore: params.fluencyScore,
+    strategyScore: params.strategyScore,
+    stutter: {
+      total: stutterEvents.total,
+      blocks: stutterEvents.blocks,
+      repetitions: stutterEvents.repetitions,
+      prolongations: stutterEvents.prolongations,
+    },
+  });
+
+  // Legacy sync endpoint (no-ops against the undeployed URL); kept harmless.
   syncService.syncIfPossible();
 
   return record;

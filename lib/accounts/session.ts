@@ -1,9 +1,10 @@
-// The persisted "who is signed in on this device" — this is what makes login stick across restarts.
-// Stored in the app_identity key/value table (same place as the rest of device identity). A child
-// session also points the sync pipeline's studentCode / classCode at the linked student so gameplay
-// data is tagged correctly.
+// The persisted "who is signed in on this device", now cloud-backed. Parents/therapists authenticate
+// with Supabase (lib/accounts/cloud.ts); their profile is cached here in the identity KV so routing
+// and screens can read it synchronously without a round-trip. Students sign in with a code and we
+// cache their student record. Supabase's own auth token is persisted separately by the client.
 
-import { Account, getAccountById, getStudentById, Student } from '@/lib/accounts/store';
+import type { Account, Student } from '@/lib/accounts/store';
+import type { CloudProfile } from '@/lib/accounts/cloud';
 import { getIdentityValue, setIdentityValue } from '@/lib/session-sync/database';
 
 export type SessionRole = 'child' | 'parent' | 'therapist';
@@ -15,28 +16,73 @@ const K_ROLE = 'sessionRole';
 const K_ACCT = 'sessionAccountId';
 const K_STU = 'sessionStudentId';
 const K_PERSIST = 'sessionPersistent';
+// Cached profile/student fields (so getSession needs no DB or network).
+const K_NAME = 'sessionDisplayName';
+const K_USER = 'sessionUsername';
+const K_CLASS = 'sessionClassCode';
+const K_TNUM = 'sessionTeacherNumber';
+const K_SNAME = 'sessionStudentName';
 
-/** The current signed-in session, or null to show onboarding. */
+/** The current signed-in session, rebuilt from the cached identity values. */
 export function getSession(): Session | null {
   const role = (getIdentityValue(K_ROLE) || '') as SessionRole | '';
   if (!role) return null;
   if (role === 'child') {
     const sid = getIdentityValue(K_STU) || '';
-    return { role: 'child', studentId: sid || null, student: sid ? getStudentById(sid) : null };
+    const code = getIdentityValue('studentCode') || '';
+    if (!sid && !code) return { role: 'child', studentId: null, student: null };
+    const student: Student = {
+      id: sid,
+      studentCode: code,
+      name: getIdentityValue(K_SNAME) || 'Me',
+      age: null,
+      classCode: getIdentityValue(K_CLASS) || null,
+      parentAccountId: null,
+      therapistAccountId: null,
+      username: null,
+      mustChangePassword: false,
+      createdAt: '',
+    };
+    return { role: 'child', studentId: sid || null, student };
   }
   const aid = getIdentityValue(K_ACCT) || '';
-  const account = aid ? getAccountById(aid) : null;
-  if (!account) return null; // dangling session → treat as logged out
+  if (!aid) return null;
+  const tnum = getIdentityValue(K_TNUM);
+  const account: Account = {
+    id: aid,
+    role,
+    username: getIdentityValue(K_USER) || '',
+    displayName: getIdentityValue(K_NAME) || '',
+    classCode: getIdentityValue(K_CLASS) || null,
+    teacherNumber: tnum ? Number(tnum) : null,
+    createdAt: '',
+  };
   return { role, account };
 }
 
-/** Sign in a parent/therapist account. When `remember` is false the session is dropped on the next
- *  cold start (see sessionIsPersistent + app/index.tsx) rather than kept across app restarts. */
-export function signInAccount(account: Account, remember = true): void {
-  setIdentityValue(K_ROLE, account.role);
-  setIdentityValue(K_ACCT, account.id);
+/** Sign in a cloud therapist/parent profile — cache it for routing. When `remember` is false the
+ *  session is dropped on the next cold start (see sessionIsPersistent + app/index.tsx). */
+export function signInCloudProfile(p: CloudProfile, remember = true): void {
+  setIdentityValue(K_ROLE, p.role);
+  setIdentityValue(K_ACCT, p.id);
   setIdentityValue(K_STU, '');
+  setIdentityValue(K_NAME, p.displayName);
+  setIdentityValue(K_USER, p.username);
+  setIdentityValue(K_CLASS, p.classCode ?? '');
+  setIdentityValue(K_TNUM, p.teacherNumber != null ? String(p.teacherNumber) : '');
   setIdentityValue(K_PERSIST, remember ? '1' : '0');
+}
+
+/** Sign in a student by their looked-up record (code-based). Tags the sync pipeline with the code. */
+export function signInCloudStudent(s: { id: string; name: string; studentCode: string; classCode: string | null }): void {
+  setIdentityValue(K_ROLE, 'child');
+  setIdentityValue(K_ACCT, '');
+  setIdentityValue(K_STU, s.id);
+  setIdentityValue(K_SNAME, s.name);
+  setIdentityValue(K_PERSIST, '1');
+  setIdentityValue('studentCode', s.studentCode);
+  setIdentityValue(K_CLASS, s.classCode ?? '');
+  if (s.classCode) setIdentityValue('classCode', s.classCode);
 }
 
 /** False only when the signed-in user unchecked "Remember me" — the app should then start fresh. */
@@ -44,31 +90,19 @@ export function sessionIsPersistent(): boolean {
   return getIdentityValue(K_PERSIST) !== '0';
 }
 
-/** Sign in as a child, optionally bound to a specific student record. Also points the sync
- *  pipeline's studentCode/classCode at that student so progress is tagged to them. */
-export function signInChild(student: Student | null): void {
-  setIdentityValue(K_ROLE, 'child');
-  setIdentityValue(K_ACCT, '');
-  setIdentityValue(K_STU, student?.id ?? '');
-  setIdentityValue(K_PERSIST, '1');
-  if (student) {
-    setIdentityValue('studentCode', student.studentCode);
-    if (student.classCode) setIdentityValue('classCode', student.classCode);
-  }
-}
-
-export function signOut(): void {
-  setIdentityValue(K_ROLE, '');
-  setIdentityValue(K_ACCT, '');
-  setIdentityValue(K_STU, '');
-  setIdentityValue(K_PERSIST, '');
-  // Also clear the child sync tags so a later sign-in doesn't inherit the last student's code.
-  setIdentityValue('studentCode', '');
-  setIdentityValue('classCode', '');
-}
-
-/** The signed-in child's student id, or null. Lets child settings re-link a class code. */
+/** The signed-in child's student id (local id), or null. */
 export function currentStudentId(): string | null {
   const s = getSession();
   return s?.role === 'child' ? s.studentId : null;
+}
+
+/** The signed-in child's student code (the real key for cloud sync), or null. */
+export function currentStudentCode(): string | null {
+  return getIdentityValue('studentCode') || null;
+}
+
+export function signOut(): void {
+  for (const k of [K_ROLE, K_ACCT, K_STU, K_PERSIST, K_NAME, K_USER, K_CLASS, K_TNUM, K_SNAME, 'studentCode', 'classCode']) {
+    setIdentityValue(k, '');
+  }
 }

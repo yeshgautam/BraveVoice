@@ -21,8 +21,8 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { RunawayButton } from '@/components/onboarding/onboarding-animations';
 import { BV } from '@/constants/onboarding-theme';
 import { OnboardingRole, useOnboarding } from '@/contexts/onboarding-context';
-import { createAccount } from '@/lib/accounts/store';
-import { signInAccount } from '@/lib/accounts/session';
+import { cloudSignUp } from '@/lib/accounts/cloud';
+import { signInCloudProfile } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -89,24 +89,19 @@ function WhoBody() {
   const { jaw } = useFinLine('who');
   const { role, setRole, authSession } = useOnboarding();
 
-  const next = () => {
+  const next = async () => {
     if (role === 'child') {
       router.push('/onboarding/name-age');
       return;
     }
-    // Parent/therapist: create the real account from the pending sign-up, then sign in (persisted).
+    // Parent/therapist: create the real cloud account from the pending sign-up, then sign in.
     const grownRole = role === 'parent' ? 'parent' : 'therapist';
     if (authSession?.kind === 'signup' && authSession.password) {
       try {
-        const account = createAccount({
-          role: grownRole,
-          username: authSession.username,
-          password: authSession.password,
-          displayName: authSession.username,
-        });
-        signInAccount(account);
+        const profile = await cloudSignUp(grownRole, authSession.username, authSession.password, authSession.username);
+        signInCloudProfile(profile);
       } catch {
-        // Username was taken between screens — send them to log in instead.
+        // Username taken between screens (or offline) — send them to log in instead.
         router.replace('/onboarding/login');
         return;
       }

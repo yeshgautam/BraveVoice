@@ -15,8 +15,8 @@ import {
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { createStudent, findStudentByCode, findTherapistByClassCode } from '@/lib/accounts/store';
-import { signInChild } from '@/lib/accounts/session';
+import { studentByCodeCloud } from '@/lib/accounts/cloud';
+import { signInCloudStudent } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -108,21 +108,19 @@ function AllSetBody() {
         label="Let's play!"
         variant="green"
         fontSize={57}
-        onPress={() => {
-          // If they entered their own student code, become that student (the one the therapist
-          // added). Otherwise create a new student, linked to the therapist if they joined a class.
-          const existing = classCode ? findStudentByCode(classCode) : null;
-          let student = existing;
-          if (!student) {
-            const therapist = classCode ? findTherapistByClassCode(classCode) : null;
-            student = createStudent({
-              name: username || 'Me',
-              age: age ?? null,
-              classCode: therapist?.classCode ?? null,
-              therapistAccountId: therapist?.id ?? null,
-            }).student;
+        onPress={async () => {
+          // If they entered their student code, become that student (works across devices via the
+          // cloud). Otherwise play as a code-less child (progress stays on this device).
+          const code = (classCode || '').trim();
+          if (code) {
+            const stu = await studentByCodeCloud(code);
+            if (stu) {
+              signInCloudStudent(stu);
+              router.replace('/home');
+              return;
+            }
           }
-          signInChild(student);
+          signInCloudStudent({ id: '', name: username || 'Me', studentCode: '', classCode: null });
           router.replace('/home');
         }}
         box={box(L.button.x, L.button.y, L.button.w, L.button.h)}
