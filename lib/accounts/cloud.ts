@@ -103,6 +103,12 @@ export async function updateMyPassword(password: string): Promise<void> {
   await supabase.auth.updateUser({ password });
 }
 
+export async function updateMyDisplayName(name: string): Promise<void> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return;
+  await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', u.user.id);
+}
+
 /* ------------------------------ students ------------------------------ */
 
 /** Therapist adds a student (server-stored, RLS-scoped to them). Returns the new student with its
@@ -128,6 +134,14 @@ export async function listMyStudents(): Promise<CloudStudent[]> {
   const { data, error } = await supabase.from('students').select('*').order('created_at');
   if (error || !data) return [];
   return (data as Row[]).map(toStudent);
+}
+
+/** A parent links themselves to a child by the child's code. Returns the child + therapist name. */
+export async function linkParentByCode(code: string): Promise<{ name: string; therapistName: string | null } | null> {
+  const { data, error } = await supabase.rpc('link_parent', { p_code: code });
+  const rows = (data as Row[]) ?? [];
+  if (error || !rows.length) return null;
+  return { name: str(rows[0].name), therapistName: strOrNull(rows[0].therapist_name) };
 }
 
 /* ------------------------- codes (student side) ----------------------- */

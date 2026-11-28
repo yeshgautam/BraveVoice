@@ -18,9 +18,8 @@ import {
   FLUENCY_TREND_LABELS,
   STRATEGY_BREAKDOWN,
 } from '@/constants/parent-data';
+import { useMyStudents } from '@/hooks/use-my-students';
 import { shareText } from '@/lib/actions';
-import { getSession } from '@/lib/accounts/session';
-import { listStudentsForParent } from '@/lib/accounts/store';
 
 const STRATEGY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
   'easy-onset': { icon: 'sun', color: 'teal' },
@@ -44,9 +43,7 @@ export default function ParentProgressScreen() {
   const { width } = useWindowDimensions();
   const improvement = FLUENCY_TREND[FLUENCY_TREND.length - 1] - FLUENCY_TREND[0];
   const chartW = Math.min(width, 1180) - 80 - 48;
-  const session = getSession();
-  const account = session?.role === 'parent' ? session.account : null;
-  const child = account ? listStudentsForParent(account.id)[0] : null;
+  const { child } = useMyStudents();
   const [range, setRange] = useState('This week');
 
   const pickRange = () =>

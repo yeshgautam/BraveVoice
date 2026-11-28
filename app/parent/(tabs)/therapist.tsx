@@ -9,16 +9,9 @@ import { Card, Icon, Screen, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { RECENT_HOMEWORK_ASSIGNED, THERAPIST_INFO, THERAPIST_NOTE, UPCOMING_SESSIONS } from '@/constants/parent-data';
 import { openEmail, openPhone } from '@/lib/actions';
-import { getSession } from '@/lib/accounts/session';
-import { getAccountById, listStudentsForParent } from '@/lib/accounts/store';
-
 export default function ParentTherapistScreen() {
   const t = useAppTheme();
-  const session = getSession();
-  const account = session?.role === 'parent' ? session.account : null;
-  const child = account ? listStudentsForParent(account.id)[0] : null;
-  const therapist = child?.therapistAccountId ? getAccountById(child.therapistAccountId) : null;
-  const therapistName = therapist?.displayName ?? THERAPIST_INFO.name;
+  const therapistName = THERAPIST_INFO.name;
   return (
     <Screen title="My Therapist" subtitle="Sessions, homework and notes from your child's therapist.">
       <Animated.View entering={FadeInDown.springify().damping(14)}>

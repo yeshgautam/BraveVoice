@@ -12,8 +12,7 @@ import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_NAME, SUMMARY_CARDS, TODAYS_HOMEWORK, WEEKLY_CALENDAR } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { getSession } from '@/lib/accounts/session';
-import { listStudentsForParent } from '@/lib/accounts/store';
+import { useMyStudents } from '@/hooks/use-my-students';
 
 const SUMMARY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
   fluency: { icon: 'chart', color: 'blue' },
@@ -27,9 +26,8 @@ export default function ParentHomeScreen() {
   const router = useRouter();
   const { resetOnboarding } = useOnboarding();
   const done = TODAYS_HOMEWORK.filter((h) => h.completed).length;
-  const session = getSession();
-  const account = session?.role === 'parent' ? session.account : null;
-  const childName = (account ? listStudentsForParent(account.id)[0]?.name : null) ?? CHILD.name;
+  const { child } = useMyStudents();
+  const childName = child?.name ?? CHILD.name;
 
   return (
     <Screen

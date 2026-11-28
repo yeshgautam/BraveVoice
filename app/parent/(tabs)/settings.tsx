@@ -11,14 +11,10 @@ import { Card, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_EMAIL, PARENT_NAME } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { useMyStudents } from '@/hooks/use-my-students';
 import { openEmail } from '@/lib/actions';
 import { getSession, signOut } from '@/lib/accounts/session';
-import {
-  linkStudentToClassCode,
-  listStudentsForParent,
-  updateAccountName,
-  updateAccountPassword,
-} from '@/lib/accounts/store';
+import { linkParentByCode, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
 
 const ACCOUNT_ROWS = ['Change password', 'Privacy policy', 'Terms of service', 'Contact support'];
 
@@ -28,9 +24,8 @@ export default function ParentSettingsScreen() {
   const { resetOnboarding, mode, setMode } = useOnboarding();
   const session = getSession();
   const account = session?.role === 'parent' ? session.account : null;
-  const child = account ? listStudentsForParent(account.id)[0] : null;
+  const { child, reload } = useMyStudents();
   const childName = child?.name ?? CHILD.name;
-  const childAge = child?.age ?? CHILD.age;
   const modeLabel = mode === 'older' ? 'Big Voices' : 'Little Voices';
 
   const editProfile = () =>
@@ -38,7 +33,7 @@ export default function ParentSettingsScreen() {
       'Edit name',
       'Your display name',
       (v) => {
-        if (v?.trim() && account) updateAccountName(account.id, v);
+        if (v?.trim()) void updateMyDisplayName(v);
       },
       'plain-text',
       account?.displayName ?? PARENT_NAME
@@ -51,20 +46,22 @@ export default function ParentSettingsScreen() {
       { text: 'Cancel', style: 'cancel' },
     ]);
 
-  const changeClassCode = () =>
+  const linkChild = () =>
     Alert.prompt(
-      'Enter class code',
-      "Link your child to a therapist's class.",
+      "Enter your child's code",
+      'The T-code the therapist gave your child (e.g. T01YG22).',
       (v) => {
         const code = (v || '').trim().toUpperCase();
         if (!code) return;
-        if (!child) {
-          Alert.alert('No child yet', 'Add your child before linking a class code.');
-          return;
-        }
-        const res = linkStudentToClassCode(child.id, code);
-        if (res) Alert.alert('Linked! 🎉', `Connected to ${res.therapistName}.`);
-        else Alert.alert('Not found', 'That code isn’t recognized — check it with your therapist.');
+        void (async () => {
+          const res = await linkParentByCode(code);
+          if (res) {
+            await reload();
+            Alert.alert('Linked! 🎉', `Connected to ${res.name}${res.therapistName ? ` · ${res.therapistName}` : ''}.`);
+          } else {
+            Alert.alert('Not found', 'That code isn’t recognized — check it with your child’s therapist.');
+          }
+        })();
       },
       'plain-text'
     );
@@ -75,7 +72,7 @@ export default function ParentSettingsScreen() {
         'New password',
         'At least 6 characters',
         (v) => {
-          if (v && v.length >= 6 && account) updateAccountPassword(account.id, v);
+          if (v && v.length >= 6) void updateMyPassword(v);
         },
         'secure-text'
       );
@@ -111,7 +108,7 @@ export default function ParentSettingsScreen() {
           <T size={28} weight="title">
             {childName}
           </T>
-          <Pill label={`${modeLabel} · Age ${childAge}`} color={BRAND} />
+          <Pill label={modeLabel} color={BRAND} />
         </View>
         <BigButton label="Edit Profile" icon="pencil" variant="outline" onPress={editProfile} />
       </Card>
@@ -121,7 +118,7 @@ export default function ParentSettingsScreen() {
           <Section label="Child settings" color="blue">
             <Card>
               <Row icon="person" title="Child's name" right={value(childName)} />
-              <Row icon="calendar" title="Age" divider right={value(String(childAge))} />
+              <Row icon="sparkle" title="Child's code" divider right={value(child?.studentCode ?? '—')} />
               <Row
                 icon="sparkle"
                 title={`Mode — ${modeLabel}`}
@@ -129,10 +126,10 @@ export default function ParentSettingsScreen() {
                 right={change('Change Mode', changeMode)}
               />
               <Row
-                icon="users"
-                title={`Class code — ${child?.classCode ?? 'Not linked'}`}
+                icon="lock"
+                title={child ? `Linked to ${childName}` : 'Not linked yet'}
                 divider
-                right={change('Change Class Code', changeClassCode)}
+                right={change('Link child', linkChild)}
               />
               <Row icon="mic" title="Voice recording" subtitle="Never kept — on-device only" divider right={locked} />
             </Card>

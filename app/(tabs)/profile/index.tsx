@@ -11,8 +11,8 @@ import { FOCUS_OPTIONS } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useProgress } from '@/contexts/progress-context';
 import { useSettings } from '@/contexts/settings-context';
-import { currentStudentId } from '@/lib/accounts/session';
-import { findTherapistByClassCode, linkStudentToClassCode } from '@/lib/accounts/store';
+import { studentByCodeCloud } from '@/lib/accounts/cloud';
+import { signInCloudStudent } from '@/lib/accounts/session';
 
 export default function ProfileScreen() {
   const t = useAppTheme();
@@ -40,22 +40,25 @@ export default function ProfileScreen() {
     );
   };
 
-  // Join (or change) a therapist's class code after onboarding.
+  // Enter (or change) the therapist-given code after onboarding — connects to that student record
+  // in the cloud, so it works even if the code came from a different device.
   const joinClassCode = () =>
     Alert.prompt(
-      classCode ? 'Change class code' : 'Join a class code',
-      "Enter the 8-character code from your therapist.",
+      classCode ? 'Change your code' : 'Enter your code',
+      'The code your therapist gave you (e.g. T01YG22).',
       (raw) => {
         const code = (raw || '').trim().toUpperCase();
         if (!code) return;
-        if (!findTherapistByClassCode(code)) {
-          Alert.alert('Hmm, that code isn’t right', 'Ask your therapist to check the code and try again.');
-          return;
-        }
-        const sid = currentStudentId();
-        if (sid) linkStudentToClassCode(sid, code);
-        connectToTherapist(code);
-        Alert.alert('You’re in! 🎉', 'Your class is connected.');
+        void (async () => {
+          const stu = await studentByCodeCloud(code);
+          if (!stu) {
+            Alert.alert('Hmm, that code isn’t right', 'Ask your therapist to check the code and try again.');
+            return;
+          }
+          signInCloudStudent(stu);
+          connectToTherapist(code);
+          Alert.alert('You’re in! 🎉', stu.therapistName ? `Connected to ${stu.therapistName}.` : 'Your class is connected.');
+        })();
       },
       'plain-text'
     );
