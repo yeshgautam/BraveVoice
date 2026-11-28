@@ -12,7 +12,6 @@ import { useAppTheme } from '@/constants/app-theme';
 import { CHILD, PARENT_EMAIL, PARENT_NAME } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { openEmail } from '@/lib/actions';
-import { setDailyReminder as scheduleDailyReminder } from '@/lib/notifications';
 import { getSession, signOut } from '@/lib/accounts/session';
 import {
   linkStudentToClassCode,
@@ -27,7 +26,6 @@ export default function ParentSettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { resetOnboarding, mode, setMode } = useOnboarding();
-  const [dailyReminder, setDailyReminderOn] = useState(false);
   const session = getSession();
   const account = session?.role === 'parent' ? session.account : null;
   const child = account ? listStudentsForParent(account.id)[0] : null;
@@ -120,26 +118,6 @@ export default function ParentSettingsScreen() {
 
       <View style={styles.cols}>
         <View style={{ flex: 1 }}>
-          <Section label="Practice reminders" color="orange">
-            <Card>
-              <Row
-                icon="timer"
-                title="Daily practice reminder"
-                subtitle={dailyReminder ? '6:00 PM each day' : 'Off'}
-                right={
-                  <Toggle
-                    label="Daily practice reminder"
-                    value={dailyReminder}
-                    onChange={(v) => {
-                      setDailyReminderOn(v);
-                      void scheduleDailyReminder(v);
-                    }}
-                  />
-                }
-              />
-            </Card>
-          </Section>
-
           <Section label="Child settings" color="blue">
             <Card>
               <Row icon="person" title="Child's name" right={value(childName)} />
