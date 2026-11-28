@@ -2,7 +2,7 @@
 // (everything the child told Fin during onboarding). The gear opens Settings.
 
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Card, Chip, CircleButton, Row, Screen, Section, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
@@ -10,12 +10,34 @@ import { useAppTheme } from '@/constants/app-theme';
 import { FOCUS_OPTIONS } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useProgress } from '@/contexts/progress-context';
+import { currentStudentId } from '@/lib/accounts/session';
+import { findTherapistByClassCode, linkStudentToClassCode } from '@/lib/accounts/store';
 
 export default function ProfileScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { username, mode, age, focuses, classCode, therapistName } = useOnboarding();
+  const { username, mode, age, focuses, classCode, therapistName, connectToTherapist } = useOnboarding();
   const { streakDays, totalXP, gameStats } = useProgress();
+
+  // Join (or change) a therapist's class code after onboarding.
+  const joinClassCode = () =>
+    Alert.prompt(
+      classCode ? 'Change class code' : 'Join a class code',
+      "Enter the 8-character code from your therapist.",
+      (raw) => {
+        const code = (raw || '').trim().toUpperCase();
+        if (!code) return;
+        if (!findTherapistByClassCode(code)) {
+          Alert.alert('Hmm, that code isn’t right', 'Ask your therapist to check the code and try again.');
+          return;
+        }
+        const sid = currentStudentId();
+        if (sid) linkStudentToClassCode(sid, code);
+        connectToTherapist(code);
+        Alert.alert('You’re in! 🎉', 'Your class is connected.');
+      },
+      'plain-text'
+    );
 
   const nickname = username.trim() || 'Brave Hero';
   const modeName = mode === 'older' ? 'Big Voices' : 'Little Voices';
@@ -79,6 +101,13 @@ export default function ProfileScreen() {
           <ChipGroup
             label="My class"
             items={classCode ? [therapistName ?? 'My therapist', `Code ${classCode}`] : ['Not connected yet']}
+          />
+          <Row
+            icon="lock"
+            color="teal"
+            title={classCode ? 'Change class code' : 'Join a class code'}
+            subtitle={classCode ? 'Connect to a different therapist' : "Add your therapist's code to connect"}
+            onPress={joinClassCode}
           />
         </Card>
       </Section>

@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { Card, Row, Screen, Section, Toggle } from '@/components/app/ui';
 import { AppSettings, useSettings } from '@/contexts/settings-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { signOut as signOutSession } from '@/lib/accounts/session';
 
 export default function SecurityScreen() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function SecurityScreen() {
         text: 'Sign out',
         style: 'destructive',
         onPress: () => {
+          signOutSession();
           resetOnboarding();
           router.replace('/onboarding/welcome');
         },

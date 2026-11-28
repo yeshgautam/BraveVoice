@@ -79,27 +79,30 @@ function genId(prefix: string): string {
 }
 
 // Unambiguous alphabet (no 0/O/1/I/L) so codes are easy to read aloud and type.
-const SAFE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const SAFE_ALNUM = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const pickFrom = (set: string) => set[Math.floor(Math.random() * set.length)];
 
-/** A therapist class code: 6 unambiguous chars, guaranteed unique in this DB. */
+/** Length of every join code (class + student) — matches the sign-in entry boxes. */
+export const CODE_LENGTH = 8;
+
+/** A therapist class code: 8 unambiguous chars, guaranteed unique in this DB. */
 export function generateClassCode(): string {
   for (let tries = 0; tries < 50; tries++) {
     let code = '';
-    for (let i = 0; i < 6; i++) code += pickFrom(SAFE_ALNUM);
+    for (let i = 0; i < CODE_LENGTH; i++) code += pickFrom(SAFE_ALNUM);
     if (!findTherapistByClassCode(code)) return code;
   }
-  return `C${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  return `CLS${Date.now().toString(36).toUpperCase().slice(-5)}`;
 }
 
-/** A student code: 2 letters + 3 digits (e.g. "KM472"), guaranteed unique in this DB. */
+/** A student code: 8 unambiguous chars, guaranteed unique in this DB. */
 export function generateStudentCode(): string {
   for (let tries = 0; tries < 50; tries++) {
-    const code = `${pickFrom(SAFE_LETTERS)}${pickFrom(SAFE_LETTERS)}${Math.floor(100 + Math.random() * 900)}`;
+    let code = '';
+    for (let i = 0; i < CODE_LENGTH; i++) code += pickFrom(SAFE_ALNUM);
     if (!findStudentByCode(code)) return code;
   }
-  return `ST${Date.now().toString().slice(-3)}`;
+  return `STU${Date.now().toString(36).toUpperCase().slice(-5)}`;
 }
 
 /* -------------------------------- accounts -------------------------------- */
@@ -171,6 +174,20 @@ export function findStudentByCode(studentCode: string): Student | null {
 export function getStudentById(id: string): Student | null {
   const r = db.getFirstSync<StudentRow>('SELECT * FROM students WHERE id = ?', id);
   return r ? toStudent(r) : null;
+}
+
+/** Re-link an existing student to a therapist via that therapist's class code (used by "join a
+ *  class code" in settings). Returns the therapist's name on success, or null if no therapist has
+ *  that class code. */
+export function linkStudentToClassCode(studentId: string, classCode: string): { therapistName: string } | null {
+  const therapist = findTherapistByClassCode(classCode);
+  if (!therapist) return null;
+  db.runSync('UPDATE students SET class_code = ?, therapist_account_id = ? WHERE id = ?', [
+    classCode.trim().toUpperCase(),
+    therapist.id,
+    studentId,
+  ]);
+  return { therapistName: therapist.displayName };
 }
 
 export function listStudentsForTherapist(therapistAccountId: string): Student[] {

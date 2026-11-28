@@ -62,4 +62,13 @@ export function signOut(): void {
   setIdentityValue(K_ACCT, '');
   setIdentityValue(K_STU, '');
   setIdentityValue(K_PERSIST, '');
+  // Also clear the child sync tags so a later sign-in doesn't inherit the last student's code.
+  setIdentityValue('studentCode', '');
+  setIdentityValue('classCode', '');
+}
+
+/** The signed-in child's student id, or null. Lets child settings re-link a class code. */
+export function currentStudentId(): string | null {
+  const s = getSession();
+  return s?.role === 'child' ? s.studentId : null;
 }

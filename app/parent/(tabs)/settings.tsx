@@ -9,15 +9,15 @@ import { Bouncy } from '@/components/app/glass';
 import { Avatar, BigButton, BRAND, Pill } from '@/components/app/grownup';
 import { Card, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
-import { CHILD, PARENT_EMAIL, PARENT_NAME, THERAPIST_INFO } from '@/constants/parent-data';
+import { CHILD, PARENT_EMAIL, PARENT_NAME } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { openEmail } from '@/lib/actions';
 import { getSession, signOut } from '@/lib/accounts/session';
 import {
-  findStudentByCode,
-  findTherapistByClassCode,
+  linkStudentToClassCode,
   listStudentsForParent,
   updateAccountName,
+  updateAccountPassword,
 } from '@/lib/accounts/store';
 
 const REMINDER_SETTINGS = [
@@ -67,20 +67,32 @@ export default function ParentSettingsScreen() {
   const changeClassCode = () =>
     Alert.prompt(
       'Enter class code',
-      'Link to a therapist',
+      "Link your child to a therapist's class.",
       (v) => {
         const code = (v || '').trim().toUpperCase();
-        if (findTherapistByClassCode(code) || findStudentByCode(code)) {
-          Alert.alert('Linked!', 'Connected to your therapist.');
-        } else {
-          Alert.alert('Not found', 'That code isn’t recognized.');
+        if (!code) return;
+        if (!child) {
+          Alert.alert('No child yet', 'Add your child before linking a class code.');
+          return;
         }
+        const res = linkStudentToClassCode(child.id, code);
+        if (res) Alert.alert('Linked! 🎉', `Connected to ${res.therapistName}.`);
+        else Alert.alert('Not found', 'That code isn’t recognized — check it with your therapist.');
       },
       'plain-text'
     );
 
   const onAccountRow = (label: string) => {
-    if (label === 'Contact support') {
+    if (label === 'Change password') {
+      Alert.prompt(
+        'New password',
+        'At least 6 characters',
+        (v) => {
+          if (v && v.length >= 6 && account) updateAccountPassword(account.id, v);
+        },
+        'secure-text'
+      );
+    } else if (label === 'Contact support') {
       openEmail('support@bravevoice.app', 'BraveVoice support');
     } else {
       Alert.alert('BraveVoice', 'Version 1.0 · Private by design. Your child’s data stays on this device.');
@@ -160,7 +172,7 @@ export default function ParentSettingsScreen() {
               />
               <Row
                 icon="users"
-                title={`Class code — ${child?.classCode ?? THERAPIST_INFO.classCode}`}
+                title={`Class code — ${child?.classCode ?? 'Not linked'}`}
                 divider
                 right={change('Change Class Code', changeClassCode)}
               />
@@ -234,7 +246,11 @@ export default function ParentSettingsScreen() {
 
       <Section label="Account" color="green">
         <Card>
-          <Row icon="person" title={PARENT_NAME} subtitle={PARENT_EMAIL} />
+          <Row
+            icon="person"
+            title={account?.displayName ?? PARENT_NAME}
+            subtitle={account ? `@${account.username}` : PARENT_EMAIL}
+          />
           {ACCOUNT_ROWS.map((label) => (
             <Row
               key={label}

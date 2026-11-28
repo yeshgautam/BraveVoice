@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Card, DayNightSwitch, IconTile, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { ACCENTS, DESIGNS, LANGUAGES, TEXT_SIZES, useAppTheme, WHO_SEES } from '@/constants/app-theme';
+import { useOnboarding } from '@/contexts/onboarding-context';
 import { useSettings } from '@/contexts/settings-context';
 import { signOut } from '@/lib/accounts/session';
 import { isMicDebugEnabled, onMicDebugToggle, setMicDebugEnabled } from '@/lib/brave-mic';
@@ -12,6 +13,7 @@ export default function SettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { settings, update } = useSettings();
+  const { resetOnboarding } = useOnboarding();
   const n = settings.notifications;
   const alertsOn = [n.practiceReminders && 'Reminders', n.streakAlerts && 'Streaks', n.newGames && 'New games'].filter(
     Boolean
@@ -92,6 +94,7 @@ export default function SettingsScreen() {
             subtitle="Switch to another account on this device"
             onPress={() => {
               signOut();
+              resetOnboarding();
               router.replace('/onboarding/welcome');
             }}
           />
