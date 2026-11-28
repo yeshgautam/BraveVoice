@@ -1,0 +1,8 @@
+website/
+server/
+supabase/
+*.mjs
+sbtest.mjs
+e2e.mjs
+probe.mjs
+assets/images/games/butterfly/raw/
