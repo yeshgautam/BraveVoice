@@ -19,8 +19,15 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { Account, authenticate, getAccountByUsername, updateAccountPassword } from '@/lib/accounts/store';
-import { signInAccount } from '@/lib/accounts/session';
+import {
+  Account,
+  authenticate,
+  authenticateStudent,
+  getAccountByUsername,
+  Student,
+  updateAccountPassword,
+} from '@/lib/accounts/store';
+import { signInAccount, signInChild } from '@/lib/accounts/session';
 import { passwordError, USERNAME_MAX_LENGTH, usernameError } from '@/lib/onboarding/auth-validation';
 
 // Log In (reached only from the auth chooser). TODO: real auth — this only validates the
@@ -46,6 +53,7 @@ function LoginBody() {
   const [submitted, setSubmitted] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const authed = useRef<Account | null>(null);
+  const authedStudent = useRef<Student | null>(null);
   const [focus, setFocus] = useState<'text' | 'password' | null>(null);
   const mood = focus === 'password' ? 'shy' : focus === 'text' ? 'watch' : 'idle';
   const watch = () => ({
@@ -63,19 +71,38 @@ function LoginBody() {
     setAuthError(null);
     if (errors.username || errors.password) return false;
     const account = authenticate(username, password);
-    if (!account) {
-      setAuthError("That username or password isn't right.");
-      return false;
+    if (account) {
+      setAuthSession({ kind: 'login', username: username.trim() });
+      signInAccount(account, remember);
+      authed.current = account;
+      authedStudent.current = null;
+      return true;
     }
-    setAuthSession({ kind: 'login', username: username.trim() });
-    signInAccount(account, remember);
-    authed.current = account;
-    return true;
+    // Students sign in with the username + one-time password their therapist gave them.
+    const student = authenticateStudent(username, password);
+    if (student) {
+      authedStudent.current = student;
+      authed.current = null;
+      // Only sign in now if they've set their own password; otherwise force the change first.
+      if (!student.mustChangePassword) signInChild(student);
+      return true;
+    }
+    setAuthError("That username or password isn't right.");
+    return false;
   };
 
   const goHome = () => {
-    const role = authed.current?.role;
-    router.replace(role === 'therapist' ? '/therapist' : '/parent');
+    if (authed.current) {
+      router.replace(authed.current.role === 'therapist' ? '/therapist' : '/parent');
+      return;
+    }
+    const student = authedStudent.current;
+    if (!student) return;
+    if (student.mustChangePassword) {
+      router.replace({ pathname: '/onboarding/new-password', params: { studentId: student.id, name: student.name } });
+    } else {
+      router.replace('/home');
+    }
   };
 
   // On-device reset: confirm the username exists, then set a new password right here.

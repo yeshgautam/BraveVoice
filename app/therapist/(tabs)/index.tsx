@@ -39,14 +39,18 @@ export default function TherapistDashboardScreen() {
     Alert.prompt?.('Add a student', "Enter the child's first name:", (name) => {
       const trimmed = (name ?? '').trim();
       if (!trimmed) return;
-      const s = createStudent({ name: trimmed, therapistAccountId: account.id, classCode: account.classCode });
+      const { student, tempPassword } = createStudent({
+        name: trimmed,
+        therapistAccountId: account.id,
+        classCode: account.classCode,
+      });
       refresh();
-      Alert.alert(
-        `${trimmed} added! 🎉`,
-        `Their personal code is  ${s.studentCode}\n\nGive it to ${trimmed} — they enter it to link their iPad to you.`
-      );
+      router.push({
+        pathname: '/therapist/student-created',
+        params: { name: trimmed, code: student.studentCode, username: student.username ?? '', temp: tempPassword },
+      });
     });
-  }, [account, refresh]);
+  }, [account, refresh, router]);
 
   const SUMMARY: { key: string; value: string; label: string; icon: IconName; color: CandyKey }[] = [
     { key: 'students', value: `${students.length} Student${students.length === 1 ? '' : 's'}`, label: 'On your caseload', icon: 'users', color: 'blue' },

@@ -34,6 +34,21 @@ db.execSync(`
   );
 `);
 
+// Migration: students now also get a login (username + one-time password they change on first
+// sign-in). Add the columns to existing DBs; ignore "duplicate column" on fresh ones.
+for (const col of [
+  'username TEXT',
+  'salt TEXT',
+  'password_hash TEXT',
+  'must_change_password INTEGER DEFAULT 0',
+]) {
+  try {
+    db.execSync(`ALTER TABLE students ADD COLUMN ${col}`);
+  } catch {
+    // column already exists — fine.
+  }
+}
+
 export type AccountRole = 'parent' | 'therapist';
 export type Account = {
   id: string;
@@ -51,6 +66,8 @@ export type Student = {
   classCode: string | null;
   parentAccountId: string | null;
   therapistAccountId: string | null;
+  username: string | null;
+  mustChangePassword: boolean;
   createdAt: string;
 };
 
@@ -61,6 +78,7 @@ type AccountRow = {
 type StudentRow = {
   id: string; student_code: string; name: string; age: number | null; class_code: string | null;
   parent_account_id: string | null; therapist_account_id: string | null; created_at: string;
+  username: string | null; salt: string | null; password_hash: string | null; must_change_password: number | null;
 };
 
 const toAccount = (r: AccountRow): Account => ({
@@ -69,7 +87,8 @@ const toAccount = (r: AccountRow): Account => ({
 });
 const toStudent = (r: StudentRow): Student => ({
   id: r.id, studentCode: r.student_code, name: r.name, age: r.age, classCode: r.class_code,
-  parentAccountId: r.parent_account_id, therapistAccountId: r.therapist_account_id, createdAt: r.created_at,
+  parentAccountId: r.parent_account_id, therapistAccountId: r.therapist_account_id,
+  username: r.username ?? null, mustChangePassword: r.must_change_password === 1, createdAt: r.created_at,
 });
 
 let idSeq = 0;
@@ -83,7 +102,7 @@ const SAFE_ALNUM = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const pickFrom = (set: string) => set[Math.floor(Math.random() * set.length)];
 
 /** Length of every join code (class + student) — matches the sign-in entry boxes. */
-export const CODE_LENGTH = 8;
+export const CODE_LENGTH = 7;
 
 /** A therapist class code: 8 unambiguous chars, guaranteed unique in this DB. */
 export function generateClassCode(): string {
@@ -103,6 +122,24 @@ export function generateStudentCode(): string {
     if (!findStudentByCode(code)) return code;
   }
   return `STU${Date.now().toString(36).toUpperCase().slice(-5)}`;
+}
+
+/** A readable login username for a student: their name + two digits, 3–8 chars (the sign-in form's
+ *  limit), unique across students + accounts. */
+function generateStudentUsername(name: string): string {
+  const base = (name.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || 'star').slice(0, 6);
+  for (let tries = 0; tries < 50; tries++) {
+    const u = `${base}${10 + Math.floor(Math.random() * 90)}`; // base(<=6) + 2 digits = <=8
+    if (!findStudentByUsername(u) && !getAccountByUsername(u)) return u;
+  }
+  return `${base.slice(0, 5)}${Date.now() % 1000}`; // <= 8
+}
+
+/** A one-time password the therapist hands the student; they must change it on first sign-in. */
+function generateTempPassword(): string {
+  let p = '';
+  for (let i = 0; i < 6; i++) p += pickFrom(SAFE_ALNUM);
+  return p;
 }
 
 /* -------------------------------- accounts -------------------------------- */
@@ -176,6 +213,28 @@ export function getStudentById(id: string): Student | null {
   return r ? toStudent(r) : null;
 }
 
+export function findStudentByUsername(username: string): Student | null {
+  const r = db.getFirstSync<StudentRow>('SELECT * FROM students WHERE username = ? COLLATE NOCASE', username.trim());
+  return r ? toStudent(r) : null;
+}
+
+/** Verify a student login (username + password). Returns the student on success, null otherwise. */
+export function authenticateStudent(username: string, password: string): Student | null {
+  const r = db.getFirstSync<StudentRow>('SELECT * FROM students WHERE username = ? COLLATE NOCASE', username.trim());
+  if (!r || !r.salt || !r.password_hash) return null;
+  if (!verifyPassword(password, r.salt, r.password_hash)) return null;
+  return toStudent(r);
+}
+
+/** Set a new student password and clear the "must change" flag (first-login change). */
+export function updateStudentPassword(id: string, password: string): void {
+  const salt = makeSalt();
+  db.runSync(
+    'UPDATE students SET salt = ?, password_hash = ?, must_change_password = 0 WHERE id = ?',
+    salt, hashPassword(password, salt), id
+  );
+}
+
 /** Re-link an existing student to a therapist via that therapist's class code (used by "join a
  *  class code" in settings). Returns the therapist's name on success, or null if no therapist has
  *  that class code. */
@@ -202,20 +261,28 @@ export function listStudentsForParent(parentAccountId: string): Student[] {
     .map(toStudent);
 }
 
-/** Add a student under a therapist's class. Generates a real, unique student code. */
+/** Add a student under a therapist's class. Generates a unique student code AND login credentials
+ *  (username + one-time password). Returns the student plus the PLAINTEXT temp password — shown once
+ *  (only the hash is stored). The student must change the password on first sign-in. */
 export function createStudent(params: {
   name: string; age?: number | null; therapistAccountId?: string | null;
   classCode?: string | null; parentAccountId?: string | null;
-}): Student {
+}): { student: Student; tempPassword: string } {
   const id = genId('stu');
   const code = generateStudentCode();
+  const username = generateStudentUsername(params.name);
+  const tempPassword = generateTempPassword();
+  const salt = makeSalt();
   db.runSync(
-    `INSERT INTO students (id, student_code, name, age, class_code, parent_account_id, therapist_account_id, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO students
+       (id, student_code, name, age, class_code, parent_account_id, therapist_account_id,
+        username, salt, password_hash, must_change_password, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id, code, params.name.trim(), params.age ?? null, params.classCode ?? null,
-    params.parentAccountId ?? null, params.therapistAccountId ?? null, new Date().toISOString()
+    params.parentAccountId ?? null, params.therapistAccountId ?? null,
+    username, salt, hashPassword(tempPassword, salt), 1, new Date().toISOString()
   );
-  return getStudentById(id)!;
+  return { student: getStudentById(id)!, tempPassword };
 }
 
 export function linkStudentToParent(studentId: string, parentAccountId: string): void {

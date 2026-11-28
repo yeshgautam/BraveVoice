@@ -120,7 +120,7 @@ function AllSetBody() {
               age: age ?? null,
               classCode: therapist?.classCode ?? null,
               therapistAccountId: therapist?.id ?? null,
-            });
+            }).student;
           }
           signInChild(student);
           router.replace('/home');

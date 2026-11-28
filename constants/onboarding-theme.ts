@@ -101,7 +101,7 @@ export const MAX_AGE = 12;
 /** Ages up to this default to Little Voices (young mode); older ages to Big Voices. */
 export const LITTLE_VOICES_MAX_AGE = 7;
 
-export const CLASS_CODE_LENGTH = 8;
+export const CLASS_CODE_LENGTH = 7;
 /** Stub validity rule until the class-code API exists: any 7 letters/numbers. */
 export const CLASS_CODE_PATTERN = /^[A-Z0-9]{7}$/;
 
