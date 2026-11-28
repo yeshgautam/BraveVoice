@@ -1,9 +1,9 @@
 // Therapist dashboard — today's numbers and the caseload. Students who need attention are flagged;
 // tap a student to open their detail page.
 
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bouncy } from '@/components/app/glass';
@@ -12,7 +12,7 @@ import { OptionsMenu } from '@/components/app/options-menu';
 import { Card, CircleButton, Icon, IconName, Screen, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
-import { CloudStudent, createStudentCloud, listMyStudents } from '@/lib/accounts/cloud';
+import { CloudStudent, listMyStudents } from '@/lib/accounts/cloud';
 import { getSession } from '@/lib/accounts/session';
 import { shareText } from '@/lib/actions';
 
@@ -32,28 +32,15 @@ export default function TherapistDashboardScreen() {
     setStudents(await listMyStudents());
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh])
+  );
 
   const addStudent = useCallback(() => {
-    Alert.prompt?.('Add a student', "Enter the child's first name:", (name) => {
-      const trimmed = (name ?? '').trim();
-      if (!trimmed) return;
-      void (async () => {
-        try {
-          const student = await createStudentCloud(trimmed);
-          await refresh();
-          router.push({
-            pathname: '/therapist/student-created',
-            params: { name: trimmed, code: student.studentCode, classCode: student.classCode ?? '' },
-          });
-        } catch (e) {
-          Alert.alert('Could not add student', e instanceof Error ? e.message : 'Please try again.');
-        }
-      })();
-    });
-  }, [refresh, router]);
+    router.push('/therapist/add-student');
+  }, [router]);
 
   const SUMMARY: { key: string; value: string; label: string; icon: IconName; color: CandyKey }[] = [
     { key: 'students', value: `${students.length} Student${students.length === 1 ? '' : 's'}`, label: 'On your caseload', icon: 'users', color: 'blue' },
