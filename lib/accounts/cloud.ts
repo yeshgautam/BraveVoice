@@ -1,0 +1,189 @@
+// Cloud account layer (Supabase) — the real cross-device ecosystem. Therapists & parents are
+// Supabase Auth users; students are rows identified by their code. Row-Level Security on the
+// backend scopes every read. This replaces the local-only SQLite accounts for networked features.
+
+import { emailForUsername, supabase } from '@/lib/supabase';
+
+export type CloudRole = 'parent' | 'therapist';
+export type CloudProfile = {
+  id: string;
+  role: CloudRole;
+  username: string;
+  displayName: string;
+  classCode: string | null;
+  teacherNumber: number | null;
+};
+export type CloudStudent = {
+  id: string;
+  name: string;
+  studentCode: string;
+  classCode: string | null;
+  therapistId: string | null;
+  parentId: string | null;
+};
+
+type Row = Record<string, unknown>;
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+const SAFE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const pad2 = (n: number) => String(Math.abs(Math.trunc(n)) % 100).padStart(2, '0');
+function initials(name: string): string {
+  const p = name.trim().toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean);
+  if (p.length >= 2) return `${p[0][0]}${p[1][0]}`;
+  const w = p[0] ?? '';
+  return (w.slice(0, 2) || 'ST').padEnd(2, 'X');
+}
+/** Structured student code T<teacher#><initials><2 digits>, e.g. T01YG22. */
+function makeStudentCode(name: string, teacherNumber: number | null): string {
+  return `T${pad2(teacherNumber ?? 0)}${initials(name)}${pad2(Math.floor(Math.random() * 100))}`;
+}
+
+const toProfile = (r: Row): CloudProfile => ({
+  id: str(r.id),
+  role: str(r.role) as CloudRole,
+  username: str(r.username),
+  displayName: str(r.display_name),
+  classCode: strOrNull(r.class_code),
+  teacherNumber: numOrNull(r.teacher_number),
+});
+const toStudent = (r: Row): CloudStudent => ({
+  id: str(r.id),
+  name: str(r.name),
+  studentCode: str(r.student_code),
+  classCode: strOrNull(r.class_code),
+  therapistId: strOrNull(r.therapist_id),
+  parentId: strOrNull(r.parent_id),
+});
+
+/* -------------------------------- auth -------------------------------- */
+
+/** Create a therapist/parent account and its profile (class code + teacher number assigned
+ *  server-side for therapists). Signs the new user in. */
+export async function cloudSignUp(
+  role: CloudRole,
+  username: string,
+  password: string,
+  displayName: string
+): Promise<CloudProfile> {
+  const { error: signErr } = await supabase.auth.signUp({ email: emailForUsername(username), password });
+  if (signErr) {
+    throw new Error(/registered|already/i.test(signErr.message) ? 'That username is already taken.' : signErr.message);
+  }
+  const { data, error } = await supabase.rpc('setup_profile', {
+    p_role: role,
+    p_username: username,
+    p_display_name: displayName,
+  });
+  if (error) throw new Error(error.message);
+  return toProfile(data as Row);
+}
+
+/** Sign in a therapist/parent by username + password. Returns the profile, or null if wrong. */
+export async function cloudSignIn(username: string, password: string): Promise<CloudProfile | null> {
+  const { error } = await supabase.auth.signInWithPassword({ email: emailForUsername(username), password });
+  if (error) return null;
+  return getMyProfile();
+}
+
+export async function getMyProfile(): Promise<CloudProfile | null> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return null;
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', u.user.id).maybeSingle();
+  if (error || !data) return null;
+  return toProfile(data as Row);
+}
+
+export async function cloudSignOut(): Promise<void> {
+  await supabase.auth.signOut();
+}
+
+export async function updateMyPassword(password: string): Promise<void> {
+  await supabase.auth.updateUser({ password });
+}
+
+/* ------------------------------ students ------------------------------ */
+
+/** Therapist adds a student (server-stored, RLS-scoped to them). Returns the new student with its
+ *  structured code. Retries on the rare code collision. */
+export async function createStudentCloud(name: string): Promise<CloudStudent> {
+  const me = await getMyProfile();
+  if (!me || me.role !== 'therapist') throw new Error('Only a therapist can add students.');
+  for (let tries = 0; tries < 12; tries++) {
+    const code = makeStudentCode(name, me.teacherNumber);
+    const { data, error } = await supabase
+      .from('students')
+      .insert({ name: name.trim(), student_code: code, class_code: me.classCode, therapist_id: me.id })
+      .select()
+      .single();
+    if (!error && data) return toStudent(data as Row);
+    if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+  }
+  throw new Error('Could not generate a unique code — please try again.');
+}
+
+/** The signed-in therapist's (or parent's) students, via RLS. */
+export async function listMyStudents(): Promise<CloudStudent[]> {
+  const { data, error } = await supabase.from('students').select('*').order('created_at');
+  if (error || !data) return [];
+  return (data as Row[]).map(toStudent);
+}
+
+/* ------------------------- codes (student side) ----------------------- */
+
+/** Validate a class code OR student code (used when joining/signing in). Cross-device. */
+export async function findClassCloud(code: string): Promise<{ classCode: string | null; therapistName: string | null } | null> {
+  const { data, error } = await supabase.rpc('find_class', { p_code: code });
+  const rows = (data as Row[]) ?? [];
+  if (error || !rows.length) return null;
+  return { classCode: strOrNull(rows[0].class_code), therapistName: strOrNull(rows[0].therapist_name) };
+}
+
+/** Look up a student by their code (sign in with just a code). */
+export async function studentByCodeCloud(code: string): Promise<{
+  id: string; name: string; studentCode: string; classCode: string | null; therapistName: string | null;
+} | null> {
+  const { data, error } = await supabase.rpc('student_by_code', { p_code: code });
+  const rows = (data as Row[]) ?? [];
+  if (error || !rows.length) return null;
+  const r = rows[0];
+  return {
+    id: str(r.id),
+    name: str(r.name),
+    studentCode: str(r.student_code),
+    classCode: strOrNull(r.class_code),
+    therapistName: strOrNull(r.therapist_name),
+  };
+}
+
+/* ---------------------------- sessions/sync --------------------------- */
+
+/** Upload one practice session (student authorizes via their code). */
+export async function recordSessionCloud(
+  studentCode: string,
+  classCode: string | null,
+  stars: number,
+  durationMs: number,
+  metrics: unknown
+): Promise<boolean> {
+  const { error } = await supabase.rpc('record_session', {
+    p_student_code: studentCode,
+    p_class_code: classCode,
+    p_stars: stars,
+    p_duration_ms: durationMs,
+    p_metrics: metrics ?? {},
+  });
+  return !error;
+}
+
+/** A student's sessions for the therapist/parent dashboard (RLS-scoped). Newest first. */
+export async function sessionsForStudentCloud(studentCode: string): Promise<Row[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('*')
+    .eq('student_code', studentCode)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return data as Row[];
+}
