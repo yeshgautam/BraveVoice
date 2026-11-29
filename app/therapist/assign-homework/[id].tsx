@@ -50,7 +50,7 @@ export default function AssignHomeworkScreen() {
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('All');
   const [reps, setReps] = useState(10);
   const [activity, setActivity] = useState('Practice'); // a game name, or 'Practice'
-  const [grading, setGrading] = useState<'fin' | 'self' | null>(null);
+  const [grading, setGrading] = useState<'fin' | 'self' | 'choice' | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   useEffect(() => {
@@ -189,7 +189,7 @@ export default function AssignHomeworkScreen() {
             <Half
               icon="sparkle"
               title="Fin checks"
-              sub="The app grades each try"
+              sub="The app grades"
               active={grading === 'fin'}
               onPress={() => setGrading('fin')}
             />
@@ -197,9 +197,17 @@ export default function AssignHomeworkScreen() {
             <Half
               icon="check"
               title="Self check"
-              sub="The child marks their own"
+              sub="Child marks it"
               active={grading === 'self'}
               onPress={() => setGrading('self')}
+            />
+            <View style={[styles.divider, { backgroundColor: t.hairline }]} />
+            <Half
+              icon="person"
+              title="Choice"
+              sub="Child picks"
+              active={grading === 'choice'}
+              onPress={() => setGrading('choice')}
             />
           </View>
         </View>

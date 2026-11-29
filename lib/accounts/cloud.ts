@@ -242,7 +242,7 @@ export type HomeworkItem = {
   difficulty: string;
   repetitions: number;
   game: string; // a game name, or 'Practice'
-  grading?: 'fin' | 'self'; // how the child's attempts are graded
+  grading?: 'fin' | 'self' | 'choice'; // fin = app grades, self = child grades, choice = child picks
 };
 export type CloudHomework = {
   id: string;
