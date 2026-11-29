@@ -10,7 +10,7 @@ import { Fonts } from '@/constants/theme';
 import { DIFFICULTY_TIERS, STRATEGIES, useStrategy } from '@/contexts/strategy-context';
 
 export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy, difficultyTier, setDifficultyTier } =
+  const { activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy, difficultyTier, setDifficultyTier, locked } =
     useStrategy();
 
   return (
@@ -24,24 +24,32 @@ export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; 
         <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
         <View style={styles.sheet}>
           <Text style={styles.title}>Choose a Strategy</Text>
+          {locked ? (
+            <Text style={styles.lockedBanner}>🔒 Your therapist set this strategy — it&apos;s locked for this practice.</Text>
+          ) : null}
           <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
-            <Pressable
-              key="all"
-              style={({ pressed }) => [styles.card, anyStrategy && styles.cardActive, pressed && styles.pressed]}
-              onPress={() => setAnyStrategy(true)}>
-              <Text style={styles.cardIcon}>✨</Text>
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardLabel}>All strategies</Text>
-                <Text style={styles.cardDescription}>Use any strategy you know — any one counts</Text>
-              </View>
-              {anyStrategy && <Text style={styles.check}>✓</Text>}
-            </Pressable>
+            {!locked ? (
+              <Pressable
+                key="all"
+                style={({ pressed }) => [styles.card, anyStrategy && styles.cardActive, pressed && styles.pressed]}
+                onPress={() => setAnyStrategy(true)}>
+                <Text style={styles.cardIcon}>✨</Text>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardLabel}>All strategies</Text>
+                  <Text style={styles.cardDescription}>Use any strategy you know — any one counts</Text>
+                </View>
+                {anyStrategy && <Text style={styles.check}>✓</Text>}
+              </Pressable>
+            ) : null}
             {STRATEGIES.map((s) => {
               const active = !anyStrategy && activeStrategy === s.key;
+              // When locked, only the assigned strategy is shown.
+              if (locked && !active) return null;
               return (
                 <Pressable
                   key={s.key}
-                  style={({ pressed }) => [styles.card, active && styles.cardActive, pressed && styles.pressed]}
+                  disabled={locked}
+                  style={({ pressed }) => [styles.card, active && styles.cardActive, pressed && !locked && styles.pressed]}
                   onPress={() => {
                     setAnyStrategy(false);
                     setActiveStrategy(s.key);
@@ -51,7 +59,7 @@ export function StrategySwitcherModal({ visible, onClose }: { visible: boolean; 
                     <Text style={styles.cardLabel}>{s.label}</Text>
                     <Text style={styles.cardDescription}>{s.description}</Text>
                   </View>
-                  {active && <Text style={styles.check}>✓</Text>}
+                  {active && <Text style={styles.check}>{locked ? '🔒' : '✓'}</Text>}
                 </Pressable>
               );
             })}
@@ -106,6 +114,16 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
     marginBottom: 14,
+  },
+  lockedBanner: {
+    fontFamily: Fonts.rounded,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFE9A8',
+    backgroundColor: 'rgba(255,233,168,0.12)',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
   },
   list: {
     flexGrow: 0,

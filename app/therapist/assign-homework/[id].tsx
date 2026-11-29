@@ -96,6 +96,7 @@ export default function AssignHomeworkScreen() {
 
   const label = getRosterName(student.studentCode) || student.studentCode;
   const canAssign = selected.size > 0 && grading != null && !saving;
+  const isGame = activity !== 'Practice' && activity !== 'Any'; // a specific game is chosen
 
   const assign = async () => {
     if (!canAssign) return;
@@ -166,18 +167,26 @@ export default function AssignHomeworkScreen() {
           <View style={styles.splitBox}>
             <Half
               icon="games"
-              title={activity !== 'Practice' ? activity : 'Choose a game'}
-              sub="Pick from all games"
-              active={activity !== 'Practice'}
+              title={isGame ? activity : 'Choose a game'}
+              sub="Pick from games"
+              active={isGame}
               onPress={() => setPickerOpen(true)}
             />
             <View style={[styles.divider, { backgroundColor: t.hairline }]} />
             <Half
               icon="mic"
               title="Practice"
-              sub="Free speech practice"
+              sub="Practice mode"
               active={activity === 'Practice'}
               onPress={() => setActivity('Practice')}
+            />
+            <View style={[styles.divider, { backgroundColor: t.hairline }]} />
+            <Half
+              icon="star"
+              title="Any"
+              sub="Child picks"
+              active={activity === 'Any'}
+              onPress={() => setActivity('Any')}
             />
           </View>
         </View>

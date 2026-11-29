@@ -4,7 +4,7 @@
 // this codebase (see game-settings-context.tsx) this resets
 // on app restart rather than persisting silently-wrong assumptions across sessions.
 
-import { createContext, ReactNode, useContext, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useState } from 'react';
 
 export type Strategy = 'easyOnset' | 'lightContact' | 'slowSpeech' | 'stretchySpeech' | 'cancellation';
 /** What the child is being asked to use: one specific strategy, or 'all' (any strategy counts). */
@@ -50,20 +50,52 @@ type StrategyContextValue = {
   strategyChoice: StrategyChoice;
   difficultyTier: DifficultyTier;
   setDifficultyTier: (tier: DifficultyTier) => void;
+  /** When the therapist assigns a strategy via homework, it's locked — the child can't change it. */
+  locked: boolean;
+  /** Lock to a specific assigned strategy (sets it active + exits "all" mode). */
+  lockStrategy: (strategy: Strategy) => void;
+  /** Release the lock (e.g. free practice, or "Child's choice" homework). */
+  clearLock: () => void;
 };
 
 const StrategyContext = createContext<StrategyContextValue | null>(null);
 
 export function StrategyProvider({ children }: { children: ReactNode }) {
-  const [activeStrategy, setActiveStrategy] = useState<Strategy>('easyOnset');
+  const [activeStrategy, setActiveStrategyState] = useState<Strategy>('easyOnset');
   // Default to "all" so a child can use whichever strategy they know; pick a specific one to drill it.
-  const [anyStrategy, setAnyStrategy] = useState(true);
+  const [anyStrategy, setAnyStrategyState] = useState(true);
   const [difficultyTier, setDifficultyTier] = useState<DifficultyTier>('word');
+  const [locked, setLocked] = useState(false);
   const strategyChoice: StrategyChoice = anyStrategy ? 'all' : activeStrategy;
+
+  // While locked, the child can't change the strategy — only lockStrategy/clearLock may.
+  const setActiveStrategy = (s: Strategy) => {
+    if (!locked) setActiveStrategyState(s);
+  };
+  const setAnyStrategy = (on: boolean) => {
+    if (!locked) setAnyStrategyState(on);
+  };
+  const lockStrategy = useCallback((s: Strategy) => {
+    setActiveStrategyState(s);
+    setAnyStrategyState(false);
+    setLocked(true);
+  }, []);
+  const clearLock = useCallback(() => setLocked(false), []);
 
   return (
     <StrategyContext.Provider
-      value={{ activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy, strategyChoice, difficultyTier, setDifficultyTier }}>
+      value={{
+        activeStrategy,
+        setActiveStrategy,
+        anyStrategy,
+        setAnyStrategy,
+        strategyChoice,
+        difficultyTier,
+        setDifficultyTier,
+        locked,
+        lockStrategy,
+        clearLock,
+      }}>
       {children}
     </StrategyContext.Provider>
   );

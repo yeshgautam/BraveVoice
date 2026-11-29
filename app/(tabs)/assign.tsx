@@ -3,7 +3,7 @@
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ProgressBar } from '@/components/app/grownup';
@@ -14,23 +14,51 @@ import { useAppTheme } from '@/constants/app-theme';
 import { GAME_BY_ID } from '@/constants/games';
 import { useHomework } from '@/contexts/homework-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { Strategy, useStrategy } from '@/contexts/strategy-context';
+import { HomeworkChallenge } from '@/lib/session-sync/types';
 
 const slug = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+// Map an assigned strategy's display name to the in-game strategy key (to lock it).
+const STRATEGY_BY_NAME: Record<string, Strategy> = {
+  'Easy Onset': 'easyOnset',
+  'Slow Speech': 'slowSpeech',
+  'Stretchy Speech': 'stretchySpeech',
+  'Light Contact': 'lightContact',
+  Cancellations: 'cancellation',
+  Cancellation: 'cancellation',
+};
 
 export default function AssignScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { challenges, loading, refresh } = useHomework();
   const { therapistName } = useOnboarding();
+  const { lockStrategy, clearLock } = useStrategy();
 
   // Re-pull on focus — the provider loads at launch before the student has signed in.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
 
-  const play = (gameName: string) => {
-    const id = slug(gameName);
-    if (GAME_BY_ID[id]) router.push(`/game-setup/${id}`);
-    else router.push('/games');
+  const play = (c: HomeworkChallenge) => {
+    // Lock the assigned strategy so the child can't change it in-game ('Child's choice' frees it).
+    const key = STRATEGY_BY_NAME[c.strategy];
+    if (key) lockStrategy(key);
+    else clearLock();
+
+    if (c.game === 'Practice') {
+      router.push('/practice-session');
+    } else if (c.game === 'Any') {
+      Alert.alert('How do you want to practice?', undefined, [
+        { text: 'Play a game', onPress: () => router.push('/games') },
+        { text: 'Practice', onPress: () => router.push('/practice-session') },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    } else {
+      const id = slug(c.game);
+      if (GAME_BY_ID[id]) router.push(`/game-setup/${id}`);
+      else router.push('/games');
+    }
   };
 
   return (
@@ -55,7 +83,7 @@ export default function AssignScreen() {
             const done = c.status === 'completed' || c.progress >= 1;
             return (
               <Animated.View key={`${c.game}-${c.strategy}-${i}`} entering={FadeInDown.delay(i * 50).springify().damping(14)}>
-                <Bouncy onPress={() => play(c.game)} accessibilityLabel={`Play ${c.game}`}>
+                <Bouncy onPress={() => play(c)} accessibilityLabel={`Play ${c.game}`}>
                   <Card style={styles.row}>
                     <View style={[styles.badge, { backgroundColor: done ? '#22A55B' : t.accentSoft }]}>
                       <Icon name={done ? 'check' : 'games'} size={26} color={done ? '#FFFFFF' : t.accent} strokeWidth={2.6} />

@@ -4,8 +4,8 @@
 // cards wiggle when hovered and somersault when tapped.
 
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -29,6 +29,7 @@ import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CANDY, CandyKey, useAppTheme } from '@/constants/app-theme';
 import { GAMES } from '@/constants/games';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { useStrategy } from '@/contexts/strategy-context';
 import { currentStudentCode } from '@/lib/accounts/session';
 import { CategoryKey, useProgress } from '@/contexts/progress-context';
 
@@ -129,6 +130,9 @@ export default function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { username, therapistName } = useOnboarding();
+  const { clearLock } = useStrategy();
+  // Back at the hub = not in an assigned-homework game anymore, so release any strategy lock.
+  useFocusEffect(useCallback(() => clearLock(), [clearLock]));
   const { streakDays, todayXP, categoryProgress } = useProgress();
   const [routine, setRoutine] = useState(0);
   const [filter, setFilter] = useState('All');
