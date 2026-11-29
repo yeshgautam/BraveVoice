@@ -64,7 +64,7 @@ export default function ParentHomeScreen() {
     );
   }
 
-  const childName = child?.name ?? 'your child';
+  const childName = child?.name || 'your child';
   const hw = p.homework.flatMap((h) =>
     h.items.map((it, idx) => ({
       key: `${h.id}-${idx}`,

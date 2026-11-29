@@ -200,7 +200,7 @@ export const GAME_OPTIONS: Record<string, string[]> = {
   'light-contact': ['Bingo', 'Find the Penguin'],
 };
 
-export const DIFFICULTY_LEVELS = ['Words', 'Phrases', 'Sentences'] as const;
+export const DIFFICULTY_LEVELS = ['All', 'Words', 'Phrases', 'Sentences'] as const;
 export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 
 export const WEEKLY_CLASS_AVERAGE = [65, 68, 71, 74, 78, 80, 82];

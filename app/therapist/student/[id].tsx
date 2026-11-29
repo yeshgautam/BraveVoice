@@ -10,6 +10,7 @@ import { Avatar, BigButton, BRAND, GREEN, Label, ProgressBar } from '@/component
 import { Card, Icon, Screen, Segmented, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { CloudSession, CloudStudent, getStudentByIdCloud, studentSessionsCloud } from '@/lib/accounts/cloud';
+import { getRosterName } from '@/lib/session-sync/database';
 
 type DetailTab = 'overview' | 'progress' | 'history';
 
@@ -111,7 +112,7 @@ export default function StudentDetailScreen() {
 
   return (
     <Screen
-      title={student.name}
+      title={getRosterName(student.studentCode) || student.studentCode}
       subtitle={`Code ${student.studentCode}`}
       back>
       <View style={{ marginBottom: 22 }}>
@@ -130,7 +131,7 @@ export default function StudentDetailScreen() {
         <Animated.View entering={FadeInDown.springify().damping(14)}>
           <View style={styles.top}>
             <Card style={styles.score} tint="blue">
-              <Avatar initials={student.name.slice(0, 2).toUpperCase()} size={70} color="blue" />
+              <Avatar initials={(getRosterName(student.studentCode) || student.studentCode).slice(0, 2).toUpperCase()} size={70} color="blue" />
               <T size={64} weight="fun" color={BRAND}>
                 {stats.count ? `${stats.avg}%` : '—'}
               </T>
@@ -187,7 +188,7 @@ export default function StudentDetailScreen() {
                 ))}
               </Card>
             ) : (
-              <Empty text={`${student.name} hasn't played yet. Share their code so they can log in and practice!`} />
+              <Empty text="No sessions yet. Share their code so they can sign in and practice!" />
             )}
           </View>
 

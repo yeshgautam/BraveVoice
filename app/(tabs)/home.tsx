@@ -29,6 +29,7 @@ import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CANDY, CandyKey, useAppTheme } from '@/constants/app-theme';
 import { GAMES } from '@/constants/games';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { currentStudentCode } from '@/lib/accounts/session';
 import { CategoryKey, useProgress } from '@/contexts/progress-context';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -137,7 +138,8 @@ export default function HomeScreen() {
   const cardW = (inner - GAP * (columns - 1)) / columns;
   const shown = useMemo(() => TECHNIQUES.filter((x) => filter === 'All' || x.group === filter), [filter]);
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
-  const name = username.trim() || 'Brave Hero';
+  // Greet with the student's sign-in code (their identity in the app); fall back to a nickname.
+  const name = currentStudentCode() || username.trim() || 'Brave Hero';
 
   return (
     <View style={[styles.fill, { backgroundColor: t.bg }]}>

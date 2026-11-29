@@ -13,6 +13,7 @@ import { useOnboarding } from '@/contexts/onboarding-context';
 import { openEmail, shareText } from '@/lib/actions';
 import { getSession, signOut } from '@/lib/accounts/session';
 import { cloudDeleteMyAccount, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
+import { listRoster, rosterCsv } from '@/lib/session-sync/database';
 
 const PRIVACY_URL = 'https://bravevoice.app/privacy';
 const TERMS_URL = 'https://bravevoice.app/terms';
@@ -110,6 +111,23 @@ export default function TherapistSettingsScreen() {
           </View>
         </Card>
       </View>
+
+      <Section label="Student roster" color="blue">
+        <Card>
+          <Row
+            icon="copy"
+            title="Export student roster (CSV)"
+            subtitle="Your private name ↔ code list — kept only on this device, never in the cloud"
+            onPress={() => {
+              if (listRoster().length === 0) {
+                Alert.alert('No students yet', 'Add a student first to build your roster.');
+                return;
+              }
+              shareText(rosterCsv(), 'BraveVoice student roster');
+            }}
+          />
+        </Card>
+      </Section>
 
       <Section label="Account" color="green">
         <Card>

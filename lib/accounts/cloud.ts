@@ -129,9 +129,11 @@ export async function createStudentCloud(name: string): Promise<CloudStudent> {
   if (!me || me.role !== 'therapist') throw new Error('Only a therapist can add students.');
   for (let tries = 0; tries < 12; tries++) {
     const code = makeStudentCode(name, me.teacherNumber);
+    // The child's name is NEVER stored in the cloud — only the code. The typed name is used here
+    // just to derive the code's initials, and kept in the therapist's device-only roster.
     const { data, error } = await supabase
       .from('students')
-      .insert({ name: name.trim(), student_code: code, class_code: me.classCode, therapist_id: me.id })
+      .insert({ name: '', student_code: code, class_code: me.classCode, therapist_id: me.id })
       .select()
       .single();
     if (!error && data) return toStudent(data as Row);
@@ -235,7 +237,13 @@ export async function getStudentByIdCloud(id: string): Promise<CloudStudent | nu
 
 /* ------------------------------ homework ------------------------------ */
 
-export type HomeworkItem = { technique: string; difficulty: string; repetitions: number; game: string };
+export type HomeworkItem = {
+  technique: string;
+  difficulty: string;
+  repetitions: number;
+  game: string; // a game name, or 'Practice'
+  grading?: 'fin' | 'self'; // how the child's attempts are graded
+};
 export type CloudHomework = {
   id: string;
   items: HomeworkItem[];

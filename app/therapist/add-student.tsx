@@ -11,6 +11,7 @@ import { Card, Screen, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
 import { useAppTheme } from '@/constants/app-theme';
 import { CloudStudent, createStudentCloud } from '@/lib/accounts/cloud';
+import { saveRosterEntry } from '@/lib/session-sync/database';
 import { shareText } from '@/lib/actions';
 
 export default function AddStudentScreen() {
@@ -26,6 +27,7 @@ export default function AddStudentScreen() {
     setBusy(true);
     try {
       const created = await createStudentCloud(trimmed);
+      saveRosterEntry(created.studentCode, trimmed); // device-only name↔code (not synced)
       setStudent(created); // triggers the reveal animation
     } catch (e) {
       setBusy(false);
@@ -34,6 +36,7 @@ export default function AddStudentScreen() {
   };
 
   const previewInitials = name.trim().slice(0, 2).toUpperCase() || 'YG';
+  const firstName = name.trim().split(/\s+/)[0] || 'Student';
 
   return (
     <Screen title="Add a student" subtitle="Create a student and get their sign-in code to share." back>
@@ -73,7 +76,7 @@ export default function AddStudentScreen() {
         <Animated.View entering={ZoomIn.springify().damping(13).delay(180)}>
           <Card padded style={styles.reveal} tint="teal">
             <T size={15} weight="bold" color={t.subtext}>
-              {student.name.split(/\s+/)[0]}&apos;S SIGN-IN CODE
+              {firstName}&apos;S SIGN-IN CODE
             </T>
             <T size={52} weight="fun" color={t.accent} style={styles.code}>
               {student.studentCode}
@@ -88,7 +91,7 @@ export default function AddStudentScreen() {
               <BigButton
                 label="Share code"
                 icon="share"
-                onPress={() => shareText(`${student.name.split(/\s+/)[0]}'s BraveVoice code: ${student.studentCode}`, 'Student code')}
+                onPress={() => shareText(`${firstName}'s BraveVoice code: ${student.studentCode}`, 'Student code')}
               />
             </View>
             <View style={{ flex: 1 }}>

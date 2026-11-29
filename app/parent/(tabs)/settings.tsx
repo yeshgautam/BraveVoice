@@ -27,7 +27,7 @@ export default function ParentSettingsScreen() {
   const session = getSession();
   const account = session?.role === 'parent' ? session.account : null;
   const { child, reload } = useMyStudents();
-  const childName = child?.name ?? 'your child';
+  const childName = child?.name || 'your child';
   const modeLabel = mode === 'older' ? 'Big Voices' : 'Little Voices';
 
   const editProfile = () =>

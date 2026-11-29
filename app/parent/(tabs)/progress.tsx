@@ -29,7 +29,7 @@ export default function ParentProgressScreen() {
   const { child } = useMyStudents();
   const p = useChildProgress(child?.studentCode);
   const chartW = Math.min(width, 1180) - 80 - 48;
-  const childName = child?.name ?? 'your child';
+  const childName = child?.name || 'your child';
 
   if (!child) {
     return (

@@ -53,6 +53,15 @@ db.execSync(`
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   );
+
+  -- Device-only roster: maps a student's code to the name the therapist typed. The name is NEVER
+  -- sent to the cloud (the cloud stores only the code). This is the therapist's private reference,
+  -- exportable as a CSV "spreadsheet". Lives only on the device that created the students.
+  CREATE TABLE IF NOT EXISTS student_roster (
+    code TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `);
 
 type SessionRecordRow = {
@@ -262,4 +271,36 @@ export function getIdentityValue(key: string): string | null {
 
 export function setIdentityValue(key: string, value: string): void {
   db.runSync('INSERT OR REPLACE INTO app_identity (key, value) VALUES (?, ?)', key, value);
+}
+
+/* ----------------- student roster (device-only; never synced) ----------------- */
+
+export type RosterEntry = { code: string; name: string; created_at: string };
+
+/** Remember the typed name for a student code on THIS device only. */
+export function saveRosterEntry(code: string, name: string): void {
+  db.runSync(
+    'INSERT OR REPLACE INTO student_roster (code, name, created_at) VALUES (?, ?, ?)',
+    code,
+    name,
+    new Date().toISOString()
+  );
+}
+
+/** The name the therapist typed for a code, if this device created it. */
+export function getRosterName(code: string): string | null {
+  if (!code) return null;
+  const row = db.getFirstSync<{ name: string }>('SELECT name FROM student_roster WHERE code = ?', code);
+  return row?.name ?? null;
+}
+
+export function listRoster(): RosterEntry[] {
+  return db.getAllSync<RosterEntry>('SELECT code, name, created_at FROM student_roster ORDER BY created_at');
+}
+
+/** The roster as CSV text (for the therapist's "spreadsheet"). */
+export function rosterCsv(): string {
+  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const rows = listRoster();
+  return 'Code,Name\n' + rows.map((r) => `${r.code},${esc(r.name)}`).join('\n');
 }
