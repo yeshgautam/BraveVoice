@@ -20,7 +20,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { DText, KeyIcon, LockIcon, TextLink, useBox, useCanvas } from '@/components/onboarding/design-kit';
 import { FinLoader } from '@/components/onboarding/onboarding-animations';
-import { BV, CLASS_CODE_LENGTH } from '@/constants/onboarding-theme';
+import { BV, CLASS_CODE_LENGTH, STUDENT_CODE_LENGTH } from '@/constants/onboarding-theme';
 import { getAssignmentFor } from '@/src/data/practiceAssignments';
 import { findClassCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
 import { finSpeak } from '@/lib/fin-voice';
@@ -28,13 +28,36 @@ import { finSpeak } from '@/lib/fin-voice';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /* ================================================================== */
-/* CLASS CODE STEP                                                  */
+/* GENERIC OTP CODE STEP (class code = 7 boxes, student code = 9)    */
 /* ================================================================== */
 
 type Status = 'typing' | 'checking' | 'success' | 'fail';
 
+type CodeStepProps = {
+  length: number;
+  title: string;
+  subtitle: string;
+  successTitle?: string;
+  successSubtitle?: string;
+  /** Resolve true if the typed code is valid. */
+  validate: (code: string) => Promise<boolean>;
+  onVerified: (code: string) => void;
+  onSkip?: () => void;
+  failText?: string;
+};
+
 /** Renders inside an OnboardingCanvas; coordinates are mockup units. */
-export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: string) => void; onSkip: () => void }) {
+function CodeStep({
+  length,
+  title,
+  subtitle,
+  successTitle,
+  successSubtitle,
+  validate,
+  onVerified,
+  onSkip,
+  failText,
+}: CodeStepProps) {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const [code, setCode] = useState('');
@@ -59,10 +82,8 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
   const verify = async (v: string) => {
     setStatus('checking');
     Keyboard.dismiss();
-    // Cloud lookup — works across devices (a code made on the therapist's iPad validates here) —
-    // plus the built-in demo assignment. A made-up code is rejected.
-    const [stu, cls] = await Promise.all([studentByCodeCloud(v), findClassCloud(v)]);
-    if (stu || cls || getAssignmentFor(v)) {
+    const ok = await validate(v);
+    if (ok) {
       setStatus('success');
       finSpeak('code_success');
       later(() => onVerified(v), 1500); // auto-advance
@@ -84,48 +105,28 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
     const v = raw
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '')
-      .slice(0, CLASS_CODE_LENGTH);
+      .slice(0, length);
     setCode(v);
     if (status === 'fail') setStatus('typing');
-    // Verify once the boxes are full (or a demo code matches).
-    if (v.length === CLASS_CODE_LENGTH || getAssignmentFor(v)) {
+    if (v.length === length) {
       void verify(v);
     }
   };
 
   const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
 
-  if (status === 'success') return <ClassCodeSuccess />;
+  if (status === 'success') {
+    return <CodeSuccess title={successTitle ?? "You're in!"} subtitle={successSubtitle ?? 'Your code is verified'} />;
+  }
 
-  const L = landscape
-    ? {
-        cx: 1000,
-        width: 2000,
-        key: 420,
-        title: 530,
-        sub: 615,
-        row: 680,
-        boxW: 170,
-        boxH: 210,
-        gap: 30,
-        status: 960,
-        skip: 1060,
-      }
-    : {
-        cx: 750,
-        width: 1500,
-        key: 620,
-        title: 740,
-        sub: 830,
-        row: 910,
-        boxW: 160,
-        boxH: 210,
-        gap: 22,
-        status: 1220,
-        skip: 1330,
-      };
-  const rowW = L.boxW * CLASS_CODE_LENGTH + L.gap * (CLASS_CODE_LENGTH - 1);
-  const activeIx = Math.min(code.length, CLASS_CODE_LENGTH - 1);
+  const base = landscape
+    ? { cx: 1000, width: 2000, key: 420, title: 530, sub: 615, row: 680, boxW: 170, boxH: 210, gap: 30, status: 960, skip: 1060, maxRow: 1760 }
+    : { cx: 750, width: 1500, key: 620, title: 740, sub: 830, row: 910, boxW: 160, boxH: 210, gap: 22, status: 1220, skip: 1330, maxRow: 1360 };
+  // Shrink box width when there are more boxes (9-char student code) so the row still fits.
+  const boxW = Math.min(base.boxW, (base.maxRow - base.gap * (length - 1)) / length);
+  const L = { ...base, boxW };
+  const rowW = L.boxW * length + L.gap * (length - 1);
+  const activeIx = Math.min(code.length, length - 1);
 
   return (
     <>
@@ -134,23 +135,23 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
       </View>
       <View style={box(0, L.title - 60, L.width, 120)}>
         <DText size={88} font="title" align="center">
-          Enter your class code
+          {title}
         </DText>
       </View>
       <View style={box(0, L.sub - 28, L.width, 56)}>
         <DText size={38} color={BV.subtext} align="center">
-          From your therapist
+          {subtitle}
         </DText>
       </View>
 
-      {/* One hidden input drives every box — far more reliable than five inputs. */}
+      {/* One hidden input drives every box — far more reliable than many inputs. */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Class code, ${code.length} of ${CLASS_CODE_LENGTH} characters entered`}
+        accessibilityLabel={`Code, ${code.length} of ${length} characters entered`}
         onPress={() => inputRef.current?.focus()}
         style={box(L.cx - rowW / 2, L.row, rowW, L.boxH)}>
         <Animated.View style={[StyleSheet.absoluteFill, rowStyle]}>
-          {Array.from({ length: CLASS_CODE_LENGTH }, (_, i) => {
+          {Array.from({ length }, (_, i) => {
             const active = i === activeIx && status === 'typing';
             const failed = status === 'fail';
             return (
@@ -179,10 +180,10 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
           autoCorrect={false}
           autoComplete="off"
           textContentType="oneTimeCode"
-          maxLength={CLASS_CODE_LENGTH}
+          maxLength={length}
           caretHidden
           style={styles.hiddenInput}
-          accessibilityLabel="Class code"
+          accessibilityLabel={title}
         />
       </Pressable>
 
@@ -197,13 +198,59 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
       {status === 'fail' ? (
         <View style={box(L.cx - 450, L.status - 50, 900, 100)}>
           <DText size={36} color={BV.coral} align="center">
-            Hmm, that code isn&apos;t right — ask your therapist to check it!
+            {failText ?? "Hmm, that code isn't right — ask your therapist to check it!"}
           </DText>
         </View>
       ) : null}
 
-      <TextLink label="Skip for now" onPress={onSkip} cx={L.cx} cy={L.skip} color={BV.primary} />
+      {onSkip ? <TextLink label="Skip for now" onPress={onSkip} cx={L.cx} cy={L.skip} color={BV.primary} /> : null}
     </>
+  );
+}
+
+/** Step 1: the class code (identifies the therapist's class). */
+export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: string) => void; onSkip: () => void }) {
+  return (
+    <CodeStep
+      length={CLASS_CODE_LENGTH}
+      title="Enter your class code"
+      subtitle="From your therapist"
+      successSubtitle="Your class code is verified"
+      validate={async (v) => !!(await findClassCloud(v)) || !!getAssignmentFor(v)}
+      onVerified={onVerified}
+      onSkip={onSkip}
+    />
+  );
+}
+
+/** Step 2: the student's own 9-char sign-in code. Optionally scoped to the class just entered. */
+export function StudentCodeStep({
+  classCode,
+  onVerified,
+  onSkip,
+}: {
+  classCode?: string;
+  onVerified: (code: string) => void;
+  onSkip?: () => void;
+}) {
+  return (
+    <CodeStep
+      length={STUDENT_CODE_LENGTH}
+      title="Enter your student code"
+      subtitle="Your own special code"
+      successTitle="Welcome!"
+      successSubtitle="You're all signed in"
+      failText="Hmm, that student code isn't right — check it with your therapist!"
+      validate={async (v) => {
+        const stu = await studentByCodeCloud(v);
+        if (!stu) return false;
+        // If a class code was entered, the student must belong to that class.
+        if (classCode && stu.classCode && stu.classCode.toUpperCase() !== classCode.toUpperCase()) return false;
+        return true;
+      }}
+      onVerified={onVerified}
+      onSkip={onSkip}
+    />
   );
 }
 
@@ -212,7 +259,7 @@ export function ClassCodeStep({ onVerified, onSkip }: { onVerified: (code: strin
 const CHECK_PATH = 'M16 38 L30 52 L56 22';
 const CHECK_LEN = 60; // length of the tick path: √(14²+14²) + √(26²+30²) ≈ 59.5
 
-function ClassCodeSuccess() {
+function CodeSuccess({ title, subtitle }: { title: string; subtitle: string }) {
   const { s } = useCanvas();
   const draw = useSharedValue(0);
   const pop = useSharedValue(0);
@@ -262,10 +309,10 @@ function ClassCodeSuccess() {
             </Svg>
           </View>
           <DText size={88} font="title" align="center">
-            You&apos;re in!
+            {title}
           </DText>
           <DText size={38} color={BV.subtext} align="center">
-            Your class code is verified
+            {subtitle}
           </DText>
           <View style={[styles.badge, { paddingHorizontal: 30 * s, paddingVertical: 16 * s, gap: 12 * s }]}>
             <LockIcon size={32 * s} color={BV.noteInk} />

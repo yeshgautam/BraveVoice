@@ -5,6 +5,7 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { ClassCodeStep } from '@/components/onboarding/launch-and-classcode';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { findClassCloud } from '@/lib/accounts/cloud';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -46,8 +47,11 @@ function ClassCodeBody() {
       <FinArt pose="idle" cx={landscape ? 255 : 185} bottom={landscape ? 1330 : 1760} width={landscape ? 243 : 231} jaw={jaw} />
       <ClassCodeStep
         onVerified={(code) => {
-          connectToTherapist(code);
-          router.push('/onboarding/class-code-connected');
+          void (async () => {
+            const cls = await findClassCloud(code);
+            connectToTherapist(code, cls?.therapistName ?? undefined);
+            router.push('/onboarding/student-code');
+          })();
         }}
         onSkip={() => router.push('/onboarding/all-set')}
       />

@@ -15,8 +15,7 @@ import {
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { studentByCodeCloud } from '@/lib/accounts/cloud';
-import { signInCloudStudent } from '@/lib/accounts/session';
+import { getSession, signInCloudStudent } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -108,19 +107,15 @@ function AllSetBody() {
         label="Let's play!"
         variant="green"
         fontSize={57}
-        onPress={async () => {
-          // If they entered their student code, become that student (works across devices via the
-          // cloud). Otherwise play as a code-less child (progress stays on this device).
-          const code = (classCode || '').trim();
-          if (code) {
-            const stu = await studentByCodeCloud(code);
-            if (stu) {
-              signInCloudStudent(stu);
-              router.replace('/home');
-              return;
-            }
+        onPress={() => {
+          // The student-code step already signed them in (cross-device via the cloud). If they
+          // skipped it, play as a code-less child (progress stays on this device).
+          const session = getSession();
+          const alreadyStudent =
+            session?.role === 'child' && !!(session.studentId || session.student?.studentCode);
+          if (!alreadyStudent) {
+            signInCloudStudent({ id: '', name: username || 'Me', studentCode: '', classCode: null });
           }
-          signInCloudStudent({ id: '', name: username || 'Me', studentCode: '', classCode: null });
           router.replace('/home');
         }}
         box={box(L.button.x, L.button.y, L.button.w, L.button.h)}

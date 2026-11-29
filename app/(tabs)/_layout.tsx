@@ -12,6 +12,7 @@ export const unstable_settings = { initialRouteName: 'home' };
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'home', title: 'Home', icon: 'home' },
   { name: 'practice', title: 'Practice', icon: 'mic' },
+  { name: 'assign', title: 'Assign', icon: 'clipboard' },
   { name: 'favorites', title: 'Favorites', icon: 'heart' },
   { name: 'library', title: 'Library', icon: 'book' },
   { name: 'games', title: 'Games', icon: 'games' },

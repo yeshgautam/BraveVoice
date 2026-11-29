@@ -27,7 +27,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-const SAFE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const SAFE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no O/0/I/1 mix-ups
 const pad2 = (n: number) => String(Math.abs(Math.trunc(n)) % 100).padStart(2, '0');
 function initials(name: string): string {
   const p = name.trim().toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean);
@@ -35,9 +35,11 @@ function initials(name: string): string {
   const w = p[0] ?? '';
   return (w.slice(0, 2) || 'ST').padEnd(2, 'X');
 }
-/** Structured student code T<teacher#><initials><2 digits>, e.g. T01YG22. */
+const randSafe = (n: number) =>
+  Array.from({ length: n }, () => SAFE[Math.floor(Math.random() * SAFE.length)]).join('');
+/** Structured 9-char student code: T<teacher#><initials><4 random>, e.g. T01YGK29R. */
 function makeStudentCode(name: string, teacherNumber: number | null): string {
-  return `T${pad2(teacherNumber ?? 0)}${initials(name)}${pad2(Math.floor(Math.random() * 100))}`;
+  return `T${pad2(teacherNumber ?? 0)}${initials(name)}${randSafe(4)}`;
 }
 
 const toProfile = (r: Row): CloudProfile => ({

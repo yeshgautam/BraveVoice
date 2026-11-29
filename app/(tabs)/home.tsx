@@ -127,7 +127,7 @@ export default function HomeScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { username } = useOnboarding();
+  const { username, therapistName } = useOnboarding();
   const { streakDays, todayXP, categoryProgress } = useProgress();
   const [routine, setRoutine] = useState(0);
   const [filter, setFilter] = useState('All');
@@ -161,7 +161,7 @@ export default function HomeScreen() {
                       Hey, {name}!
                     </T>
                     <T size={17} color="#4B3FA8">
-                      Ready for a brave day?
+                      {therapistName ? `In ${therapistName}'s class` : 'Ready for a brave day?'}
                     </T>
                   </View>
                   <View style={styles.heroFin}>

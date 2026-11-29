@@ -1,12 +1,14 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 
-import { findStudentByCode, findTherapistByClassCode, getAccountById } from '@/lib/accounts/store';
 import {
   getClassCode as getStoredClassCode,
   setClassCode as setStoredClassCode,
   getUsername as getStoredUsername,
   setUsername as setStoredUsername,
 } from '@/lib/session-sync/student-identity';
+import { getIdentityValue, setIdentityValue } from '@/lib/session-sync/database';
+
+const THERAPIST_NAME_KEY = 'therapistName';
 
 export type OnboardingRole = 'child' | 'parent' | 'therapist';
 export type OnboardingMode = 'young' | 'older';
@@ -32,7 +34,7 @@ type OnboardingContextValue = OnboardingState & {
   setUsername: (username: string) => void;
   setMode: (mode: OnboardingMode) => void;
   setClassCode: (code: string) => void;
-  connectToTherapist: (code: string) => void;
+  connectToTherapist: (code: string, resolvedTherapistName?: string) => void;
   resetOnboarding: () => void;
   setAge: (age: number | null) => void;
   toggleFocus: (focus: string) => void;
@@ -46,7 +48,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [username, setUsernameState] = useState(getStoredUsername);
   const [mode, setMode] = useState<OnboardingMode | null>(null);
   const [classCode, setClassCode] = useState(getStoredClassCode);
-  const [therapistName, setTherapistName] = useState<string | null>(null);
+  const [therapistName, setTherapistName] = useState<string | null>(() => getIdentityValue(THERAPIST_NAME_KEY) || null);
   const [age, setAge] = useState<number | null>(null);
   const [focuses, setFocuses] = useState<string[]>([]);
   const [authSession, setAuthSession] = useState<OnboardingAuthSession | null>(null);
@@ -59,15 +61,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     setStoredUsername(next);
   };
 
-  const connectToTherapist = (code: string) => {
+  // The real therapist name comes from the cloud lookup done on the join screens and is passed in.
+  const connectToTherapist = (code: string, resolvedTherapistName?: string) => {
     setClassCode(code);
     setStoredClassCode(code);
-    // Resolve the real therapist, whether they entered a class code or their own student code.
-    const student = findStudentByCode(code);
-    const therapist = student?.therapistAccountId
-      ? getAccountById(student.therapistAccountId)
-      : findTherapistByClassCode(code);
-    setTherapistName(therapist?.displayName ?? 'your therapist');
+    if (resolvedTherapistName) {
+      setTherapistName(resolvedTherapistName);
+      setIdentityValue(THERAPIST_NAME_KEY, resolvedTherapistName);
+    }
   };
 
   const resetOnboarding = () => {
@@ -77,6 +78,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     setClassCode('');
     setStoredClassCode('');
     setTherapistName(null);
+    setIdentityValue(THERAPIST_NAME_KEY, '');
     setAge(null);
     setFocuses([]);
     setAuthSession(null);

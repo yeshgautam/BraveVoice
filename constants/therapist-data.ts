@@ -190,12 +190,14 @@ export const STUTTERING_MODIFICATION_TECHNIQUES: FluencyTechnique[] = [
   },
 ];
 
+// Real games from the app (see constants/games.ts). A spread across techniques so the therapist
+// always picks a game that actually exists.
 export const GAME_OPTIONS: Record<string, string[]> = {
-  'easy-onset': ['Bubble Pop', 'Arctic Archery', 'Penguin Putt'],
-  'slow-speech': ['Glacier Glide', 'Arctic Connect', 'Ice Chess'],
-  'stretchy-speech': ['Rainbow Stretch', 'Ice Slingshot', 'Arctic Fishing'],
-  cancellations: ['Ice Chess Reset', 'Penguin Strike Again'],
-  'light-contact': ['Ice Card Tower', 'Arctic Jenga'],
+  'easy-onset': ['Bubble Pop', 'Feed Fin', 'Magic Word'],
+  'slow-speech': ['Board Game', 'Animal Race', 'Memory Match'],
+  'stretchy-speech': ['Word Scramble', 'Flash Cards', 'Spelling Sounds'],
+  cancellations: ['Tic-Tac-Toe', 'Four-in-a-Line'],
+  'light-contact': ['Bingo', 'Find the Penguin'],
 };
 
 export const DIFFICULTY_LEVELS = ['Words', 'Phrases', 'Sentences'] as const;

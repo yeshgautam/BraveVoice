@@ -105,6 +105,9 @@ export const CLASS_CODE_LENGTH = 7;
 /** Stub validity rule until the class-code API exists: any 7 letters/numbers. */
 export const CLASS_CODE_PATTERN = /^[A-Z0-9]{7}$/;
 
+/** Student sign-in code: 9 chars (T + teacher# + initials + 4 random), e.g. T01YGK29R. */
+export const STUDENT_CODE_LENGTH = 9;
+
 export type PickIcon = 'wind' | 'type' | 'waves' | 'gauge';
 export type PickOption = { value: string; icon: PickIcon; title: string; blurb: string; accent: string };
 

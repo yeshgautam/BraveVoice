@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { fetchHomework } from '@/lib/session-sync/homework-fetcher';
 import { getClassCode, getOrCreateStudentCode } from '@/lib/session-sync/student-identity';
@@ -18,7 +18,7 @@ export function HomeworkProvider({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<'server' | 'cache'>('cache');
   const [loading, setLoading] = useState(true);
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true);
     fetchHomework(getOrCreateStudentCode(), getClassCode())
       .then((result) => {
@@ -26,12 +26,11 @@ export function HomeworkProvider({ children }: { children: ReactNode }) {
         setSource(result.source);
       })
       .finally(() => setLoading(false));
-  };
+  }, []);
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [load]);
 
   return (
     <HomeworkContext.Provider value={{ challenges, source, loading, refresh: load }}>
