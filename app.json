@@ -18,7 +18,7 @@
       },
       "bundleIdentifier": "com.yeshgautam.BraveVoice",
       "runtimeVersion": {
-        "policy": "appVersion"
+        "policy": "fingerprint"
       }
     },
     "android": {
@@ -100,7 +100,7 @@
       "url": "https://u.expo.dev/f55d3693-e648-4a88-a40c-fd7c0dae6a92"
     },
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     }
   }
 }
