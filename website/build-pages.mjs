@@ -16,7 +16,7 @@ const footCols = [
   ['Product', [['/how-it-works.html', 'How it works'], ['/games.html', 'Games'], ['/stuttering.html', 'Stuttering'], ['/#worlds', 'Worlds']]],
   ['Company', [['/about.html', 'About'], ['/about.html#mission', 'Our mission'], ['/about.html#values', 'Our values']]],
   ['Resources', [['/parents.html', 'Parent center'], ['/therapists.html', 'Therapist center'], ['/resources.html', 'Learning library'], ['/resources.html#faq', 'FAQ']]],
-  ['Stay close', [['/#newsletter', 'The Brave Letter'], ['/resources.html#support', 'Support'], ['/resources.html#privacy', 'Privacy']]],
+  ['Stay close', [['/#newsletter', 'The Brave Letter'], ['/resources.html#support', 'Support'], ['/privacy.html', 'Privacy'], ['/terms.html', 'Terms']]],
 ];
 
 const head = (title, desc) => `<!doctype html>
@@ -337,6 +337,81 @@ page('resources.html', 'The Learning Library',
           <div class="bv-col"><h3>On this website</h3><ul><li>The newsletter stores only the email you give us, and you can unsubscribe anytime.</li><li>No children's voice recordings are collected here, full stop.</li></ul></div>
         </div>
         <p style="margin-top:18px"><span class="bvp-note">Full formal policies are in legal review and will be published here.</span></p>
+      </section>`);
+
+/* ---------- privacy ---------- */
+page('privacy.html', 'Privacy Policy',
+  'How BraveVoice handles your family’s information. In short: a child’s voice is analyzed on the device and never recorded or uploaded, and we never sell data or show ads.',
+  'BraveVoice privacy policy: on-device voice analysis (no recordings), the limited account and practice data we store, children’s privacy (COPPA), and how to delete your data.',
+  `      <section class="bv-section">
+        <p class="bvp-note">Last updated: November 2026</p>
+        <h2 class="bv-h2">The short version</h2>
+        <p class="bv-lead">BraveVoice is a stuttering-practice app for children ages 4 to 12. A child’s speech is analyzed on the device, in the moment — no audio is ever recorded, stored, or uploaded. We store only the small amount of account and practice information needed for a therapist or parent to follow a child’s progress. We do not sell data, we do not show ads, and we do not use third-party advertising or tracking.</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Information we collect</h2>
+        <div class="bv-cols">
+          <div class="bv-col"><h3>Your child’s voice</h3><ul><li>Speech is analyzed on the device while the mic button is held.</li><li>No audio recording is created, saved, or transmitted — none ever leaves the iPad.</li><li>We do not store transcripts of what a child says.</li></ul></div>
+          <div class="bv-col"><h3>Account information</h3><ul><li>For therapists and parents: a username, a display name, and a password (stored only as a secure hash). We do not require a personal email to use the app.</li><li>A therapist is assigned a class code; a student is given a sign-in code.</li></ul></div>
+          <div class="bv-col"><h3>Practice information</h3><ul><li>A student’s first name or nickname (entered by the adult who sets up the account).</li><li>Practice results only: stars, a fluency score, counts of disfluency types, which game and strategy were practiced, and assigned homework. No audio, no transcripts.</li></ul></div>
+          <div class="bv-col"><h3>This website</h3><ul><li>If you join The Brave Letter, we store the email address you give us and nothing more. You can unsubscribe anytime.</li><li>We do not collect children’s information on this website.</li></ul></div>
+        </div>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">How we use information</h2>
+        <p class="bv-lead">We use the limited information above only to run the service: to sign you in, to let a therapist or parent see a child’s practice progress and assign homework, and to keep the app working and secure. We do not use it for advertising, and we do not sell or rent it to anyone.</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Children’s privacy (COPPA)</h2>
+        <p class="bv-lead">BraveVoice is intended to be set up and supervised by an adult — a parent or a licensed speech-language therapist. That adult creates the child’s account and provides the only child information we store (a first name or nickname and practice results). Children do not enter personal details, and the app has no open chat, no social features, no in-app purchases, and no advertising. A parent or therapist can review or delete a child’s information at any time, or contact us at <a href="mailto:support@bravevoice.com">support@bravevoice.com</a>.</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Who we share it with</h2>
+        <p class="bv-lead">We use Supabase as our hosting and database provider to store account and practice data securely on our behalf; they process it only to provide that service. A child’s practice results are visible to the therapist and the linked parent — and to no one else. We never sell personal information. We may disclose information only if required by law.</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Keeping it, and your choices</h2>
+        <div class="bv-cols">
+          <div class="bv-col"><h3>Deleting your data</h3><ul><li>You can delete your account from inside the app: Settings → Delete account. This permanently removes your account; a therapist’s students and their practice data are removed with it.</li><li>Prefer us to do it? Email <a href="mailto:support@bravevoice.com">support@bravevoice.com</a>.</li></ul></div>
+          <div class="bv-col"><h3>Security</h3><ul><li>Data is protected in transit and at rest, and access is scoped so each account only sees its own people.</li><li>Passwords are stored only as secure hashes, never in plain text.</li></ul></div>
+        </div>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Changes & contact</h2>
+        <p class="bv-lead">If we change this policy we’ll update the date above and post the new version here. Questions about privacy? We’re a short email away: <a class="bv-pill" href="mailto:support@bravevoice.com">support@bravevoice.com</a></p>
+      </section>`);
+
+/* ---------- terms ---------- */
+page('terms.html', 'Terms of Service',
+  'The simple terms for using BraveVoice. It is a practice companion for children who stutter — not a medical device and not a replacement for speech therapy.',
+  'BraveVoice terms of service: what the app is (and isn’t), who may use it, acceptable use, and the usual disclaimers.',
+  `      <section class="bv-section">
+        <p class="bvp-note">Last updated: November 2026</p>
+        <h2 class="bv-h2">Using BraveVoice</h2>
+        <p class="bv-lead">By using BraveVoice you agree to these terms. BraveVoice is a stuttering-practice app for children ages 4 to 12 — a companion for practicing speech through games. It is set up and supervised by an adult (a parent or a licensed speech-language therapist).</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Not medical advice</h2>
+        <p class="bv-lead">BraveVoice is an educational practice tool. It is not a medical device, not a diagnosis, and not a replacement for professional speech-language therapy. Decisions about a child’s care should be made with a qualified clinician.</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Accounts & acceptable use</h2>
+        <div class="bv-cols">
+          <div class="bv-col"><h3>Accounts</h3><ul><li>Adults create and are responsible for accounts and for any child accounts they set up.</li><li>Keep your sign-in details and class/student codes reasonably private.</li></ul></div>
+          <div class="bv-col"><h3>Please don’t</h3><ul><li>Misuse the service, attempt to break its security, or use it to collect others’ information.</li><li>Use BraveVoice in any way that is unlawful or that could harm a child.</li></ul></div>
+        </div>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Your data</h2>
+        <p class="bv-lead">How we handle information is described in our <a href="/privacy.html">Privacy Policy</a>. You can delete your account and associated data from inside the app at any time (Settings → Delete account).</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Disclaimers & liability</h2>
+        <p class="bv-lead">BraveVoice is provided “as is,” without warranties of any kind. To the fullest extent permitted by law, BraveVoice and its makers are not liable for any indirect or incidental damages arising from use of the app. Some jurisdictions don’t allow certain limitations, so some of these may not apply to you.</p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">Changes & contact</h2>
+        <p class="bv-lead">We may update these terms; the date above shows the latest version. Continued use after a change means you accept it. Questions? <a class="bv-pill" href="mailto:support@bravevoice.com">support@bravevoice.com</a></p>
       </section>`);
 
 console.log('done');

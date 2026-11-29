@@ -1,0 +1,16 @@
+# Static site — no build step. Serve clean URLs for the pages the app links to
+# (bravevoice.app/privacy and /terms) by mapping them to the generated .html files.
+
+[build]
+  publish = "."
+
+# Clean-URL rewrites (status 200 = serve, not redirect).
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+
+[[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 200
