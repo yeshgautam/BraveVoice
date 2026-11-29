@@ -8,10 +8,8 @@ import {
   insertHomeworkCompletion,
   listHomeworkCompletions,
 } from '@/lib/session-sync/database';
-import { getAuthToken } from '@/lib/session-sync/student-identity';
+import { studentHomeworkRpc } from '@/lib/accounts/cloud';
 import { AssignedHomework, HOMEWORK_COMPLETE_SESSION_THRESHOLD, HomeworkChallenge } from '@/lib/session-sync/types';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://api.bravevoice.app/v1';
 
 export type FetchHomeworkResult = {
   source: 'server' | 'cache';
@@ -24,18 +22,22 @@ export async function fetchHomework(studentCode: string, classCode: string): Pro
   }
 
   try {
-    const response = await fetch(`${API_BASE_URL}/homework/${encodeURIComponent(studentCode)}`, {
-      headers: {
-        Authorization: getAuthToken(),
-        'x-class-code': classCode,
-      },
-    });
-    if (!response.ok) throw new Error(`homework fetch failed: ${response.status}`);
-
-    const data = (await response.json()) as { homework: AssignedHomework[] };
-    const assigned = data.homework ?? [];
+    // Student is code-only (no Supabase auth), so read via the anon-granted RPC. Each cloud
+    // homework row carries one or more technique items; flatten them into assignment cards.
+    const rows = await studentHomeworkRpc(studentCode);
+    const assigned: AssignedHomework[] = rows.flatMap((h) =>
+      h.items.map((it) => ({
+        strategy: it.technique,
+        game: it.game,
+        focus: it.difficulty,
+        level: it.difficulty,
+        reps: it.repetitions,
+        assigned: h.assignedAt,
+        due: '',
+        status: 'assigned',
+      }))
+    );
     const challenges = assigned.map((item) => mergeWithLocalProgress(studentCode, classCode, item));
-
     return { source: 'server', challenges };
   } catch {
     // Offline or backend unreachable — fall back to what was cached from the last

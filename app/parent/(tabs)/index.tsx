@@ -1,65 +1,100 @@
-// Parent Home — the child at a glance: profile + streak, this week's numbers, today's homework
-// (with a "remind to practice" nudge) and the week's practice calendar.
+// Parent Home — the child at a glance from REAL cloud data: profile, this week's numbers (sessions,
+// stars, fluency, homework), assigned homework, and the week's practice calendar. No mock data.
 
 import { useRouter } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Bouncy } from '@/components/app/glass';
-import { Avatar, BigButton, BRAND, CORAL, HomeworkRow, Label, Pill, StatTile } from '@/components/app/grownup';
-import { Card, CircleButton, Icon, IconName, Screen, T } from '@/components/app/ui';
+import { BigButton, BRAND, CORAL, HomeworkRow, Label, Pill, StatTile } from '@/components/app/grownup';
+import { Avatar } from '@/components/app/grownup';
+import { Card, CircleButton, Icon, Screen, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
-import { CandyKey, useAppTheme } from '@/constants/app-theme';
-import { CHILD, PARENT_NAME, SUMMARY_CARDS, TODAYS_HOMEWORK, WEEKLY_CALENDAR } from '@/constants/parent-data';
-import { useOnboarding } from '@/contexts/onboarding-context';
+import { useAppTheme } from '@/constants/app-theme';
+import { getSession } from '@/lib/accounts/session';
+import { useChildProgress } from '@/hooks/use-child-progress';
 import { useMyStudents } from '@/hooks/use-my-students';
 
-const SUMMARY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
-  fluency: { icon: 'chart', color: 'blue' },
-  streak: { icon: 'flame', color: 'orange' },
-  xp: { icon: 'star', color: 'yellow' },
-  homework: { icon: 'clipboard', color: 'green' },
-};
+const initialsOf = (name: string) =>
+  name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
+
+function sinceLabel(iso: string | null): string {
+  if (!iso) return 'No practice yet';
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return 'Practiced today';
+  if (days === 1) return 'Practiced yesterday';
+  return `Practiced ${days} days ago`;
+}
 
 export default function ParentHomeScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { resetOnboarding } = useOnboarding();
-  const done = TODAYS_HOMEWORK.filter((h) => h.completed).length;
-  const { child } = useMyStudents();
-  const childName = child?.name ?? CHILD.name;
+  const session = getSession();
+  const parentName = (session?.role === 'parent' ? session.account.displayName : '') || 'there';
+  const { child, loading: childLoading } = useMyStudents();
+  const p = useChildProgress(child?.studentCode);
+
+  // The current week (Sun→Sat) marked from real practice days.
+  const now = new Date();
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(now.getDate() - (6 - i));
+    const key = d.toISOString().slice(0, 10);
+    const label = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+    const status: 'practiced' | 'today' | 'upcoming' =
+      i === 6 ? 'today' : p.practicedDays.has(key) ? 'practiced' : 'upcoming';
+    return { key, label, status };
+  });
+
+  if (!childLoading && !child) {
+    return (
+      <Screen title={`Hi, ${parentName}`} subtitle="Connect to your child to see their progress.">
+        <Card padded style={{ alignItems: 'center', gap: 10, paddingVertical: 32 }}>
+          <WavingFin size={150} routine={['wave', 'lookAt']} />
+          <T size={20} weight="titleSoft">
+            No child linked yet
+          </T>
+          <T size={15} color={t.subtext} style={{ textAlign: 'center' }}>
+            Open Settings and enter the code your child&apos;s therapist gave you to connect.
+          </T>
+          <View style={{ marginTop: 8 }}>
+            <BigButton label="Go to Settings" icon="gear" onPress={() => router.push('/parent/settings')} />
+          </View>
+        </Card>
+      </Screen>
+    );
+  }
+
+  const childName = child?.name ?? 'your child';
+  const hw = p.homework.flatMap((h) =>
+    h.items.map((it, idx) => ({
+      key: `${h.id}-${idx}`,
+      title: `${it.technique} · ${it.game}`,
+      subtitle: `${it.difficulty} · ${it.repetitions} reps`,
+      done: !!h.completedAt,
+    }))
+  );
+
+  const stats = [
+    { key: 'sessions', icon: 'games' as const, color: 'blue' as const, value: `${p.stats.sessionsCount}`, label: 'Sessions' },
+    { key: 'stars', icon: 'star' as const, color: 'yellow' as const, value: `${p.stats.totalStars}`, label: 'Stars earned' },
+    { key: 'fluency', icon: 'chart' as const, color: 'teal' as const, value: p.stats.avgFluency ? `${p.stats.avgFluency}%` : '—', label: 'Avg fluency' },
+    { key: 'hw', icon: 'clipboard' as const, color: 'green' as const, value: `${p.stats.homeworkDone}/${p.stats.homeworkTotal || 0}`, label: 'Homework done' },
+  ];
 
   return (
-    <Screen
-      title={`Hi, ${PARENT_NAME}`}
-      subtitle={`Here's how ${childName} is doing this week.`}
-      right={
-        <CircleButton
-          icon="bell"
-          label="Notifications"
-          onPress={() => Alert.alert('Notifications', 'No new notifications right now.')}
-        />
-      }>
+    <Screen title={`Hi, ${parentName}`} subtitle={`How ${childName} is doing.`}>
       {/* Child card */}
       <Animated.View entering={FadeInDown.springify().damping(14)}>
         <Card style={styles.child} tint="blue">
-          <Avatar initials={CHILD.initials} size={92} color="blue" />
+          <Avatar initials={initialsOf(childName)} size={92} color="blue" />
           <View style={{ flex: 1, gap: 6 }}>
             <T size={34} weight="title">
               {childName}
             </T>
-            <T size={16} color={t.subtext}>
-              {CHILD.mode} · Age {CHILD.age}
-            </T>
             <View style={styles.row}>
-              <View style={styles.streak}>
-                <Icon name="flame" size={16} color="#FFFFFF" fill />
-                <T size={14} weight="heavy" color="#FFFFFF">
-                  {CHILD.streakDays} Day Streak
-                </T>
-              </View>
+              <Pill label={`Code ${child?.studentCode ?? '—'}`} color={BRAND} />
               <T size={14} color={t.subtext}>
-                {CHILD.lastActiveLabel}
+                {sinceLabel(p.stats.lastActive)}
               </T>
             </View>
             <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
@@ -70,53 +105,41 @@ export default function ParentHomeScreen() {
         </Card>
       </Animated.View>
 
-      {/* This week's numbers */}
+      {/* This week's real numbers */}
       <Animated.View entering={FadeInDown.delay(60).springify().damping(14)} style={styles.stats}>
-        {SUMMARY_CARDS.map((c) => (
-          <StatTile
-            key={c.key}
-            icon={SUMMARY_LOOK[c.key].icon}
-            color={SUMMARY_LOOK[c.key].color}
-            value={c.value}
-            label={c.label}
-          />
+        {stats.map((c) => (
+          <StatTile key={c.key} icon={c.icon} color={c.color} value={c.value} label={c.label} />
         ))}
       </Animated.View>
 
       <View style={styles.cols}>
-        {/* Today's homework */}
+        {/* Assigned homework (real) */}
         <View style={{ flex: 1.4 }}>
           <Label
-            text="Today's homework"
-            right={<Pill label={`${done}/${TODAYS_HOMEWORK.length} done`} color={BRAND} />}
+            text="Assigned homework"
+            right={<Pill label={`${p.stats.homeworkDone}/${p.stats.homeworkTotal || 0} done`} color={BRAND} />}
           />
           <Card>
-            {TODAYS_HOMEWORK.map((h, i) => (
-              <HomeworkRow
-                key={h.key}
-                done={h.completed}
-                divider={i > 0}
-                title={`${h.strategy} · ${h.gameName}`}
-                subtitle={h.completed ? `${h.dateLabel} · ${h.fluencyScore}% fluency · ${h.timeSpent}` : h.dateLabel}
-              />
-            ))}
+            {hw.length === 0 ? (
+              <View style={{ padding: 20, alignItems: 'center' }}>
+                <T size={15} color={t.subtext} style={{ textAlign: 'center' }}>
+                  No homework assigned yet. Your child&apos;s therapist can assign practice from their app.
+                </T>
+              </View>
+            ) : (
+              hw.slice(0, 6).map((h, i) => (
+                <HomeworkRow key={h.key} done={h.done} divider={i > 0} title={h.title} subtitle={h.subtitle} />
+              ))
+            )}
           </Card>
-          <View style={{ marginTop: 16 }}>
-            <BigButton
-              label={`Remind ${childName} to Practice!`}
-              icon="bell"
-              variant="coral"
-              onPress={() => Alert.alert('Reminder Sent!', `${childName} will get a nudge to practice.`)}
-            />
-          </View>
         </View>
 
-        {/* This week at a glance */}
+        {/* This week at a glance (real practice days) */}
         <View style={{ flex: 1 }}>
           <Label text="This week at a glance" />
           <Card style={styles.week}>
-            {WEEKLY_CALENDAR.map((d) => (
-              <View key={d.label} style={styles.day}>
+            {week.map((d) => (
+              <View key={d.key} style={styles.day}>
                 <View
                   style={[
                     styles.dayDot,
@@ -135,22 +158,10 @@ export default function ParentHomeScreen() {
           <Card style={styles.legend} padded>
             <LegendDot color={BRAND} label="Practiced" />
             <LegendDot color={CORAL} label="Today" ring />
-            <LegendDot color={t.track} label="Coming up" />
+            <LegendDot color={t.track} label="No practice" />
           </Card>
         </View>
       </View>
-
-      <Bouncy
-        onPress={() => {
-          resetOnboarding();
-          router.replace('/onboarding/welcome');
-        }}
-        accessibilityLabel="Restart onboarding"
-        style={{ alignSelf: 'center', marginTop: 28 }}>
-        <T size={14} color={t.subtext}>
-          Restart Onboarding (dev)
-        </T>
-      </Bouncy>
     </Screen>
   );
 }
@@ -175,17 +186,8 @@ function LegendDot({ color, label, ring }: { color: string; label: string; ring?
 const styles = StyleSheet.create({
   child: { flexDirection: 'row', alignItems: 'center', gap: 22, padding: 24, paddingRight: 8, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  streak: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#F97316',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
   stats: { flexDirection: 'row', gap: 16, marginTop: 18 },
-  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
+  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start', marginTop: 4 },
   week: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 22, paddingHorizontal: 18 },
   day: { alignItems: 'center', gap: 8 },
   dayDot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

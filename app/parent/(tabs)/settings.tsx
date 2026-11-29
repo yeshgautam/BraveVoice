@@ -1,22 +1,24 @@
-// Parent Settings — the child's profile, practice reminders, child settings, parent controls,
-// support pages (Understanding Stuttering, Sound Diagnostic), game testing, account and sign out.
+// Parent Settings — the child's profile, child settings, parent controls, support pages, and the
+// account section (change password, privacy/terms, support, sign out, and delete account).
 
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { Bouncy } from '@/components/app/glass';
-import { Avatar, BigButton, BRAND, Pill } from '@/components/app/grownup';
+import { Avatar, BigButton, BRAND, CORAL, Pill } from '@/components/app/grownup';
 import { Card, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
-import { CHILD, PARENT_EMAIL, PARENT_NAME } from '@/constants/parent-data';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useMyStudents } from '@/hooks/use-my-students';
 import { openEmail } from '@/lib/actions';
 import { getSession, signOut } from '@/lib/accounts/session';
-import { linkParentByCode, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
+import { cloudDeleteMyAccount, linkParentByCode, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
 
-const ACCOUNT_ROWS = ['Change password', 'Privacy policy', 'Terms of service', 'Contact support'];
+const PRIVACY_URL = 'https://bravevoice.app/privacy';
+const TERMS_URL = 'https://bravevoice.app/terms';
+
+const initialsOf = (name: string) =>
+  name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
 
 export default function ParentSettingsScreen() {
   const t = useAppTheme();
@@ -25,7 +27,7 @@ export default function ParentSettingsScreen() {
   const session = getSession();
   const account = session?.role === 'parent' ? session.account : null;
   const { child, reload } = useMyStudents();
-  const childName = child?.name ?? CHILD.name;
+  const childName = child?.name ?? 'your child';
   const modeLabel = mode === 'older' ? 'Big Voices' : 'Little Voices';
 
   const editProfile = () =>
@@ -36,7 +38,7 @@ export default function ParentSettingsScreen() {
         if (v?.trim()) void updateMyDisplayName(v);
       },
       'plain-text',
-      account?.displayName ?? PARENT_NAME
+      account?.displayName ?? ''
     );
 
   const changeMode = () =>
@@ -66,22 +68,40 @@ export default function ParentSettingsScreen() {
       'plain-text'
     );
 
-  const onAccountRow = (label: string) => {
-    if (label === 'Change password') {
-      Alert.prompt(
-        'New password',
-        'At least 6 characters',
-        (v) => {
-          if (v && v.length >= 6) void updateMyPassword(v);
+  const changePassword = () =>
+    Alert.prompt(
+      'New password',
+      'At least 6 characters',
+      (v) => {
+        if (v && v.length >= 6) void updateMyPassword(v);
+      },
+      'secure-text'
+    );
+
+  const deleteAccount = () =>
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your BraveVoice account and unlinks you from your child. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              const ok = await cloudDeleteMyAccount();
+              if (!ok) {
+                Alert.alert('Could not delete', 'Something went wrong. Please try again.');
+                return;
+              }
+              signOut();
+              resetOnboarding();
+              router.replace('/onboarding/welcome');
+            })();
+          },
         },
-        'secure-text'
-      );
-    } else if (label === 'Contact support') {
-      openEmail('support@bravevoice.app', 'BraveVoice support');
-    } else {
-      Alert.alert('BraveVoice', 'Version 1.0 · Private by design. Your child’s data stays on this device.');
-    }
-  };
+      ]
+    );
 
   const value = (text: string) => (
     <T size={16} weight="bold" color={t.subtext}>
@@ -93,7 +113,6 @@ export default function ParentSettingsScreen() {
       <Pill label="Change" color={BRAND} solid />
     </Bouncy>
   );
-  // Required settings: shown on, but can't be switched off.
   const locked = (
     <View style={{ opacity: 0.55 }} pointerEvents="none">
       <Toggle value onChange={() => {}} label="Required" />
@@ -101,9 +120,9 @@ export default function ParentSettingsScreen() {
   );
 
   return (
-    <Screen title="Settings" subtitle="Reminders, your child's settings and parent controls.">
+    <Screen title="Settings" subtitle="Your child's settings, parent controls and account.">
       <Card style={styles.child} tint="blue">
-        <Avatar initials={CHILD.initials} size={84} color="blue" />
+        <Avatar initials={initialsOf(childName)} size={84} color="blue" />
         <View style={{ flex: 1, gap: 6 }}>
           <T size={28} weight="title">
             {childName}
@@ -119,12 +138,7 @@ export default function ParentSettingsScreen() {
             <Card>
               <Row icon="person" title="Child's name" right={value(childName)} />
               <Row icon="sparkle" title="Child's code" divider right={value(child?.studentCode ?? '—')} />
-              <Row
-                icon="sparkle"
-                title={`Mode — ${modeLabel}`}
-                divider
-                right={change('Change Mode', changeMode)}
-              />
+              <Row icon="sparkle" title={`Mode — ${modeLabel}`} divider right={change('Change Mode', changeMode)} />
               <Row
                 icon="lock"
                 title={child ? `Linked to ${childName}` : 'Not linked yet'}
@@ -176,21 +190,17 @@ export default function ParentSettingsScreen() {
 
       <Section label="Account" color="green">
         <Card>
+          <Row icon="person" title={account?.displayName ?? 'Parent'} subtitle={account ? `@${account.username}` : undefined} />
+          <Row icon="lock" title="Change password" divider onPress={changePassword} />
+          <Row icon="shield" title="Privacy policy" divider onPress={() => void Linking.openURL(PRIVACY_URL)} />
           <Row
-            icon="person"
-            title={account?.displayName ?? PARENT_NAME}
-            subtitle={account ? `@${account.username}` : PARENT_EMAIL}
+            icon="shield"
+            title="Terms of service"
+            subtitle="Includes COPPA compliance for children's data"
+            divider
+            onPress={() => void Linking.openURL(TERMS_URL)}
           />
-          {ACCOUNT_ROWS.map((label) => (
-            <Row
-              key={label}
-              icon={label === 'Change password' ? 'lock' : label === 'Contact support' ? 'message' : 'shield'}
-              title={label}
-              subtitle={label === 'Terms of service' ? "Includes COPPA compliance for children's data" : undefined}
-              divider
-              onPress={() => onAccountRow(label)}
-            />
-          ))}
+          <Row icon="message" title="Contact support" divider onPress={() => openEmail('support@bravevoice.com', 'BraveVoice support')} />
         </Card>
       </Section>
 
@@ -204,6 +214,12 @@ export default function ParentSettingsScreen() {
           router.replace('/onboarding/welcome');
         }}
       />
+
+      <Bouncy onPress={deleteAccount} accessibilityLabel="Delete account" style={{ alignSelf: 'center', marginTop: 20 }}>
+        <T size={15} weight="bold" color={CORAL}>
+          Delete account
+        </T>
+      </Bouncy>
     </Screen>
   );
 }

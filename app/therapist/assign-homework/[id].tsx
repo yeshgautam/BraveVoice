@@ -3,7 +3,7 @@
 // (Words / Phrases / Sentences), repetitions and game, then assign.
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Bouncy } from '@/components/app/glass';
@@ -16,9 +16,12 @@ import {
   FLUENCY_SHAPING_TECHNIQUES,
   FluencyTechnique,
   GAME_OPTIONS,
-  getStudent,
   STUTTERING_MODIFICATION_TECHNIQUES,
 } from '@/constants/therapist-data';
+import { assignHomeworkCloud, CloudStudent, getStudentByIdCloud, HomeworkItem } from '@/lib/accounts/cloud';
+
+const initialsOf = (name: string) =>
+  name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
 
 type TechniqueState = { enabled: boolean; difficulty: DifficultyLevel; repetitions: number; game: string };
 
@@ -41,7 +44,9 @@ export default function AssignHomeworkScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const student = getStudent(id ?? '');
+  const [student, setStudent] = useState<CloudStudent | null>(null);
+  const [loadingStudent, setLoadingStudent] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [states, setStates] = useState<Record<string, TechniqueState>>(() => {
     const s: Record<string, TechniqueState> = {};
     FLUENCY_SHAPING_TECHNIQUES.forEach((tech) => (s[tech.key] = initial(tech, tech.key === 'easy-onset')));
@@ -49,6 +54,30 @@ export default function AssignHomeworkScreen() {
     return s;
   });
 
+  useEffect(() => {
+    let alive = true;
+    if (id) {
+      void getStudentByIdCloud(id).then((s) => {
+        if (alive) {
+          setStudent(s);
+          setLoadingStudent(false);
+        }
+      });
+    } else {
+      setLoadingStudent(false);
+    }
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  if (loadingStudent) {
+    return (
+      <Screen title="Assign Homework" back>
+        <T size={16} color={t.subtext}>Loading…</T>
+      </Screen>
+    );
+  }
   if (!student) {
     return (
       <Screen title="Student not found" back>
@@ -56,6 +85,28 @@ export default function AssignHomeworkScreen() {
       </Screen>
     );
   }
+
+  const assign = async () => {
+    if (saving) return;
+    const nameByKey = new Map(
+      [...FLUENCY_SHAPING_TECHNIQUES, ...STUTTERING_MODIFICATION_TECHNIQUES].map((tt) => [tt.key, tt.name])
+    );
+    const items: HomeworkItem[] = enabled.map(([key, s]) => ({
+      technique: nameByKey.get(key) ?? key,
+      difficulty: s.difficulty,
+      repetitions: s.repetitions,
+      game: s.game,
+    }));
+    setSaving(true);
+    const ok = await assignHomeworkCloud(student.studentCode, student.classCode, items);
+    setSaving(false);
+    if (ok) {
+      Alert.alert('Assigned!', `Homework assigned to ${student.name}.`);
+      router.back();
+    } else {
+      Alert.alert('Could not assign', 'Please try again.');
+    }
+  };
 
   const update = (key: string, patch: Partial<TechniqueState>) =>
     setStates((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
@@ -153,7 +204,7 @@ export default function AssignHomeworkScreen() {
       back
       right={
         <View style={styles.who}>
-          <Avatar initials={student.initials} size={36} color="blue" />
+          <Avatar initials={initialsOf(student.name)} size={36} color="blue" />
           <T size={16} weight="heavy" color="#FFFFFF">
             {student.name}
           </T>
@@ -182,13 +233,10 @@ export default function AssignHomeworkScreen() {
           {first ? ` · ${first.repetitions} repetitions · ${first.game}` : ''}
         </T>
         <BigButton
-          label={`Assign to ${student.name.split(' ')[0]}`}
+          label={saving ? 'Assigning…' : `Assign to ${student.name.split(' ')[0]}`}
           icon="check"
-          disabled={enabled.length === 0}
-          onPress={() => {
-            Alert.alert('Assigned!', `Homework assigned to ${student.name}.`);
-            router.back();
-          }}
+          disabled={enabled.length === 0 || saving}
+          onPress={() => void assign()}
         />
       </Card>
     </Screen>

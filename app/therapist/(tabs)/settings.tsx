@@ -1,19 +1,21 @@
-// Therapist Settings — profile, class code (copy / share), notification alerts, app defaults,
-// account and sign out.
+// Therapist Settings — profile, class code (copy / share), account (change password, privacy/terms,
+// support, sign out, delete account). All account edits go to the cloud profile.
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 
-import { Avatar, BigButton, BRAND } from '@/components/app/grownup';
+import { Bouncy } from '@/components/app/glass';
+import { Avatar, BigButton, BRAND, CORAL } from '@/components/app/grownup';
 import { Card, Row, Screen, Section, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { openEmail, shareText } from '@/lib/actions';
 import { getSession, signOut } from '@/lib/accounts/session';
-import { updateAccountName, updateAccountPassword } from '@/lib/accounts/store';
+import { cloudDeleteMyAccount, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
 
-const ACCOUNT_ROWS = ['Change password', 'Privacy policy', 'Terms of service', 'Contact support'];
+const PRIVACY_URL = 'https://bravevoice.app/privacy';
+const TERMS_URL = 'https://bravevoice.app/terms';
 
 export default function TherapistSettingsScreen() {
   const t = useAppTheme();
@@ -25,23 +27,17 @@ export default function TherapistSettingsScreen() {
   const classCode = account?.classCode ?? '';
 
   const initials =
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('')
-      .slice(0, 2) || 'T';
+    name.split(/\s+/).filter(Boolean).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || 'T';
 
-  const shareCode = () =>
-    shareText(`Join my BraveVoice class with code: ${classCode}`, 'Class code');
+  const shareCode = () => shareText(`Join my BraveVoice class with code: ${classCode}`, 'Class code');
 
   const editName = () =>
     Alert.prompt(
       'Edit name',
       'Your display name',
       (v) => {
-        if (v && v.trim() && account) {
-          updateAccountName(account.id, v);
+        if (v && v.trim()) {
+          void updateMyDisplayName(v);
           setName(v.trim());
         }
       },
@@ -49,26 +45,43 @@ export default function TherapistSettingsScreen() {
       name
     );
 
-  const accountRowAction = (label: string) => {
-    if (label === 'Change password') {
-      Alert.prompt(
-        'New password',
-        'At least 6 characters',
-        (v) => {
-          if (v && v.length >= 6 && account) updateAccountPassword(account.id, v);
+  const changePassword = () =>
+    Alert.prompt(
+      'New password',
+      'At least 6 characters',
+      (v) => {
+        if (v && v.length >= 6) void updateMyPassword(v);
+      },
+      'secure-text'
+    );
+
+  const deleteAccount = () =>
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your therapist account and removes your students and their data from the cloud. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              const ok = await cloudDeleteMyAccount();
+              if (!ok) {
+                Alert.alert('Could not delete', 'Something went wrong. Please try again.');
+                return;
+              }
+              signOut();
+              resetOnboarding();
+              router.replace('/onboarding/welcome');
+            })();
+          },
         },
-        'secure-text'
-      );
-    } else if (label === 'Contact support') {
-      openEmail('support@bravevoice.app', 'BraveVoice support');
-    } else {
-      // Privacy policy / Terms of service / about
-      Alert.alert('BraveVoice', 'Version 1.0 · Private by design. Your data stays on this device.');
-    }
-  };
+      ]
+    );
 
   return (
-    <Screen title="Settings" subtitle="Your profile, class code and notifications.">
+    <Screen title="Settings" subtitle="Your profile, class code and account.">
       <View style={styles.top}>
         <Card style={styles.profile} tint="teal">
           <Avatar initials={initials} size={84} color="teal" />
@@ -77,7 +90,7 @@ export default function TherapistSettingsScreen() {
               Hi, {name}
             </T>
             <T size={15} color={t.subtext}>
-              Speech Language Pathologist
+              Speech-Language Pathologist
             </T>
           </View>
           <BigButton label="Edit Profile" icon="pencil" variant="outline" onPress={editName} />
@@ -94,22 +107,16 @@ export default function TherapistSettingsScreen() {
           </T>
           <View style={styles.codeBtns}>
             <BigButton label="Share code" icon="share" onPress={shareCode} />
-            <BigButton label="Share" icon="share" variant="outline" onPress={shareCode} />
           </View>
         </Card>
       </View>
 
       <Section label="Account" color="green">
         <Card>
-          {ACCOUNT_ROWS.map((label, i) => (
-            <Row
-              key={label}
-              icon={label === 'Change password' ? 'lock' : label === 'Contact support' ? 'message' : 'shield'}
-              title={label}
-              divider={i > 0}
-              onPress={() => accountRowAction(label)}
-            />
-          ))}
+          <Row icon="lock" title="Change password" onPress={changePassword} />
+          <Row icon="shield" title="Privacy policy" divider onPress={() => void Linking.openURL(PRIVACY_URL)} />
+          <Row icon="shield" title="Terms of service" divider onPress={() => void Linking.openURL(TERMS_URL)} />
+          <Row icon="message" title="Contact support" divider onPress={() => openEmail('support@bravevoice.com', 'BraveVoice support')} />
         </Card>
       </Section>
 
@@ -123,6 +130,12 @@ export default function TherapistSettingsScreen() {
           router.replace('/onboarding/welcome');
         }}
       />
+
+      <Bouncy onPress={deleteAccount} accessibilityLabel="Delete account" style={{ alignSelf: 'center', marginTop: 20 }}>
+        <T size={15} weight="bold" color={CORAL}>
+          Delete account
+        </T>
+      </Bouncy>
     </Screen>
   );
 }
@@ -132,5 +145,4 @@ const styles = StyleSheet.create({
   profile: { flex: 1.2, flexDirection: 'row', alignItems: 'center', gap: 18, padding: 22 },
   code: { flex: 1, alignItems: 'center', gap: 4, padding: 20 },
   codeBtns: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
 });

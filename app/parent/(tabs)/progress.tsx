@@ -1,92 +1,89 @@
-// Parent Progress — fluency over time vs. the target, the 5 strategies, game achievements, areas to
-// encourage, and a progress report download.
+// Parent Progress — REAL data: fluency over recent sessions, a per-strategy breakdown, focus areas,
+// and a shareable summary. No mock charts/badges — everything comes from the child's cloud sessions.
 
-import { useState } from 'react';
-import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { BigButton, GREEN, Label, LineChart, ProgressBar } from '@/components/app/grownup';
 import { Card, Icon, IconName, IconTile, Screen, T } from '@/components/app/ui';
-import { Bouncy } from '@/components/app/glass';
 import { CANDY, CandyKey, useAppTheme } from '@/constants/app-theme';
-import {
-  ACHIEVEMENT_BADGES,
-  CHILD,
-  ENCOURAGEMENT_INSIGHTS,
-  FLUENCY_TARGET,
-  FLUENCY_TREND,
-  FLUENCY_TREND_LABELS,
-  STRATEGY_BREAKDOWN,
-} from '@/constants/parent-data';
-import { useMyStudents } from '@/hooks/use-my-students';
+import { getSession } from '@/lib/accounts/session';
 import { shareText } from '@/lib/actions';
+import { useChildProgress } from '@/hooks/use-child-progress';
+import { useMyStudents } from '@/hooks/use-my-students';
 
+// Map a strategy's display name to an icon/color (falls back gracefully for anything unknown).
 const STRATEGY_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
-  'easy-onset': { icon: 'sun', color: 'teal' },
-  'slow-speech': { icon: 'timer', color: 'green' },
-  'stretchy-speech': { icon: 'music', color: 'orange' },
-  'light-contact': { icon: 'heart', color: 'pink' },
-  cancellations: { icon: 'sparkle', color: 'purple' },
+  'Easy Onset': { icon: 'sun', color: 'teal' },
+  'Slow Speech': { icon: 'timer', color: 'green' },
+  'Stretchy Speech': { icon: 'music', color: 'orange' },
+  'Light Contact': { icon: 'heart', color: 'pink' },
+  Cancellations: { icon: 'sparkle', color: 'purple' },
+  Any: { icon: 'star', color: 'blue' },
 };
-const BADGE_LOOK: Record<string, { icon: IconName; color: CandyKey }> = {
-  'first-strike': { icon: 'star', color: 'pink' },
-  'on-fire': { icon: 'flame', color: 'orange' },
-  'triple-star': { icon: 'star', color: 'yellow' },
-  'easy-onset-master': { icon: 'trophy', color: 'teal' },
-  'smooth-talker': { icon: 'music', color: 'blue' },
-  'ice-legend': { icon: 'sparkle', color: 'purple' },
-};
-const INSIGHT_ICON: Record<string, IconName> = { lowest: 'chart', inactive: 'calendar' };
+const lookFor = (name: string) => STRATEGY_LOOK[name] ?? { icon: 'star' as IconName, color: 'blue' as CandyKey };
 
 export default function ParentProgressScreen() {
   const t = useAppTheme();
   const { width } = useWindowDimensions();
-  const improvement = FLUENCY_TREND[FLUENCY_TREND.length - 1] - FLUENCY_TREND[0];
-  const chartW = Math.min(width, 1180) - 80 - 48;
   const { child } = useMyStudents();
-  const [range, setRange] = useState('This week');
+  const p = useChildProgress(child?.studentCode);
+  const chartW = Math.min(width, 1180) - 80 - 48;
+  const childName = child?.name ?? 'your child';
 
-  const pickRange = () =>
-    Alert.alert('Date range', 'Choose a range', [
-      { text: 'This week', onPress: () => setRange('This week') },
-      { text: 'This month', onPress: () => setRange('This month') },
-      { text: 'All time', onPress: () => setRange('All time') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+  if (!child) {
+    return (
+      <Screen title="Progress" subtitle="Connect to your child to see their progress.">
+        <Card padded style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+          <T size={18} weight="titleSoft">No child linked yet</T>
+          <T size={15} color={t.subtext} style={{ textAlign: 'center' }}>
+            Add your child&apos;s code in Settings to see their fluency and strategies here.
+          </T>
+        </Card>
+      </Screen>
+    );
+  }
+
+  // Fluency over the last up-to-10 sessions, oldest → newest.
+  const fluencyPts = p.sessions
+    .filter((s) => s.fluencyScore > 0)
+    .slice(0, 10)
+    .reverse()
+    .map((s) => s.fluencyScore);
+  const improvement = fluencyPts.length >= 2 ? fluencyPts[fluencyPts.length - 1] - fluencyPts[0] : 0;
 
   return (
-    <Screen
-      title="Progress"
-      subtitle={`${CHILD.name}'s fluency, strategies and achievements.`}
-      right={
-        <Bouncy onPress={pickRange} accessibilityLabel="Date range">
-          <Card style={styles.range}>
-            <Icon name="calendar" size={18} color={t.text} strokeWidth={2.2} />
-            <T size={15} weight="bold">
-              {range}
-            </T>
-            <Icon name="chevron" size={16} color={t.label} strokeWidth={2.6} />
-          </Card>
-        </Bouncy>
-      }>
+    <Screen title="Progress" subtitle={`${childName}'s fluency, strategies and focus areas.`}>
       <Animated.View entering={FadeInDown.springify().damping(14)}>
         <Card padded>
           <T size={20} weight="titleSoft" style={{ marginBottom: 10 }}>
-            Fluency Score Over Time
+            Fluency over recent sessions
           </T>
-          <LineChart
-            width={chartW}
-            values={FLUENCY_TREND}
-            target={FLUENCY_TARGET[0]}
-            labels={FLUENCY_TREND_LABELS}
-            seriesLabel="Fluency Score"
-          />
-          <View style={styles.improve}>
-            <Icon name="chart" size={20} color={GREEN} strokeWidth={2.6} />
-            <T size={17} weight="heavy" color={GREEN}>
-              Your child improved {improvement}% this month!
+          {fluencyPts.length >= 2 ? (
+            <>
+              <LineChart
+                width={chartW}
+                values={fluencyPts}
+                target={80}
+                labels={fluencyPts.map((_, i) => `#${i + 1}`)}
+                seriesLabel="Fluency score"
+              />
+              {improvement > 0 ? (
+                <View style={styles.improve}>
+                  <Icon name="chart" size={20} color={GREEN} strokeWidth={2.6} />
+                  <T size={17} weight="heavy" color={GREEN}>
+                    Up {improvement}% since the first of these sessions!
+                  </T>
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <T size={15} color={t.subtext}>
+              {p.stats.sessionsCount > 0
+                ? 'A little more practice and the fluency trend will appear here.'
+                : `When ${childName} plays a few games, their fluency trend shows up here.`}
             </T>
-          </View>
+          )}
         </Card>
       </Animated.View>
 
@@ -94,86 +91,77 @@ export default function ParentProgressScreen() {
         <View style={{ flex: 1.3 }}>
           <Label text="Strategy breakdown" />
           <Card>
-            {STRATEGY_BREAKDOWN.map((s, i) => {
-              const look = STRATEGY_LOOK[s.key];
-              return (
-                <View
-                  key={s.key}
-                  style={[
-                    styles.strategy,
-                    i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.hairline },
-                  ]}>
-                  <IconTile icon={look.icon} color={look.color} size={46} />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <View style={styles.between}>
-                      <T size={17} weight="bold">
-                        {s.name}
-                      </T>
-                      <T size={17} weight="title" color={CANDY[look.color][1]}>
-                        {s.score}%
+            {p.strategies.length === 0 ? (
+              <View style={{ padding: 18 }}>
+                <T size={15} color={t.subtext}>No sessions yet.</T>
+              </View>
+            ) : (
+              p.strategies.map((s, i) => {
+                const look = lookFor(s.name);
+                return (
+                  <View
+                    key={s.name}
+                    style={[styles.strategy, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.hairline }]}>
+                    <IconTile icon={look.icon} color={look.color} size={46} />
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <View style={styles.between}>
+                        <T size={17} weight="bold">{s.name}</T>
+                        <T size={17} weight="title" color={CANDY[look.color][1]}>
+                          {s.score ? `${s.score}%` : '—'}
+                        </T>
+                      </View>
+                      <ProgressBar value={s.score} color={CANDY[look.color][1]} />
+                      <T size={13} color={t.subtext}>
+                        {s.sessions} session{s.sessions === 1 ? '' : 's'}
                       </T>
                     </View>
-                    <ProgressBar value={s.score} color={CANDY[look.color][1]} />
-                    <T size={13} color={t.subtext}>
-                      {s.sessions} sessions · Best: {s.bestGame}
-                    </T>
                   </View>
-                </View>
-              );
-            })}
+                );
+              })
+            )}
           </Card>
         </View>
 
         <View style={{ flex: 1 }}>
-          <Label text="Game achievements" />
-          <View style={styles.badges}>
-            {ACHIEVEMENT_BADGES.map((b) => {
-              const look = BADGE_LOOK[b.key];
-              return (
-                <Card key={b.key} style={[styles.badge, !b.earned && { opacity: 0.5 }]}>
-                  {b.earned ? (
-                    <IconTile icon={look.icon} color={look.color} size={52} />
-                  ) : (
-                    <View style={[styles.locked, { backgroundColor: t.track }]}>
-                      <Icon name="lock" size={24} color={t.subtext} strokeWidth={2.4} />
-                    </View>
-                  )}
-                  <T size={14} weight="bold" style={{ textAlign: 'center' }} color={b.earned ? t.text : t.subtext}>
-                    {b.name}
-                  </T>
-                  {b.earned ? (
-                    <T size={12} color={t.subtext}>
-                      {b.dateEarned}
-                    </T>
-                  ) : null}
-                </Card>
-              );
-            })}
-          </View>
-
-          <Label text="Areas to encourage" />
+          <Label text="Focus areas" />
           <View style={{ gap: 12 }}>
-            {ENCOURAGEMENT_INSIGHTS.map((ins) => (
-              <Card key={ins.key} style={styles.insight} tint="blue">
-                <Icon name={INSIGHT_ICON[ins.key] ?? 'sparkle'} size={22} color="#1A6FA8" strokeWidth={2.4} />
+            {p.focus.weakestStrategy ? (
+              <Card style={styles.insight} tint="blue">
+                <Icon name="chart" size={22} color="#1A6FA8" strokeWidth={2.4} />
                 <T size={15} weight="bold" color="#1A6FA8" style={{ flex: 1 }}>
-                  {ins.text}
+                  Keep practicing {p.focus.weakestStrategy} — it&apos;s the lowest right now.
                 </T>
               </Card>
-            ))}
+            ) : null}
+            {p.focus.topDisfluency ? (
+              <Card style={styles.insight} tint="blue">
+                <Icon name="mic" size={22} color="#1A6FA8" strokeWidth={2.4} />
+                <T size={15} weight="bold" color="#1A6FA8" style={{ flex: 1 }}>
+                  Most common so far: {p.focus.topDisfluency.toLowerCase()}.
+                </T>
+              </Card>
+            ) : null}
+            {!p.focus.weakestStrategy && !p.focus.topDisfluency ? (
+              <Card padded>
+                <T size={15} color={t.subtext}>
+                  Focus areas appear once {childName} has practiced a few times.
+                </T>
+              </Card>
+            ) : null}
           </View>
         </View>
       </View>
 
       <View style={{ marginTop: 26 }}>
         <BigButton
-          label="Download Progress Report"
-          icon="download"
+          label="Share Progress Summary"
+          icon="share"
           variant="outline"
           onPress={() =>
             shareText(
-              `BraveVoice progress report for ${child?.name ?? CHILD.name} (${range})`,
-              'Progress report'
+              `BraveVoice — ${childName}: ${p.stats.sessionsCount} sessions, ${p.stats.totalStars} stars, ` +
+                `${p.stats.avgFluency || 0}% average fluency.`,
+              'Progress summary'
             )
           }
         />
@@ -183,13 +171,9 @@ export default function ParentProgressScreen() {
 }
 
 const styles = StyleSheet.create({
-  range: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 52, borderRadius: 26 },
   improve: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
   cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
   strategy: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  badge: { width: '31%', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 6 },
-  locked: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   insight: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
 });

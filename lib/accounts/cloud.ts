@@ -109,6 +109,15 @@ export async function updateMyDisplayName(name: string): Promise<void> {
   await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', u.user.id);
 }
 
+/** Permanently delete the signed-in therapist/parent account (App Store requirement).
+ *  A SECURITY DEFINER RPC removes the auth user + their data server-side; then we sign out. */
+export async function cloudDeleteMyAccount(): Promise<boolean> {
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) return false;
+  await supabase.auth.signOut();
+  return true;
+}
+
 /* ------------------------------ students ------------------------------ */
 
 /** Therapist adds a student (server-stored, RLS-scoped to them). Returns the new student with its
@@ -220,6 +229,53 @@ export async function getStudentByIdCloud(id: string): Promise<CloudStudent | nu
   const { data, error } = await supabase.from('students').select('*').eq('id', id).maybeSingle();
   if (error || !data) return null;
   return toStudent(data as Row);
+}
+
+/* ------------------------------ homework ------------------------------ */
+
+export type HomeworkItem = { technique: string; difficulty: string; repetitions: number; game: string };
+export type CloudHomework = {
+  id: string;
+  items: HomeworkItem[];
+  assignedAt: string;
+  completedAt: string | null;
+};
+const toHomework = (r: Row): CloudHomework => ({
+  id: str(r.id),
+  items: Array.isArray(r.items) ? (r.items as HomeworkItem[]) : [],
+  assignedAt: str(r.assigned_at),
+  completedAt: strOrNull(r.completed_at),
+});
+
+/** Therapist assigns homework to a student (persists to the cloud; RLS-scoped to them). */
+export async function assignHomeworkCloud(
+  studentCode: string,
+  classCode: string | null,
+  items: HomeworkItem[]
+): Promise<boolean> {
+  const { error } = await supabase
+    .from('homework')
+    .insert({ student_code: studentCode, class_code: classCode, items });
+  return !error;
+}
+
+/** Pending homework for a SIGNED-OUT student (code-only). Uses the anon-granted RPC, since the kid
+ *  has no Supabase auth session and can't read the homework table through RLS. */
+export async function studentHomeworkRpc(studentCode: string): Promise<CloudHomework[]> {
+  const { data, error } = await supabase.rpc('homework_for', { p_student_code: studentCode });
+  if (error || !data) return [];
+  return (data as Row[]).map(toHomework);
+}
+
+/** All homework assigned to a student (newest first), for the therapist/parent dashboards. */
+export async function homeworkForStudentCloud(studentCode: string): Promise<CloudHomework[]> {
+  const { data, error } = await supabase
+    .from('homework')
+    .select('*')
+    .eq('student_code', studentCode)
+    .order('assigned_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as Row[]).map(toHomework);
 }
 
 /** A student's sessions mapped to the detail-screen shape (unpacks the metrics jsonb). */
