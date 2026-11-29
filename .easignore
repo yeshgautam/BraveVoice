@@ -1,12 +1,16 @@
-node_modules/
-.git/
-ios/
-android/
-dist/
-website/
-server/
-supabase/
-assets/images/games/butterfly/raw/
+# Anchored to repo root (leading slash) so these DON'T match nested dirs.
+# Critically: a bare "ios/" also matches modules/stutter-detector/ios/ (the
+# local native module), which stripped StutterDetectorModule from the build
+# and crashed the app on launch. Keep these anchored.
+/node_modules/
+/.git/
+/ios/
+/android/
+/dist/
+/website/
+/server/
+/supabase/
+# Raw AI-art source PNGs (3-4MB each, never referenced by code) — ~372MB of bloat.
 **/raw/
 *.mjs
 *.log
