@@ -533,3 +533,38 @@ a[href*="higgsfield.app/supercomputer"],
 [class*="made-in"],
 [data-higgsfield-badge],
 [id*="higgsfield-badge"] { display: none !important; }
+
+/* ============================================================= */
+/* Phone responsiveness (<= 700px): collapse nav, fix floating   */
+/* hero CTA overlap, fit the announce banner, no h-scroll.       */
+/* ============================================================= */
+@media (max-width: 700px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
+
+  /* Announce banner: one tidy line */
+  .bv-announce { height: 34px; font-size: 10px; letter-spacing: 0; padding: 0 10px; gap: 5px; white-space: nowrap; overflow: hidden; }
+
+  /* Nav: just the logo + the Get BraveVoice pill (the links live in the footer) */
+  .bv-nav { padding: 11px 16px; top: 34px; }
+  .bv-nav nav .bv-navlink { display: none; }
+  .bv-wordmark { font-size: 20px; }
+  .bv-pill { font-size: 12px; padding: 9px 16px; }
+
+  /* Floating hero CTAs overlap the big hero title on a phone and duplicate the nav's
+     "Get BraveVoice" pill — hide the floating bar; the nav pill is the mobile CTA. */
+  .bv-hero-cta { display: none; }
+
+  /* Keep the hero title from spilling off the edge */
+  .scroll-scrub__title { font-size: clamp(34px, 11vw, 52px); line-height: 1.04; }
+  .scroll-scrub__body { font-size: 15px; }
+  .scroll-scrub__copy { padding-right: 8px; }
+
+  /* The scroll-chapter route labels are a desktop affordance — they bleed over copy on a phone */
+  .scroll-scrub__route { display: none; }
+}
+
+/* Tablet (iPad portrait): keep the nav links but tighten spacing */
+@media (min-width: 701px) and (max-width: 1024px) {
+  .bv-nav nav { gap: clamp(12px, 2vw, 22px); }
+  .bv-navlink { font-size: 13px; }
+}
