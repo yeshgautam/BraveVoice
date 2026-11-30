@@ -105,6 +105,24 @@ export default function AssignScreen() {
           })}
         </View>
       )}
+
+      {/* Finished homework lives in Archives */}
+      <View style={{ marginTop: 22 }}>
+        <Bouncy onPress={() => router.push('/archives')} accessibilityLabel="Archives">
+          <Card style={styles.archiveBtn}>
+            <Icon name="trophy" size={24} color="#22A55B" strokeWidth={2.4} />
+            <View style={{ flex: 1 }}>
+              <T size={17} weight="bold" color="#22A55B">
+                Archives
+              </T>
+              <T size={13} color={t.subtext}>
+                See everything you&apos;ve finished
+              </T>
+            </View>
+            <Icon name="chevron" size={22} color={t.label} strokeWidth={2.6} />
+          </Card>
+        </Bouncy>
+      </View>
     </Screen>
   );
 }
@@ -112,4 +130,6 @@ export default function AssignScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
   badge: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  archiveBtn: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
 });
+

@@ -128,6 +128,10 @@ export default function RootLayout() {
                                   name="practice-session"
                                   options={{ headerShown: false, animation: 'fade_from_bottom' }}
                                 />
+                                <Stack.Screen
+                                  name="archives"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
                               </Stack>
                               {launching ? <LaunchLoadingScreen onDone={() => setLaunching(false)} /> : null}
                               <MicDebugOverlay />
