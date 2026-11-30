@@ -30,6 +30,7 @@ import { CANDY, CandyKey, useAppTheme } from '@/constants/app-theme';
 import { GAMES } from '@/constants/games';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useStrategy } from '@/contexts/strategy-context';
+import { setActiveWords } from '@/lib/game-words';
 import { currentStudentCode } from '@/lib/accounts/session';
 import { CategoryKey, useProgress } from '@/contexts/progress-context';
 
@@ -131,8 +132,14 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { username, therapistName } = useOnboarding();
   const { clearLock } = useStrategy();
-  // Back at the hub = not in an assigned-homework game anymore, so release any strategy lock.
-  useFocusEffect(useCallback(() => clearLock(), [clearLock]));
+  // Back at the hub = not in an assigned-homework game anymore, so release the strategy lock and the
+  // assigned word list.
+  useFocusEffect(
+    useCallback(() => {
+      clearLock();
+      setActiveWords(null);
+    }, [clearLock])
+  );
   const { streakDays, todayXP, categoryProgress } = useProgress();
   const [routine, setRoutine] = useState(0);
   const [filter, setFilter] = useState('All');

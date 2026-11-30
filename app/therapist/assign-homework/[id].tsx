@@ -5,7 +5,7 @@
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { Bouncy } from '@/components/app/glass';
 import { Avatar, BigButton, BRAND, Label, Pill } from '@/components/app/grownup';
@@ -18,8 +18,9 @@ import {
   STUTTERING_MODIFICATION_TECHNIQUES,
 } from '@/constants/therapist-data';
 import { GAMES } from '@/constants/games';
+import { PHONEME_BANKS, wordsForSound } from '@/constants/phoneme-words';
 import { assignHomeworkCloud, CloudStudent, getStudentByIdCloud, HomeworkItem } from '@/lib/accounts/cloud';
-import { getRosterName } from '@/lib/session-sync/database';
+import { addCustomWord, getRosterName, listCustomWords } from '@/lib/session-sync/database';
 
 const initialsOf = (name: string) =>
   name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
@@ -52,6 +53,12 @@ export default function AssignHomeworkScreen() {
   const [activity, setActivity] = useState('Practice'); // a game name, or 'Practice'
   const [grading, setGrading] = useState<'fin' | 'self' | 'choice' | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Practice words: the game's own, a sound bank, or a custom list.
+  const [wordSource, setWordSource] = useState<'default' | 'sound' | 'custom'>('default');
+  const [soundKey, setSoundKey] = useState<string | null>(null);
+  const [customWords, setCustomWords] = useState<string[]>([]);
+  const [wordInput, setWordInput] = useState('');
+  const [bank, setBank] = useState<string[]>(() => listCustomWords());
 
   useEffect(() => {
     let alive = true;
@@ -98,9 +105,27 @@ export default function AssignHomeworkScreen() {
   const canAssign = selected.size > 0 && grading != null && !saving;
   const isGame = activity !== 'Practice' && activity !== 'Any'; // a specific game is chosen
 
+  const assignedWords =
+    wordSource === 'sound' && soundKey ? wordsForSound(soundKey) : wordSource === 'custom' ? customWords : [];
+
+  const addWord = () => {
+    const v = wordInput.trim();
+    if (!v) return;
+    setCustomWords((w) => (w.includes(v) ? w : [...w, v]));
+    addCustomWord(v); // save to the reusable bank
+    setBank(listCustomWords());
+    setWordInput('');
+  };
+
   const assign = async () => {
     if (!canAssign) return;
-    const base = { difficulty, repetitions: reps, game: activity, grading: grading! };
+    const base = {
+      difficulty,
+      repetitions: reps,
+      game: activity,
+      grading: grading!,
+      words: assignedWords.length ? assignedWords : undefined,
+    };
     const items: HomeworkItem[] = [...selected].map((key) => ({
       technique: key === CHOICE_KEY ? "Child's choice" : nameByKey.get(key) ?? key,
       ...base,
@@ -221,6 +246,87 @@ export default function AssignHomeworkScreen() {
           </View>
         </View>
       </View>
+
+      {/* PRACTICE WORDS */}
+      <Label text="Practice words" />
+      <View style={styles.splitBox}>
+        <Half icon="games" title="Game's words" sub="Default" active={wordSource === 'default'} onPress={() => setWordSource('default')} />
+        <View style={[styles.divider, { backgroundColor: t.hairline }]} />
+        <Half icon="sparkle" title="A sound" sub="Pick a sound" active={wordSource === 'sound'} onPress={() => setWordSource('sound')} />
+        <View style={[styles.divider, { backgroundColor: t.hairline }]} />
+        <Half icon="pencil" title="Custom" sub="Type your own" active={wordSource === 'custom'} onPress={() => setWordSource('custom')} />
+      </View>
+
+      {wordSource === 'sound' ? (
+        <View style={styles.soundGrid}>
+          {PHONEME_BANKS.map((p) => {
+            const on = soundKey === p.key;
+            return (
+              <View key={p.key} style={styles.soundCell}>
+                <Bouncy waitForFlip={false} onPress={() => setSoundKey(p.key)} accessibilityLabel={p.label}>
+                  <Card style={[styles.soundTile, on && { borderColor: BRAND, borderWidth: 3, backgroundColor: t.accentSoft }]}>
+                    <T size={18} weight="title" color={on ? t.accent : t.text}>
+                      {p.label}
+                    </T>
+                    <T size={12} color={t.subtext}>e.g. {p.example}</T>
+                  </Card>
+                </Bouncy>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {wordSource === 'custom' ? (
+        <Card padded style={{ gap: 12 }}>
+          <View style={styles.wordRow}>
+            <TextInput
+              value={wordInput}
+              onChangeText={setWordInput}
+              placeholder="Type a word or phrase"
+              placeholderTextColor={t.subtext}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={addWord}
+              style={[styles.wordInput, { color: t.text, borderColor: t.border, backgroundColor: t.bg }]}
+            />
+            <Bouncy waitForFlip={false} onPress={addWord} accessibilityLabel="Add word">
+              <Pill label="Add" color={BRAND} solid />
+            </Bouncy>
+          </View>
+          {customWords.length > 0 ? (
+            <View style={styles.chips}>
+              {customWords.map((w) => (
+                <Bouncy key={w} waitForFlip={false} onPress={() => setCustomWords((list) => list.filter((x) => x !== w))} accessibilityLabel={`Remove ${w}`}>
+                  <View style={[styles.chip, { backgroundColor: t.accentSoft }]}>
+                    <T size={14} weight="bold" color={t.accent}>
+                      {w}
+                    </T>
+                    <Icon name="close" size={14} color={t.accent} strokeWidth={2.6} />
+                  </View>
+                </Bouncy>
+              ))}
+            </View>
+          ) : null}
+          {bank.filter((w) => !customWords.includes(w)).length > 0 ? (
+            <>
+              <T size={13} weight="bold" color={t.subtext}>
+                FROM YOUR BANK (tap to add)
+              </T>
+              <View style={styles.chips}>
+                {bank.filter((w) => !customWords.includes(w)).slice(0, 30).map((w) => (
+                  <Bouncy key={w} waitForFlip={false} onPress={() => setCustomWords((list) => (list.includes(w) ? list : [...list, w]))} accessibilityLabel={`Add ${w}`}>
+                    <View style={[styles.chip, { borderColor: t.hairline, borderWidth: 1.5 }]}>
+                      <T size={14} color={t.text}>{w}</T>
+                    </View>
+                  </Bouncy>
+                ))}
+              </View>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
 
       {/* REPETITIONS */}
       <Label text="Repetitions" />
@@ -397,4 +503,11 @@ const styles = StyleSheet.create({
   gameGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 8 },
   gameCell: { width: '48%' },
   gameChip: { borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14 },
+  soundGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 10 },
+  soundCell: { width: '31.5%' },
+  soundTile: { alignItems: 'center', gap: 3, paddingVertical: 16, paddingHorizontal: 8 },
+  wordRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  wordInput: { flex: 1, fontSize: 18, fontWeight: '600', borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
 });

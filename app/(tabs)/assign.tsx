@@ -15,6 +15,7 @@ import { GAME_BY_ID } from '@/constants/games';
 import { useHomework } from '@/contexts/homework-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { Strategy, useStrategy } from '@/contexts/strategy-context';
+import { setActiveWords } from '@/lib/game-words';
 import { HomeworkChallenge } from '@/lib/session-sync/types';
 
 const slug = (s: string) =>
@@ -45,6 +46,8 @@ export default function AssignScreen() {
     const key = STRATEGY_BY_NAME[c.strategy];
     if (key) lockStrategy(key);
     else clearLock();
+    // Use the assigned words (sound bank / custom) in every game; null = the game's default words.
+    setActiveWords(c.words && c.words.length ? c.words : null);
 
     if (c.game === 'Practice') {
       router.push('/practice-session');

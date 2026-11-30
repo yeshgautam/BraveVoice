@@ -70,14 +70,29 @@ const WORDS = [
   'crab',
 ];
 
-/** `n` different words, shuffled. */
+// When a therapist assigns specific words (a sound bank or custom list), every game draws from them
+// instead of the default pool. Set before launching a homework game; cleared back Home.
+let _active: string[] | null = null;
+export function setActiveWords(words: string[] | null): void {
+  _active = words && words.length ? words.slice() : null;
+}
+export function hasActiveWords(): boolean {
+  return _active != null;
+}
+
+/** `n` words, shuffled. Cycles the pool if it's smaller than n so grids always fill. */
 export function pickWords(n: number): string[] {
-  const pool = [...WORDS];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+  const base = _active && _active.length ? _active : WORDS;
+  const out: string[] = [];
+  while (out.length < n) {
+    const pool = [...base];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    out.push(...pool);
   }
-  return pool.slice(0, n);
+  return out.slice(0, n);
 }
 
 export function shuffle<T>(list: T[]): T[] {

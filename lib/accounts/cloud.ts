@@ -243,6 +243,7 @@ export type HomeworkItem = {
   repetitions: number;
   game: string; // a game name, or 'Practice'
   grading?: 'fin' | 'self' | 'choice'; // fin = app grades, self = child grades, choice = child picks
+  words?: string[]; // specific words/phrases to practice (from a sound bank or custom); empty = default
 };
 export type CloudHomework = {
   id: string;

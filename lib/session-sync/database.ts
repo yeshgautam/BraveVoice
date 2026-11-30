@@ -62,6 +62,12 @@ db.execSync(`
     name TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+
+  -- The therapist's reusable bank of custom words/phrases (device-only).
+  CREATE TABLE IF NOT EXISTS custom_words (
+    text TEXT PRIMARY KEY NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `);
 
 type SessionRecordRow = {
@@ -303,4 +309,20 @@ export function rosterCsv(): string {
   const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const rows = listRoster();
   return 'Code,Name\n' + rows.map((r) => `${r.code},${esc(r.name)}`).join('\n');
+}
+
+/* ----------------- custom words/phrases bank (device-only) ----------------- */
+
+export function addCustomWord(text: string): void {
+  const v = text.trim();
+  if (!v) return;
+  db.runSync('INSERT OR IGNORE INTO custom_words (text, created_at) VALUES (?, ?)', v, new Date().toISOString());
+}
+
+export function listCustomWords(): string[] {
+  return db.getAllSync<{ text: string }>('SELECT text FROM custom_words ORDER BY created_at DESC').map((r) => r.text);
+}
+
+export function removeCustomWord(text: string): void {
+  db.runSync('DELETE FROM custom_words WHERE text = ?', text);
 }
