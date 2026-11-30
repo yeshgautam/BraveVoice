@@ -18,7 +18,10 @@ import {
   STUTTERING_MODIFICATION_TECHNIQUES,
 } from '@/constants/therapist-data';
 import { GAMES } from '@/constants/games';
-import { PHONEME_BANKS, wordsForSound } from '@/constants/phoneme-words';
+import { PHONEME_BANKS, PHONEME_GROUPS, wordsForSound } from '@/constants/phoneme-words';
+
+// The whole word inventory, for the "search all words" picker.
+const ALL_WORDS = [...new Set(PHONEME_BANKS.flatMap((p) => [...p.initial, ...p.medial, ...p.final]))].sort();
 import { assignHomeworkCloud, CloudStudent, getStudentByIdCloud, HomeworkItem } from '@/lib/accounts/cloud';
 import { addCustomWord, getRosterName, listCustomWords } from '@/lib/session-sync/database';
 
@@ -53,12 +56,13 @@ export default function AssignHomeworkScreen() {
   const [activity, setActivity] = useState('Practice'); // a game name, or 'Practice'
   const [grading, setGrading] = useState<'fin' | 'self' | 'choice' | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // Practice words: the game's own, a sound bank, or a custom list.
-  const [wordSource, setWordSource] = useState<'default' | 'sound' | 'custom'>('default');
-  const [soundKey, setSoundKey] = useState<string | null>(null);
-  const [customWords, setCustomWords] = useState<string[]>([]);
+  // Practice words: build a list by picking from a sound, searching the whole bank, or typing your
+  // own words / phrases / sentences. Empty = the game's default words.
+  const [pickedWords, setPickedWords] = useState<string[]>([]);
   const [wordInput, setWordInput] = useState('');
   const [bank, setBank] = useState<string[]>(() => listCustomWords());
+  const [showSounds, setShowSounds] = useState(false);
+  const [pickerPool, setPickerPool] = useState<{ title: string; words: string[] } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -105,14 +109,17 @@ export default function AssignHomeworkScreen() {
   const canAssign = selected.size > 0 && grading != null && !saving;
   const isGame = activity !== 'Practice' && activity !== 'Any'; // a specific game is chosen
 
-  const assignedWords =
-    wordSource === 'sound' && soundKey ? wordsForSound(soundKey) : wordSource === 'custom' ? customWords : [];
+  const assignedWords = pickedWords;
+
+  const addPicked = (words: string[]) =>
+    setPickedWords((cur) => [...new Set([...cur, ...words.map((w) => w.trim()).filter(Boolean)])]);
+  const removePicked = (w: string) => setPickedWords((cur) => cur.filter((x) => x !== w));
 
   const addWord = () => {
     const v = wordInput.trim();
     if (!v) return;
-    setCustomWords((w) => (w.includes(v) ? w : [...w, v]));
-    addCustomWord(v); // save to the reusable bank
+    addPicked([v]);
+    addCustomWord(v); // save to the reusable bank (words / phrases / sentences)
     setBank(listCustomWords());
     setWordInput('');
   };
@@ -248,85 +255,118 @@ export default function AssignHomeworkScreen() {
       </View>
 
       {/* PRACTICE WORDS */}
-      <Label text="Practice words" />
-      <View style={styles.splitBox}>
-        <Half icon="games" title="Game's words" sub="Default" active={wordSource === 'default'} onPress={() => setWordSource('default')} />
-        <View style={[styles.divider, { backgroundColor: t.hairline }]} />
-        <Half icon="sparkle" title="A sound" sub="Pick a sound" active={wordSource === 'sound'} onPress={() => setWordSource('sound')} />
-        <View style={[styles.divider, { backgroundColor: t.hairline }]} />
-        <Half icon="pencil" title="Custom" sub="Type your own" active={wordSource === 'custom'} onPress={() => setWordSource('custom')} />
-      </View>
-
-      {wordSource === 'sound' ? (
-        <View style={styles.soundGrid}>
-          {PHONEME_BANKS.map((p) => {
-            const on = soundKey === p.key;
-            return (
-              <View key={p.key} style={styles.soundCell}>
-                <Bouncy waitForFlip={false} onPress={() => setSoundKey(p.key)} accessibilityLabel={p.label}>
-                  <Card style={[styles.soundTile, on && { borderColor: BRAND, borderWidth: 3, backgroundColor: t.accentSoft }]}>
-                    <T size={18} weight="title" color={on ? t.accent : t.text}>
-                      {p.label}
-                    </T>
-                    <T size={12} color={t.subtext}>e.g. {p.example}</T>
-                  </Card>
-                </Bouncy>
-              </View>
-            );
-          })}
+      <Label
+        text="Practice words"
+        right={pickedWords.length ? <Pill label={`${pickedWords.length} picked`} color={BRAND} /> : undefined}
+      />
+      <Card padded style={{ gap: 12 }}>
+        <View style={styles.wordActions}>
+          <Bouncy waitForFlip={false} onPress={() => setShowSounds((s) => !s)} accessibilityLabel="Pick from a sound" style={{ flex: 1 }}>
+            <View style={[styles.wordAction, { borderColor: showSounds ? BRAND : t.hairline, backgroundColor: showSounds ? t.accentSoft : 'transparent' }]}>
+              <Icon name="sparkle" size={18} color={t.accent} strokeWidth={2.4} />
+              <T size={14} weight="bold" color={t.text}>Pick a sound</T>
+            </View>
+          </Bouncy>
+          <Bouncy waitForFlip={false} onPress={() => setPickerPool({ title: 'All words', words: ALL_WORDS })} accessibilityLabel="Search all words" style={{ flex: 1 }}>
+            <View style={[styles.wordAction, { borderColor: t.hairline }]}>
+              <Icon name="book" size={18} color={t.accent} strokeWidth={2.4} />
+              <T size={14} weight="bold" color={t.text}>Search words</T>
+            </View>
+          </Bouncy>
         </View>
-      ) : null}
 
-      {wordSource === 'custom' ? (
-        <Card padded style={{ gap: 12 }}>
-          <View style={styles.wordRow}>
-            <TextInput
-              value={wordInput}
-              onChangeText={setWordInput}
-              placeholder="Type a word or phrase"
-              placeholderTextColor={t.subtext}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={addWord}
-              style={[styles.wordInput, { color: t.text, borderColor: t.border, backgroundColor: t.bg }]}
-            />
-            <Bouncy waitForFlip={false} onPress={addWord} accessibilityLabel="Add word">
-              <Pill label="Add" color={BRAND} solid />
-            </Bouncy>
-          </View>
-          {customWords.length > 0 ? (
+        {/* Type your own word, phrase or sentence */}
+        <View style={styles.wordRow}>
+          <TextInput
+            value={wordInput}
+            onChangeText={setWordInput}
+            placeholder="Type a word, phrase or sentence…"
+            placeholderTextColor={t.subtext}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={addWord}
+            style={[styles.wordInput, { color: t.text, borderColor: t.border, backgroundColor: t.bg }]}
+          />
+          <Bouncy waitForFlip={false} onPress={addWord} accessibilityLabel="Add">
+            <Pill label="Add" color={BRAND} solid />
+          </Bouncy>
+        </View>
+
+        {/* Picked words */}
+        {pickedWords.length > 0 ? (
+          <>
+            <View style={styles.between}>
+              <T size={13} weight="bold" color={t.subtext}>PRACTICING ({pickedWords.length})</T>
+              <Bouncy waitForFlip={false} onPress={() => setPickedWords([])} accessibilityLabel="Clear all">
+                <T size={13} weight="bold" color="#E5484D">Clear all</T>
+              </Bouncy>
+            </View>
             <View style={styles.chips}>
-              {customWords.map((w) => (
-                <Bouncy key={w} waitForFlip={false} onPress={() => setCustomWords((list) => list.filter((x) => x !== w))} accessibilityLabel={`Remove ${w}`}>
+              {pickedWords.map((w) => (
+                <Bouncy key={w} waitForFlip={false} onPress={() => removePicked(w)} accessibilityLabel={`Remove ${w}`}>
                   <View style={[styles.chip, { backgroundColor: t.accentSoft }]}>
-                    <T size={14} weight="bold" color={t.accent}>
-                      {w}
-                    </T>
+                    <T size={14} weight="bold" color={t.accent}>{w}</T>
                     <Icon name="close" size={14} color={t.accent} strokeWidth={2.6} />
                   </View>
                 </Bouncy>
               ))}
             </View>
-          ) : null}
-          {bank.filter((w) => !customWords.includes(w)).length > 0 ? (
-            <>
-              <T size={13} weight="bold" color={t.subtext}>
-                FROM YOUR BANK (tap to add)
+          </>
+        ) : (
+          <T size={13} color={t.subtext}>No words picked — the game uses its own word list.</T>
+        )}
+
+        {/* Your saved bank (words / phrases / sentences) */}
+        {bank.filter((w) => !pickedWords.includes(w)).length > 0 ? (
+          <>
+            <T size={13} weight="bold" color={t.subtext}>YOUR SAVED WORDS &amp; SENTENCES (tap to add)</T>
+            <View style={styles.chips}>
+              {bank.filter((w) => !pickedWords.includes(w)).slice(0, 30).map((w) => (
+                <Bouncy key={w} waitForFlip={false} onPress={() => addPicked([w])} accessibilityLabel={`Add ${w}`}>
+                  <View style={[styles.chip, { borderColor: t.hairline, borderWidth: 1.5 }]}>
+                    <T size={14} color={t.text}>{w}</T>
+                  </View>
+                </Bouncy>
+              ))}
+            </View>
+          </>
+        ) : null}
+      </Card>
+
+      {/* Sound grid (grouped) — tap a sound to multiselect its words */}
+      {showSounds ? (
+        <View style={{ gap: 4, marginTop: 8 }}>
+          {PHONEME_GROUPS.map((group) => (
+            <View key={group} style={{ gap: 8 }}>
+              <T size={13} weight="heavy" color={t.subtext} style={{ marginTop: 10 }}>
+                {group.toUpperCase()}
               </T>
-              <View style={styles.chips}>
-                {bank.filter((w) => !customWords.includes(w)).slice(0, 30).map((w) => (
-                  <Bouncy key={w} waitForFlip={false} onPress={() => setCustomWords((list) => (list.includes(w) ? list : [...list, w]))} accessibilityLabel={`Add ${w}`}>
-                    <View style={[styles.chip, { borderColor: t.hairline, borderWidth: 1.5 }]}>
-                      <T size={14} color={t.text}>{w}</T>
-                    </View>
-                  </Bouncy>
+              <View style={styles.soundGrid}>
+                {PHONEME_BANKS.filter((p) => p.group === group).map((p) => (
+                  <View key={p.key} style={styles.soundCell}>
+                    <Bouncy waitForFlip={false} onPress={() => setPickerPool({ title: p.label, words: wordsForSound(p.key) })} accessibilityLabel={p.label}>
+                      <Card style={styles.soundTile}>
+                        <T size={15} weight="title" numberOfLines={1}>{p.label}</T>
+                        <T size={11} color={t.subtext}>{wordsForSound(p.key).length} words</T>
+                      </Card>
+                    </Bouncy>
+                  </View>
                 ))}
               </View>
-            </>
-          ) : null}
-        </Card>
+            </View>
+          ))}
+        </View>
       ) : null}
+
+      <WordPicker
+        pool={pickerPool}
+        onClose={() => setPickerPool(null)}
+        onConfirm={(words) => {
+          addPicked(words);
+          setPickerPool(null);
+        }}
+      />
 
       {/* REPETITIONS */}
       <Label text="Repetitions" />
@@ -476,7 +516,83 @@ function GamePicker({ open, onClose, onPick }: { open: boolean; onClose: () => v
   );
 }
 
+function WordPicker({
+  pool,
+  onClose,
+  onConfirm,
+}: {
+  pool: { title: string; words: string[] } | null;
+  onClose: () => void;
+  onConfirm: (words: string[]) => void;
+}) {
+  const t = useAppTheme();
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (pool) {
+      setQ('');
+      setSel(new Set());
+    }
+  }, [pool]);
+  if (!pool) return null;
+  const query = q.trim().toLowerCase();
+  const filtered = (query ? pool.words.filter((w) => w.toLowerCase().includes(query)) : pool.words).slice(0, 150);
+  const toggle = (w: string) =>
+    setSel((prev) => {
+      const n = new Set(prev);
+      if (n.has(w)) n.delete(w);
+      else n.add(w);
+      return n;
+    });
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable style={[styles.sheet, { backgroundColor: t.cardSolid }]} onPress={() => {}}>
+          <View style={styles.sheetHead}>
+            <T size={20} weight="titleSoft">{pool.title}</T>
+            <Bouncy onPress={onClose} accessibilityLabel="Close">
+              <Icon name="close" size={24} color={t.label} strokeWidth={2.6} />
+            </Bouncy>
+          </View>
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search words…"
+            placeholderTextColor={t.subtext}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoFocus
+            style={[styles.wordInput, { color: t.text, borderColor: t.border, backgroundColor: t.bg }]}
+          />
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+            {filtered.map((w) => {
+              const on = sel.has(w);
+              return (
+                <Bouncy key={w} waitForFlip={false} onPress={() => toggle(w)} accessibilityLabel={w}>
+                  <View style={[styles.chip, on ? { backgroundColor: BRAND } : { borderColor: t.hairline, borderWidth: 1.5 }]}>
+                    <T size={14} weight="bold" color={on ? '#FFFFFF' : t.text}>{w}</T>
+                  </View>
+                </Bouncy>
+              );
+            })}
+            {filtered.length === 0 ? <T size={14} color={t.subtext}>No matches.</T> : null}
+          </ScrollView>
+          <BigButton
+            label={sel.size ? `Add ${sel.size} word${sel.size === 1 ? '' : 's'}` : 'Add words'}
+            icon="check"
+            disabled={sel.size === 0}
+            onPress={() => onConfirm([...sel])}
+          />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
+  wordActions: { flexDirection: 'row', gap: 12 },
+  wordAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 2, borderRadius: 16, paddingVertical: 14 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   who: {
     flexDirection: 'row',
     alignItems: 'center',

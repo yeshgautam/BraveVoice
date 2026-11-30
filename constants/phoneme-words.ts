@@ -1,187 +1,125 @@
-// Curated word banks per speech sound, grouped by the sound's position in the word
-// (initial / medial / final). A clean, common, kid-friendly starter set (~10 per position); meant
-// to grow toward ~100 per position over time. Used when a therapist assigns a sound to practice.
+// The sounds of English — the 44 phonemes (consonants, short/long vowels, r-controlled, diphthongs)
+// plus common consonant blends. Sound METADATA (label, example, category) lives here; the big word
+// banks (initial/medial/final, hundreds of common words each) are generated from the CMU dict into
+// phoneme-words-data.ts (regenerate with: node scripts/gen-phoneme-words.mjs).
+
+import { PHONEME_WORDS, WordBank } from './phoneme-words-data';
 
 export type PhonemePosition = 'initial' | 'medial' | 'final';
+export type PhonemeGroup =
+  | 'Consonants'
+  | 'Short vowels'
+  | 'Long vowels'
+  | 'R-controlled'
+  | 'Diphthongs'
+  | 'Blends';
 
 export type PhonemeBank = {
-  key: string; // stable id
-  label: string; // e.g. "S sound"
-  example: string; // a one-word example
+  key: string;
+  label: string;
+  example: string;
+  group: PhonemeGroup;
   initial: string[];
   medial: string[];
   final: string[];
 };
 
-export const PHONEME_BANKS: PhonemeBank[] = [
-  {
-    key: 's', label: 'S sound', example: 'sun',
-    initial: ['sun', 'sock', 'soap', 'soup', 'sand', 'seal', 'sink', 'saw', 'sail', 'six'],
-    medial: ['pencil', 'basket', 'dinosaur', 'eraser', 'whisper', 'lesson', 'castle', 'messy', 'tissue', 'racer'],
-    final: ['bus', 'grass', 'dress', 'house', 'mouse', 'glass', 'class', 'dice', 'ice', 'moss'],
-  },
-  {
-    key: 'z', label: 'Z sound', example: 'zoo',
-    initial: ['zebra', 'zoo', 'zipper', 'zero', 'zigzag', 'zone', 'zap', 'zoom', 'zinc', 'zodiac'],
-    medial: ['scissors', 'lizard', 'puzzle', 'blizzard', 'dizzy', 'wizard', 'buzzer', 'nozzle', 'desert', 'museum'],
-    final: ['buzz', 'nose', 'rose', 'cheese', 'bees', 'keys', 'shoes', 'maze', 'prize', 'fizz'],
-  },
-  {
-    key: 'r', label: 'R sound', example: 'rabbit',
-    initial: ['rabbit', 'rain', 'robot', 'rocket', 'ring', 'road', 'rope', 'rat', 'red', 'rug'],
-    medial: ['carrot', 'arrow', 'parrot', 'cherry', 'berry', 'zero', 'mirror', 'orange', 'squirrel', 'giraffe'],
-    final: ['car', 'star', 'door', 'bear', 'chair', 'four', 'deer', 'floor', 'jar', 'pear'],
-  },
-  {
-    key: 'l', label: 'L sound', example: 'lion',
-    initial: ['lion', 'leaf', 'lamp', 'leg', 'lock', 'log', 'lid', 'lime', 'letter', 'ladder'],
-    medial: ['balloon', 'yellow', 'pillow', 'color', 'jelly', 'pilot', 'salad', 'melon', 'violin', 'igloo'],
-    final: ['ball', 'bell', 'doll', 'seal', 'snail', 'pool', 'owl', 'apple', 'table', 'pencil'],
-  },
-  {
-    key: 'sh', label: 'SH sound', example: 'shoe',
-    initial: ['shoe', 'ship', 'shark', 'shell', 'sheep', 'shirt', 'shovel', 'shower', 'shed', 'shop'],
-    medial: ['fishing', 'ocean', 'washer', 'cushion', 'machine', 'dishes', 'motion', 'lotion', 'ashes', 'tissue'],
-    final: ['fish', 'dish', 'brush', 'wish', 'trash', 'bush', 'leash', 'crash', 'wash', 'cash'],
-  },
-  {
-    key: 'ch', label: 'CH sound', example: 'chair',
-    initial: ['chair', 'cheese', 'chicken', 'cherry', 'chin', 'chip', 'chalk', 'church', 'cheek', 'chain'],
-    medial: ['teacher', 'kitchen', 'matches', 'catcher', 'pitcher', 'nachos', 'benches', 'hatchet', 'witches', 'armchair'],
-    final: ['beach', 'peach', 'watch', 'lunch', 'bench', 'branch', 'couch', 'match', 'torch', 'witch'],
-  },
-  {
-    key: 'th', label: 'TH sound', example: 'thumb',
-    initial: ['thumb', 'thin', 'think', 'thick', 'thorn', 'three', 'thread', 'thunder', 'thermos', 'thistle'],
-    medial: ['bathtub', 'toothbrush', 'nothing', 'birthday', 'python', 'author', 'panther', 'marathon', 'earthworm', 'healthy'],
-    final: ['tooth', 'bath', 'math', 'mouth', 'path', 'moth', 'teeth', 'cloth', 'booth', 'north'],
-  },
-  {
-    key: 'k', label: 'K sound', example: 'cat',
-    initial: ['cat', 'key', 'king', 'kite', 'cup', 'car', 'cake', 'cow', 'corn', 'candy'],
-    medial: ['monkey', 'cookie', 'bucket', 'rocket', 'pumpkin', 'blanket', 'basket', 'jacket', 'pocket', 'napkin'],
-    final: ['book', 'duck', 'sock', 'clock', 'truck', 'snake', 'lake', 'cake', 'rock', 'milk'],
-  },
-  {
-    key: 'g', label: 'G sound', example: 'goat',
-    initial: ['goat', 'girl', 'gum', 'gate', 'game', 'gift', 'ghost', 'garden', 'gorilla', 'goose'],
-    medial: ['tiger', 'wagon', 'dragon', 'sugar', 'magnet', 'finger', 'eagle', 'bugle', 'igloo', 'maggot'],
-    final: ['dog', 'pig', 'bug', 'frog', 'flag', 'bag', 'egg', 'leg', 'rug', 'mug'],
-  },
-  {
-    key: 'f', label: 'F sound', example: 'fish',
-    initial: ['fish', 'fan', 'fox', 'fire', 'foot', 'farm', 'feather', 'fork', 'four', 'frog'],
-    medial: ['elephant', 'muffin', 'coffee', 'telephone', 'sofa', 'dolphin', 'trophy', 'waffle', 'giraffe', 'confetti'],
-    final: ['leaf', 'roof', 'cuff', 'scarf', 'wolf', 'knife', 'laugh', 'chef', 'half', 'life'],
-  },
-  {
-    key: 'v', label: 'V sound', example: 'van',
-    initial: ['van', 'vase', 'vest', 'violin', 'vacuum', 'village', 'volcano', 'vine', 'voice', 'vegetable'],
-    medial: ['oven', 'seven', 'river', 'driver', 'shovel', 'cover', 'beaver', 'clover', 'gravel', 'travel'],
-    final: ['five', 'cave', 'dove', 'glove', 'stove', 'wave', 'hive', 'give', 'love', 'move'],
-  },
-  {
-    key: 'b', label: 'B sound', example: 'ball',
-    initial: ['ball', 'bear', 'bus', 'boat', 'book', 'bird', 'bee', 'box', 'banana', 'bread'],
-    medial: ['rabbit', 'baby', 'robot', 'ribbon', 'zebra', 'table', 'bubble', 'cabin', 'lobster', 'number'],
-    final: ['crab', 'web', 'cub', 'tub', 'cab', 'globe', 'robe', 'cube', 'knob', 'club'],
-  },
-  {
-    key: 'p', label: 'P sound', example: 'pig',
-    initial: ['pig', 'pan', 'pen', 'pie', 'pot', 'pizza', 'panda', 'pencil', 'puppy', 'popcorn'],
-    medial: ['apple', 'happy', 'zipper', 'paper', 'napkin', 'hippo', 'spider', 'diaper', 'slipper', 'puppet'],
-    final: ['cup', 'map', 'cap', 'top', 'mop', 'sheep', 'soap', 'jeep', 'rope', 'lamp'],
-  },
-  {
-    key: 't', label: 'T sound', example: 'top',
-    initial: ['top', 'toy', 'ten', 'tent', 'table', 'tiger', 'turtle', 'tomato', 'towel', 'tooth'],
-    medial: ['water', 'butter', 'letter', 'guitar', 'potato', 'mitten', 'button', 'kitten', 'winter', 'pretzel'],
-    final: ['cat', 'hat', 'boat', 'goat', 'kite', 'net', 'pot', 'foot', 'gate', 'robot'],
-  },
-  {
-    key: 'd', label: 'D sound', example: 'dog',
-    initial: ['dog', 'duck', 'doll', 'door', 'dig', 'desk', 'deer', 'dish', 'dad', 'dinosaur'],
-    medial: ['ladder', 'spider', 'pudding', 'window', 'body', 'radio', 'soda', 'medal', 'cider', 'ladybug'],
-    final: ['bed', 'red', 'sled', 'bird', 'road', 'hand', 'cloud', 'bread', 'food', 'seed'],
-  },
-  {
-    key: 'm', label: 'M sound', example: 'moon',
-    initial: ['moon', 'mop', 'map', 'milk', 'mouse', 'monkey', 'mitten', 'mug', 'man', 'mountain'],
-    medial: ['hammer', 'camel', 'lemon', 'summer', 'tomato', 'camera', 'drummer', 'swimmer', 'salmon', 'hamster'],
-    final: ['drum', 'ham', 'gum', 'broom', 'worm', 'room', 'jam', 'time', 'home', 'farm'],
-  },
-  {
-    key: 'n', label: 'N sound', example: 'nose',
-    initial: ['nose', 'net', 'nut', 'nail', 'nest', 'nine', 'needle', 'noodle', 'napkin', 'nurse'],
-    medial: ['banana', 'peanut', 'dinner', 'tuna', 'planet', 'honey', 'bunny', 'pony', 'snowman', 'window'],
-    final: ['sun', 'moon', 'pan', 'ten', 'bun', 'rain', 'train', 'bone', 'coin', 'spoon'],
-  },
+type Meta = { key: string; label: string; example: string; group: PhonemeGroup };
 
-  // --- more single consonants ---
-  { key: 'w', label: 'W sound', example: 'water', initial: ['water', 'wind', 'web', 'wolf', 'wagon', 'window', 'worm', 'wave', 'witch', 'wall'], medial: ['away', 'flower', 'kiwi', 'sandwich', 'highway', 'seaweed', 'hallway', 'driveway'], final: [] },
-  { key: 'y', label: 'Y sound', example: 'yoyo', initial: ['yarn', 'yellow', 'yoyo', 'yard', 'yawn', 'yes', 'yogurt', 'yak', 'yolk', 'yo-yo'], medial: ['canyon', 'lawyer', 'beyond', 'coyote'], final: [] },
-  { key: 'h', label: 'H sound', example: 'hat', initial: ['hat', 'house', 'hand', 'horse', 'honey', 'hippo', 'hammer', 'heart', 'hill', 'hug'], medial: ['behind', 'ahead', 'somehow', 'inhale'], final: [] },
-  { key: 'ng', label: 'NG sound', example: 'ring', initial: [], medial: ['finger', 'hungry', 'monkey', 'angry', 'jungle', 'singer', 'hanger', 'bingo'], final: ['ring', 'king', 'song', 'wing', 'swing', 'bang', 'long', 'strong', 'spring', 'sting'] },
+const META: Meta[] = [
+  // Consonants (24, incl. digraphs)
+  { key: 'b', label: 'B · ball', example: 'ball', group: 'Consonants' },
+  { key: 'd', label: 'D · dog', example: 'dog', group: 'Consonants' },
+  { key: 'f', label: 'F · fan', example: 'fan', group: 'Consonants' },
+  { key: 'g', label: 'G · grapes', example: 'grapes', group: 'Consonants' },
+  { key: 'h', label: 'H · hat', example: 'hat', group: 'Consonants' },
+  { key: 'j', label: 'J · jam', example: 'jam', group: 'Consonants' },
+  { key: 'k', label: 'K · kite', example: 'kite', group: 'Consonants' },
+  { key: 'l', label: 'L · leaf', example: 'leaf', group: 'Consonants' },
+  { key: 'm', label: 'M · monkey', example: 'monkey', group: 'Consonants' },
+  { key: 'n', label: 'N · nest', example: 'nest', group: 'Consonants' },
+  { key: 'ng', label: 'NG · ring', example: 'ring', group: 'Consonants' },
+  { key: 'p', label: 'P · pig', example: 'pig', group: 'Consonants' },
+  { key: 'r', label: 'R · robot', example: 'robot', group: 'Consonants' },
+  { key: 's', label: 'S · sun', example: 'sun', group: 'Consonants' },
+  { key: 't', label: 'T · tap', example: 'tap', group: 'Consonants' },
+  { key: 'v', label: 'V · van', example: 'van', group: 'Consonants' },
+  { key: 'w', label: 'W · web', example: 'web', group: 'Consonants' },
+  { key: 'y', label: 'Y · yo-yo', example: 'yo-yo', group: 'Consonants' },
+  { key: 'z', label: 'Z · zebra', example: 'zebra', group: 'Consonants' },
+  { key: 'zh', label: 'ZH · treasure', example: 'treasure', group: 'Consonants' },
+  { key: 'ch', label: 'CH · cheese', example: 'cheese', group: 'Consonants' },
+  { key: 'sh', label: 'SH · shark', example: 'shark', group: 'Consonants' },
+  { key: 'th', label: 'TH (unvoiced) · thumb', example: 'thumb', group: 'Consonants' },
+  { key: 'th-voiced', label: 'TH (voiced) · feather', example: 'feather', group: 'Consonants' },
+  // Short vowels (6)
+  { key: 'short-a', label: 'Short A · cat', example: 'cat', group: 'Short vowels' },
+  { key: 'short-e', label: 'Short E · egg', example: 'egg', group: 'Short vowels' },
+  { key: 'short-i', label: 'Short I · igloo', example: 'igloo', group: 'Short vowels' },
+  { key: 'short-o', label: 'Short O · orange', example: 'orange', group: 'Short vowels' },
+  { key: 'short-u', label: 'Short U · mug', example: 'mug', group: 'Short vowels' },
+  { key: 'oo-short', label: 'Short OO · book', example: 'book', group: 'Short vowels' },
+  // Long vowels (6)
+  { key: 'long-a', label: 'Long A · snail', example: 'snail', group: 'Long vowels' },
+  { key: 'long-e', label: 'Long E · bee', example: 'bee', group: 'Long vowels' },
+  { key: 'long-i', label: 'Long I · spider', example: 'spider', group: 'Long vowels' },
+  { key: 'long-o', label: 'Long O · boat', example: 'boat', group: 'Long vowels' },
+  { key: 'oo-long', label: 'Long OO · moon', example: 'moon', group: 'Long vowels' },
+  { key: 'long-u', label: 'Long U · uniform', example: 'uniform', group: 'Long vowels' },
+  // R-controlled (6)
+  { key: 'air', label: 'AIR · chair', example: 'chair', group: 'R-controlled' },
+  { key: 'ar', label: 'AR · car', example: 'car', group: 'R-controlled' },
+  { key: 'er', label: 'ER · bird', example: 'bird', group: 'R-controlled' },
+  { key: 'or', label: 'OR · fork', example: 'fork', group: 'R-controlled' },
+  { key: 'ear', label: 'EAR · ear', example: 'ear', group: 'R-controlled' },
+  { key: 'ure', label: 'URE · cure', example: 'cure', group: 'R-controlled' },
+  // Diphthongs / other (4)
+  { key: 'oi', label: 'OI · coin', example: 'coin', group: 'Diphthongs' },
+  { key: 'ow', label: 'OW · cow', example: 'cow', group: 'Diphthongs' },
+  { key: 'aw', label: 'AW · paw', example: 'paw', group: 'Diphthongs' },
+  { key: 'schwa', label: 'Schwa · ladder', example: 'ladder', group: 'Diphthongs' },
+  // Blends (bonus)
+  { key: 'bl', label: 'BL blend · blue', example: 'blue', group: 'Blends' },
+  { key: 'cl', label: 'CL blend · clock', example: 'clock', group: 'Blends' },
+  { key: 'fl', label: 'FL blend · flag', example: 'flag', group: 'Blends' },
+  { key: 'gl', label: 'GL blend · glue', example: 'glue', group: 'Blends' },
+  { key: 'pl', label: 'PL blend · plane', example: 'plane', group: 'Blends' },
+  { key: 'sl', label: 'SL blend · slide', example: 'slide', group: 'Blends' },
+  { key: 'br', label: 'BR blend · brick', example: 'brick', group: 'Blends' },
+  { key: 'cr', label: 'CR blend · crab', example: 'crab', group: 'Blends' },
+  { key: 'dr', label: 'DR blend · drum', example: 'drum', group: 'Blends' },
+  { key: 'fr', label: 'FR blend · frog', example: 'frog', group: 'Blends' },
+  { key: 'gr', label: 'GR blend · green', example: 'green', group: 'Blends' },
+  { key: 'pr', label: 'PR blend · prince', example: 'prince', group: 'Blends' },
+  { key: 'tr', label: 'TR blend · train', example: 'train', group: 'Blends' },
+  { key: 'sk', label: 'SK blend · skate', example: 'skate', group: 'Blends' },
+  { key: 'sm', label: 'SM blend · smile', example: 'smile', group: 'Blends' },
+  { key: 'sn', label: 'SN blend · snake', example: 'snake', group: 'Blends' },
+  { key: 'sp', label: 'SP blend · spider', example: 'spider', group: 'Blends' },
+  { key: 'st', label: 'ST blend · star', example: 'star', group: 'Blends' },
+  { key: 'sw', label: 'SW blend · swing', example: 'swing', group: 'Blends' },
+  { key: 'tw', label: 'TW blend · twins', example: 'twins', group: 'Blends' },
+  { key: 'qu', label: 'QU blend · queen', example: 'queen', group: 'Blends' },
+  { key: 'spl', label: 'SPL blend · splash', example: 'splash', group: 'Blends' },
+  { key: 'spr', label: 'SPR blend · spring', example: 'spring', group: 'Blends' },
+  { key: 'str', label: 'STR blend · street', example: 'street', group: 'Blends' },
+  { key: 'scr', label: 'SCR blend · scream', example: 'scream', group: 'Blends' },
+];
 
-  // --- digraphs ---
-  { key: 'wh', label: 'WH sound', example: 'whale', initial: ['whale', 'wheel', 'white', 'whisper', 'wheat', 'whistle', 'whip', 'which', 'whisk', 'wheelbarrow'], medial: [], final: [] },
-  { key: 'ph', label: 'PH sound', example: 'phone', initial: ['phone', 'photo', 'phonics'], medial: ['elephant', 'dolphin', 'alphabet', 'telephone', 'trophy', 'nephew', 'gopher', 'orphan'], final: ['graph'] },
-  { key: 'ck', label: 'CK sound', example: 'duck', initial: [], medial: ['pocket', 'rocket', 'bucket', 'jacket', 'chicken', 'cracker', 'blanket'], final: ['duck', 'sock', 'clock', 'rock', 'truck', 'black', 'stick', 'brick', 'kick', 'lock'] },
+const EMPTY: WordBank = { initial: [], medial: [], final: [] };
 
-  // --- L blends ---
-  { key: 'bl', label: 'BL blend', example: 'blue', initial: ['blue', 'black', 'block', 'blanket', 'blossom', 'blink', 'blow', 'blade', 'blast', 'bluebird'], medial: [], final: [] },
-  { key: 'cl', label: 'CL blend', example: 'clock', initial: ['clock', 'cloud', 'clap', 'climb', 'clown', 'clover', 'clay', 'clip', 'clean', 'class'], medial: [], final: [] },
-  { key: 'fl', label: 'FL blend', example: 'flag', initial: ['flag', 'flower', 'fly', 'flip', 'float', 'flame', 'flat', 'flashlight', 'flute', 'flock'], medial: [], final: [] },
-  { key: 'gl', label: 'GL blend', example: 'glue', initial: ['glad', 'glass', 'glue', 'glove', 'globe', 'glow', 'glitter', 'glider', 'gloss', 'glance'], medial: [], final: [] },
-  { key: 'pl', label: 'PL blend', example: 'plane', initial: ['plane', 'plant', 'plus', 'plate', 'play', 'plum', 'plug', 'plow', 'planet', 'plankton'], medial: [], final: [] },
-  { key: 'sl', label: 'SL blend', example: 'slide', initial: ['slide', 'sled', 'slow', 'sleep', 'slipper', 'slug', 'slam', 'slice', 'slim', 'slope'], medial: [], final: [] },
+export const PHONEME_BANKS: PhonemeBank[] = META.map((m) => {
+  const w = PHONEME_WORDS[m.key] ?? EMPTY;
+  return { ...m, initial: w.initial, medial: w.medial, final: w.final };
+});
 
-  // --- R blends ---
-  { key: 'br', label: 'BR blend', example: 'brick', initial: ['brick', 'bread', 'brown', 'bridge', 'brush', 'branch', 'bright', 'broom', 'brave', 'breakfast'], medial: [], final: [] },
-  { key: 'cr', label: 'CR blend', example: 'crab', initial: ['crab', 'crown', 'cry', 'cracker', 'crayon', 'crocodile', 'cross', 'crumb', 'crow', 'crash'], medial: [], final: [] },
-  { key: 'dr', label: 'DR blend', example: 'drum', initial: ['drum', 'dragon', 'drip', 'dress', 'drive', 'draw', 'dream', 'drop', 'drink', 'drill'], medial: [], final: [] },
-  { key: 'fr', label: 'FR blend', example: 'frog', initial: ['frog', 'fruit', 'free', 'friend', 'frost', 'frame', 'fries', 'front', 'frown', 'freckle'], medial: [], final: [] },
-  { key: 'gr', label: 'GR blend', example: 'green', initial: ['green', 'grass', 'grape', 'grab', 'grow', 'grandma', 'grill', 'gray', 'ground', 'grin'], medial: [], final: [] },
-  { key: 'pr', label: 'PR blend', example: 'prince', initial: ['present', 'prince', 'print', 'pretzel', 'pray', 'price', 'prize', 'pretty', 'prop', 'proud'], medial: [], final: [] },
-  { key: 'tr', label: 'TR blend', example: 'train', initial: ['train', 'tree', 'truck', 'trap', 'trip', 'treasure', 'triangle', 'tray', 'track', 'trophy'], medial: [], final: [] },
-
-  // --- S blends ---
-  { key: 'sk', label: 'SC / SK blend', example: 'skate', initial: ['scale', 'scar', 'scoop', 'score', 'scooter', 'skate', 'skip', 'sky', 'skunk', 'skirt'], medial: [], final: [] },
-  { key: 'sm', label: 'SM blend', example: 'smile', initial: ['small', 'smile', 'smell', 'smoke', 'smart', 'smash', 'smooth', 'smock', 'smudge', 'smog'], medial: [], final: [] },
-  { key: 'sn', label: 'SN blend', example: 'snake', initial: ['snake', 'snail', 'snow', 'snack', 'sneeze', 'sniff', 'snap', 'snore', 'snug', 'snowman'], medial: [], final: [] },
-  { key: 'sp', label: 'SP blend', example: 'spider', initial: ['spider', 'spoon', 'spot', 'spill', 'space', 'spin', 'sport', 'spark', 'speak', 'special'], medial: [], final: [] },
-  { key: 'st', label: 'ST blend', example: 'star', initial: ['star', 'stop', 'stick', 'stone', 'store', 'stairs', 'stamp', 'storm', 'stove', 'stand'], medial: [], final: ['nest', 'list', 'fast', 'toast', 'ghost', 'vest', 'fist', 'mast'] },
-  { key: 'sw', label: 'SW blend', example: 'swing', initial: ['swing', 'swim', 'sweet', 'swan', 'sweater', 'swirl', 'switch', 'sweep', 'swamp', 'sway'], medial: [], final: [] },
-
-  // --- three-letter blends ---
-  { key: 'spl', label: 'SPL blend', example: 'splash', initial: ['splash', 'split', 'splat', 'splatter', 'splinter', 'splendid'], medial: [], final: [] },
-  { key: 'spr', label: 'SPR blend', example: 'spring', initial: ['spring', 'spray', 'sprout', 'sprinkle', 'spread', 'sprint'], medial: [], final: [] },
-  { key: 'str', label: 'STR blend', example: 'street', initial: ['street', 'string', 'strong', 'straw', 'stripe', 'strawberry', 'stream', 'stretch', 'straight', 'strap'], medial: [], final: [] },
-  { key: 'scr', label: 'SCR blend', example: 'scream', initial: ['scrap', 'scream', 'scratch', 'screw', 'scrub', 'scroll', 'scramble', 'scrape'], medial: [], final: [] },
-
-  // --- short vowels ---
-  { key: 'short-a', label: 'Short A', example: 'cat', initial: ['apple', 'ant', 'add', 'ax'], medial: ['cat', 'hat', 'map', 'bag', 'cap', 'ham', 'man', 'van', 'fan', 'bat'], final: [] },
-  { key: 'short-e', label: 'Short E', example: 'bed', initial: ['egg', 'elf', 'end', 'exit'], medial: ['bed', 'red', 'net', 'pen', 'hen', 'jet', 'web', 'ten', 'bell', 'leg'], final: [] },
-  { key: 'short-i', label: 'Short I', example: 'pig', initial: ['igloo', 'insect', 'ill', 'itch'], medial: ['pig', 'hit', 'lip', 'fin', 'sit', 'big', 'lid', 'pin', 'dig', 'wig'], final: [] },
-  { key: 'short-o', label: 'Short O', example: 'dog', initial: ['octopus', 'ox', 'olive', 'otter'], medial: ['dog', 'hot', 'top', 'pot', 'mop', 'box', 'fox', 'log', 'rock', 'sock'], final: [] },
-  { key: 'short-u', label: 'Short U', example: 'bug', initial: ['umbrella', 'up', 'under', 'us'], medial: ['bug', 'cup', 'sun', 'bus', 'nut', 'mud', 'cut', 'rug', 'tub', 'gum'], final: [] },
-
-  // --- long vowels ---
-  { key: 'long-a', label: 'Long A', example: 'cake', initial: ['acorn', 'apron', 'ape', 'ace'], medial: ['cake', 'rain', 'train', 'snail', 'whale', 'grape', 'gate', 'plane', 'tray', 'play'], final: ['play', 'tray', 'day', 'hay'] },
-  { key: 'long-e', label: 'Long E', example: 'bee', initial: ['eagle', 'eat', 'easel', 'even'], medial: ['leaf', 'green', 'seal', 'feet', 'sheep', 'queen', 'cheese', 'team'], final: ['bee', 'tree', 'key', 'three'] },
-  { key: 'long-i', label: 'Long I', example: 'kite', initial: ['ice', 'island', 'iron', 'ivy'], medial: ['kite', 'bike', 'light', 'night', 'five', 'slide', 'smile', 'time'], final: ['pie', 'fly', 'tie', 'cry'] },
-  { key: 'long-o', label: 'Long O', example: 'boat', initial: ['open', 'oval', 'oak', 'oat'], medial: ['boat', 'rose', 'goat', 'bone', 'nose', 'road', 'soap', 'phone'], final: ['snow', 'rope', 'go', 'low'] },
-  { key: 'long-u', label: 'Long U', example: 'cube', initial: ['unicorn', 'uniform', 'unicycle', 'ukulele'], medial: ['cube', 'mule', 'music', 'flute', 'tube', 'cute', 'suit', 'fruit'], final: ['glue', 'blue', 'few', 'cue'] },
-
-  // --- r-controlled vowels ---
-  { key: 'ar', label: 'AR sound', example: 'car', initial: ['arm', 'art', 'arch', 'ark'], medial: ['barn', 'farm', 'shark', 'cart', 'yarn', 'harp', 'scarf', 'garden'], final: ['car', 'star', 'jar', 'far'] },
-  { key: 'or', label: 'OR sound', example: 'corn', initial: ['orange', 'orca', 'organ', 'orbit'], medial: ['corn', 'horse', 'fork', 'storm', 'torch', 'born', 'fort', 'porch'], final: ['for', 'door', 'floor', 'four'] },
-  { key: 'er', label: 'ER / IR / UR sound', example: 'bird', initial: ['earth', 'early', 'earn'], medial: ['turtle', 'fern', 'girl', 'nurse', 'shirt', 'purple', 'germ', 'dirt'], final: ['bird', 'her', 'star', 'water'] },
-
-  // --- diphthongs ---
-  { key: 'oi', label: 'OI / OY sound', example: 'coin', initial: ['oil', 'oyster', 'ointment'], medial: ['coin', 'soil', 'point', 'boil', 'royal', 'noise', 'joint', 'spoil'], final: ['boy', 'toy', 'joy', 'enjoy'] },
-  { key: 'ow', label: 'OU / OW sound', example: 'cow', initial: ['owl', 'ounce', 'out', 'outside'], medial: ['cloud', 'house', 'mouse', 'clown', 'flower', 'crown', 'mouth', 'round'], final: ['cow', 'now', 'how', 'plow'] },
-  { key: 'aw', label: 'AW / AU sound', example: 'saw', initial: ['author', 'autumn', 'auto', 'awful'], medial: ['yawn', 'hawk', 'lawn', 'dawn', 'sauce', 'faucet', 'laundry', 'crawl'], final: ['saw', 'paw', 'claw', 'straw'] },
+export const PHONEME_GROUPS: PhonemeGroup[] = [
+  'Consonants',
+  'Short vowels',
+  'Long vowels',
+  'R-controlled',
+  'Diphthongs',
+  'Blends',
 ];
 
 export const PHONEME_BY_KEY: Record<string, PhonemeBank> = Object.fromEntries(
