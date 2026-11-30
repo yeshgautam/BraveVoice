@@ -14,13 +14,15 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'settings', title: 'Settings', icon: 'gear' },
 ];
 const ICONS = Object.fromEntries(TABS.map((tab) => [tab.name, tab.icon])) as Record<string, IconName>;
+// Homework is assigned per-student (⋯ → Assign homework), so the standalone Assign tab is hidden.
+const HIDDEN = new Set(['assign']);
 
 export default function TherapistTabsLayout() {
   const t = useAppTheme();
   return (
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <LiquidDock {...props} icons={ICONS} />}>
+      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <LiquidDock {...props} icons={ICONS} hidden={HIDDEN} />}>
         {TABS.map((tab) => (
           <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
         ))}
