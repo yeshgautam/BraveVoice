@@ -48,7 +48,7 @@ export default function AssignHomeworkScreen() {
   // Homework config
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('All');
-  const [reps, setReps] = useState(10);
+  const [reps, setReps] = useState(1);
   const [activity, setActivity] = useState('Practice'); // a game name, or 'Practice'
   const [grading, setGrading] = useState<'fin' | 'self' | 'choice' | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);

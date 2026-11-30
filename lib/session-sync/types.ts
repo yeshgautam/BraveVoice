@@ -91,7 +91,7 @@ export type AssignedHomework = {
 
 // A homework item finished after this many sessions — shared between the manager that
 // tracks progress locally and the fetcher that reports it back to the home screen.
-export const HOMEWORK_COMPLETE_SESSION_THRESHOLD = 3;
+export const HOMEWORK_COMPLETE_SESSION_THRESHOLD = 1;
 
 // Display-ready homework item for the home screen's challenge cards — merges the
 // therapist's assignment (from the server, or cached locally if unreachable) with

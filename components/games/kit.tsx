@@ -14,6 +14,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+import { saveSession } from '@/lib/session-sync/session-data-manager';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -52,6 +54,22 @@ const CORAL = '#E8724A';
 const CHEER_LINES = ['Great job!', 'You said it!', 'Awesome!', 'Nice and brave!', 'Way to go!', 'Super!'];
 
 export const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
+/* Per-game attempt tally — a real voiced attempt counts; "correct" is the settle() verdict. Reset
+ * when a GameStage mounts (or on replay); read into the session record on win. */
+let _attempts = 0;
+let _correct = 0;
+export function resetGameStats() {
+  _attempts = 0;
+  _correct = 0;
+}
+export function noteGameAttempt(correct: boolean) {
+  _attempts += 1;
+  if (correct) _correct += 1;
+}
+export function readGameStats() {
+  return { attempts: _attempts, correct: _correct };
+}
 
 /* ------------------------------------------------------------------ */
 /* Saying a word                                                        */
@@ -199,6 +217,7 @@ export function useSayWord() {
     // chosen strategy to advance; a fragment or a strategy-less blurt is coached, not passed.
     const selfGrade = gradeModeRef.current === 'self';
     const result = selfGrade ? spoke : spoke && strategyOk;
+    if (spoke) noteGameAttempt(result); // tally for the therapist's session record
     if (resolve) {
       const w = currentWord.current;
       if (!spoke) {
@@ -414,6 +433,37 @@ export function GameStage({
   const area = useAreaSize();
   const landscape = area.fullWidth > area.fullHeight;
   const [c1, c2] = game.badge.colors;
+
+  // Record a session the first time this game is won (and again on replay). This is the single
+  // place every game funnels through, so it fixes "no progress / empty Archives" for all of them.
+  const { strategyChoice, activeStrategy } = useStrategy();
+  const stratRef = useRef({ choice: strategyChoice, active: activeStrategy });
+  stratRef.current = { choice: strategyChoice, active: activeStrategy };
+  const recordedRef = useRef(false);
+  const startRef = useRef(Date.now());
+  useEffect(() => {
+    if (won && !recordedRef.current) {
+      recordedRef.current = true;
+      const { attempts, correct } = readGameStats();
+      const { choice, active } = stratRef.current;
+      const strategyName = choice === 'all' ? 'Any' : STRATEGY_META[active].label;
+      const fluencyScore = attempts ? Math.round((correct / attempts) * 100) : 0;
+      saveSession({
+        gameName: game.name,
+        strategyName,
+        wordsAttempted: attempts,
+        wordsCorrect: correct,
+        fluencyScore,
+        strategyScore: fluencyScore,
+        starsEarned: 3,
+        durationSeconds: Math.max(1, Math.round((Date.now() - startRef.current) / 1000)),
+      });
+    } else if (!won) {
+      recordedRef.current = false;
+      resetGameStats();
+      startRef.current = Date.now();
+    }
+  }, [won, game.name]);
 
   const side = landscape
     ? { left: area.fullWidth - SIDE_W, top: area.y, width: SIDE_W - PAD, height: area.height }
