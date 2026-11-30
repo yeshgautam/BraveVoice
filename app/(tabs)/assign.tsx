@@ -109,21 +109,15 @@ export default function AssignScreen() {
         </View>
       )}
 
-      {/* Finished homework lives in Archives */}
-      <View style={{ marginTop: 22 }}>
+      {/* Finished games & practices live in Archives */}
+      <View style={{ marginTop: 24 }}>
         <Bouncy onPress={() => router.push('/archives')} accessibilityLabel="Archives">
-          <Card style={styles.archiveBtn}>
-            <Icon name="trophy" size={24} color="#22A55B" strokeWidth={2.4} />
-            <View style={{ flex: 1 }}>
-              <T size={17} weight="bold" color="#22A55B">
-                Archives
-              </T>
-              <T size={13} color={t.subtext}>
-                See everything you&apos;ve finished
-              </T>
-            </View>
-            <Icon name="chevron" size={22} color={t.label} strokeWidth={2.6} />
-          </Card>
+          <View style={styles.archiveBtn}>
+            <Icon name="trophy" size={26} color="#FFFFFF" strokeWidth={2.6} />
+            <T size={21} weight="title" color="#FFFFFF">
+              Archives
+            </T>
+          </View>
         </Bouncy>
       </View>
     </Screen>
@@ -133,6 +127,18 @@ export default function AssignScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
   badge: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  archiveBtn: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
+  archiveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: '#7C5CF5',
+    borderRadius: 24,
+    paddingVertical: 20,
+    shadowColor: '#7C5CF5',
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+  },
 });
 

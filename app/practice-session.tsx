@@ -29,7 +29,7 @@ import { useOnboarding } from '@/contexts/onboarding-context';
 import { useStrategy } from '@/contexts/strategy-context';
 import { finSpeak } from '@/lib/fin-voice';
 import type { FinLineKey } from '@/lib/fin-voice-clips';
-import { savePracticeSession } from '@/lib/practice-session';
+import { saveSession } from '@/lib/session-sync/session-data-manager';
 import { ITEM_TYPE_LABEL, PracticeItemType, resolveAssignment } from '@/src/data/practiceAssignments';
 
 const BRAND = '#1A6FA8';
@@ -112,7 +112,18 @@ export default function PracticeSessionScreen() {
     timer.current = setTimeout(() => {
       setCheering(false);
       if (index + 1 >= assignment.items.length) {
-        savePracticeSession(assignment, done, attempts.current, startedAt.current);
+        // Record to local + cloud so the therapist sees the score and it lands in Archives.
+        const strategyName = [...new Set(assignment.items.map((i) => STRATEGY_BY_KEY[i.strategy].name))].join(', ');
+        saveSession({
+          gameName: 'Practice',
+          strategyName,
+          wordsAttempted: assignment.items.length,
+          wordsCorrect: done.length,
+          fluencyScore: assignment.items.length ? Math.round((done.length / assignment.items.length) * 100) : 0,
+          strategyScore: 0,
+          starsEarned: done.length,
+          durationSeconds: Math.round((Date.now() - startedAt.current) / 1000),
+        });
         setFinished(true);
         fin.current?.playAnimation('celebrate');
         return;
