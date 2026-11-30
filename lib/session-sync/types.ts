@@ -86,6 +86,7 @@ export type AssignedHomework = {
   assigned: string;
   due: string;
   status: string;
+  grading?: 'fin' | 'self' | 'choice'; // how the therapist set grading
 };
 
 // A homework item finished after this many sessions — shared between the manager that
@@ -102,4 +103,5 @@ export type HomeworkChallenge = {
   due?: string;
   status: HomeworkStatus;
   progress: number; // 0.0 - 1.0, from local session tracking
+  grading?: 'fin' | 'self' | 'choice'; // locks the in-game grade mode
 };

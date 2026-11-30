@@ -15,21 +15,29 @@ import { STRATEGIES, useStrategy } from '@/contexts/strategy-context';
 export default function GameSetupScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { id, assigned } = useLocalSearchParams<{ id: string; assigned?: string }>();
+  const { id, assigned, grade } = useLocalSearchParams<{ id: string; assigned?: string; grade?: string }>();
   const game = GAME_BY_ID[id ?? ''];
   const { gradeMode, setGradeMode, gradeLocked, setGradeLocked, players, setPlayers } = useGameSettings();
   const { activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy } = useStrategy();
   const twoP = isTwoPlayerCapable(id ?? '');
 
-  // Therapist-assigned games are graded by the mic (objective) and can't be switched.
+  // Therapist-assigned games lock the grade mode to exactly what the therapist chose — unless they
+  // chose "Choice", which leaves it up to the child.
   useEffect(() => {
     if (assigned === '1') {
-      setGradeLocked(true);
-      setGradeMode('auto');
+      if (grade === 'choice') {
+        setGradeLocked(false);
+      } else if (grade === 'self') {
+        setGradeMode('self');
+        setGradeLocked(true);
+      } else {
+        setGradeMode('auto'); // 'fin'/default
+        setGradeLocked(true);
+      }
     } else {
       setGradeLocked(false);
     }
-  }, [assigned, setGradeLocked, setGradeMode]);
+  }, [assigned, grade, setGradeLocked, setGradeMode]);
 
   if (!game) {
     return (
@@ -68,7 +76,7 @@ export default function GameSetupScreen() {
           </View>
           {gradeLocked ? (
             <T size={13} color={t.subtext} style={{ marginTop: 6 }}>
-              🔒 Your therapist set this one to “Fin checks”.
+              🔒 Your therapist set this to “{gradeMode === 'self' ? 'I grade myself' : 'Fin checks'}”.
             </T>
           ) : null}
         </Box>

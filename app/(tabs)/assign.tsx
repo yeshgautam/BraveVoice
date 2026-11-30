@@ -56,8 +56,12 @@ export default function AssignScreen() {
       ]);
     } else {
       const id = slug(c.game);
-      if (GAME_BY_ID[id]) router.push(`/game-setup/${id}`);
-      else router.push('/games');
+      if (GAME_BY_ID[id]) {
+        // assigned=1 + grade locks the grade mode (self/fin) unless the therapist chose 'choice'.
+        router.push({ pathname: '/game-setup/[id]', params: { id, assigned: '1', grade: c.grading ?? '' } });
+      } else {
+        router.push('/games');
+      }
     }
   };
 

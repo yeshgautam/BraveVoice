@@ -35,6 +35,7 @@ export async function fetchHomework(studentCode: string, classCode: string): Pro
         assigned: h.assignedAt,
         due: '',
         status: 'assigned',
+        grading: it.grading,
       }))
     );
     const challenges = assigned.map((item) => mergeWithLocalProgress(studentCode, classCode, item));
@@ -70,6 +71,7 @@ function mergeWithLocalProgress(studentCode: string, classCode: string, item: As
     due: item.due,
     status: local.status,
     progress: Math.min(1, local.sessionsCompleted / HOMEWORK_COMPLETE_SESSION_THRESHOLD),
+    grading: item.grading,
   };
 }
 
