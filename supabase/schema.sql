@@ -166,7 +166,25 @@ language sql security definer set search_path = public as $$
   order by assigned_at;
 $$;
 
+-- A student finishes an assignment: mark every pending homework row that includes this game
+-- (or 'Practice') as completed, so it drops off the kid's list and shows done to the therapist/parent.
+create or replace function public.complete_homework(p_student_code text, p_game text)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.homework h
+  set completed_at = now()
+  where upper(h.student_code) = upper(trim(p_student_code))
+    and h.completed_at is null
+    and exists (
+      select 1 from jsonb_array_elements(h.items) it
+      where it->>'game' = p_game
+    );
+end;
+$$;
+
 grant execute on function public.find_class(text)      to anon, authenticated;
 grant execute on function public.student_by_code(text) to anon, authenticated;
 grant execute on function public.record_session(text, text, int, int, jsonb) to anon, authenticated;
 grant execute on function public.homework_for(text)    to anon, authenticated;
+grant execute on function public.complete_homework(text, text) to anon, authenticated;

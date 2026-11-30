@@ -204,6 +204,13 @@ export async function recordSessionCloud(
   return !error;
 }
 
+/** Mark a student's assigned homework for this game as completed in the cloud (code authorizes it),
+ *  so it drops from the kid's list and shows as done to the therapist/parent. */
+export async function completeHomeworkCloud(studentCode: string, game: string): Promise<boolean> {
+  const { error } = await supabase.rpc('complete_homework', { p_student_code: studentCode, p_game: game });
+  return !error;
+}
+
 /** A student's sessions for the therapist/parent dashboard (RLS-scoped). Newest first. */
 export async function sessionsForStudentCloud(studentCode: string): Promise<Row[]> {
   const { data, error } = await supabase

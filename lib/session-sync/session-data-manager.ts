@@ -2,7 +2,7 @@
 // game session to local storage immediately, then attempts a sync. Never waits on the
 // network: the row is durable in SQLite the instant this returns.
 
-import { recordSessionCloud } from '@/lib/accounts/cloud';
+import { completeHomeworkCloud, recordSessionCloud } from '@/lib/accounts/cloud';
 import { findHomeworkCompletion, insertSessionRecord, updateHomeworkProgress } from '@/lib/session-sync/database';
 import * as syncService from '@/lib/session-sync/sync-service';
 import { getClassCode, getOrCreateStudentCode } from '@/lib/session-sync/student-identity';
@@ -97,4 +97,10 @@ function applyHomeworkProgress(
     status,
     completedDate: status === 'completed' ? new Date().toISOString() : homework.completedDate,
   });
+
+  // When the assignment is finished, mark it done in the cloud too, so it drops off the kid's
+  // list and shows as completed on the therapist/parent dashboard. Fire-and-forget.
+  if (status === 'completed') {
+    void completeHomeworkCloud(studentCode, gameName);
+  }
 }
