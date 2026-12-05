@@ -82,7 +82,15 @@ const DEFAULT_FLOOR_DB = -60;
 
 export type BraveMicMode = 'ambient' | 'targetWord';
 export type FluencyHint = 'repetition' | 'prolongation' | 'block' | 'smoothStart';
-export type TargetAttempt = { matched: boolean; heardSomething: boolean; target: string; voicedMs: number };
+export type TargetAttempt = {
+  matched: boolean;
+  heardSomething: boolean;
+  /** The recognizer produced some transcript this attempt. false = it heard nothing usable (common
+   *  for quiet/atypical voices) — so a non-match means "recognizer failed", not "wrong word". */
+  transcribed: boolean;
+  target: string;
+  voicedMs: number;
+};
 
 export type BraveMicHandlers = {
   onWord?: (count: number) => void;
@@ -572,7 +580,8 @@ function reportAttempt(matched: boolean, heardSomething = true) {
   debugState.lastAttempt = `${matched ? 'MATCH' : heardSomething ? 'attempt' : 'nothing heard'} "${target}" ← "${hypothesis}"`;
   // voicedMs = how long the child actually VOICED speech this attempt (the engine rejects steady
   // noise). Consumers gate "did they really speak" on this, not on loudness alone.
-  emit('onTargetAttempt', { matched, heardSomething, target, voicedMs });
+  const transcribed = hypothesis.trim() !== '';
+  emit('onTargetAttempt', { matched, heardSomething, transcribed, target, voicedMs });
   notify();
 }
 

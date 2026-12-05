@@ -118,6 +118,9 @@ export type AttemptInfo = {
   hints: FluencyHint[];
   /** On-device speech recognition matched the target word this attempt. */
   matched: boolean;
+  /** The recognizer produced a transcript at all. false = it heard nothing usable (quiet/atypical
+   *  voice) — a non-match then means "recognizer failed", not "wrong word", so we don't punish it. */
+  transcribed: boolean;
   /** Milliseconds of real VOICED speech this attempt (the engine rejects steady noise). The gate
    *  for "did the child actually talk" — distinguishes a spoken word from a tap/clap/bang. */
   voicedMs: number;
@@ -182,7 +185,7 @@ export function useSayWord() {
   // detection (attack slope, first-syllable voicing). Reset at the start of each attempt.
   const framesBuf = useRef<{ t: number; db: number }[]>([]);
   const currentWord = useRef<string | undefined>(undefined);
-  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, voicedMs: 0, verdict: 'nothing' });
+  const attempt = useRef<AttemptInfo>({ heldMs: 0, smoothStart: false, hints: [], matched: false, transcribed: false, voicedMs: 0, verdict: 'nothing' });
   // The mic senses SPEECH, not just noise: to move on, the child must actually SAY THE WORD. When
   // on-device speech recognition is available we require the (loosely) matched target word; if it
   // isn't (e.g. Speech Recognition permission is off) we accept a real spoken attempt so the game
@@ -208,15 +211,22 @@ export function useSayWord() {
     // fragment of one. (voicedMs = real voiced speech; heldMs backstops very soft voices.)
     const spoke = a.voicedMs >= MIN_VOICE_MS || (heardSomething && a.heldMs >= 500);
     // Did the child use the CHOSEN strategy? Strategy is sensed from onset/duration (reliable),
-    // NOT from exact-word recognition (which isn't) — so Fin-checks gates on the STRATEGY, the
-    // actual therapy goal, and the word stays flavor.
+    // NOT from exact-word recognition — it's celebrated as a bonus but never blocks.
     const feats = extractAcoustics(framesBuf.current, getFloorDb());
     const sig = { matched: a.matched, canMatchWord: canMatch, smoothStart: a.smoothStart, hints: a.hints, heldMs: a.heldMs, attackMs: feats.attackMs, firstVoicedMs: feats.firstVoicedMs };
     const strategyOk = c.strategy === 'all' ? anyVerifiableStrategy(sig) : usedStrategy(c.strategy, sig);
-    // Self-grade: a real attempt shows the ✓/✗ the child taps. Fin-checks: the attempt must use the
-    // chosen strategy to advance; a fragment or a strategy-less blurt is coached, not passed.
+    // The WORD is the goal: to advance (outside self-grade) the child must actually SAY THE RIGHT
+    // WORD. When speech recognition can run we require the (loosely/phonetically) matched word; when
+    // it can't (permission off / unavailable) we accept a real spoken attempt so the game stays
+    // playable. The chosen strategy is sensed and celebrated as a bonus, but no longer blocks.
+    // Require the right word when the recognizer can run AND actually heard words. If it heard
+    // NOTHING usable (a.transcribed === false — common for quieter / higher / atypical voices) we
+    // don't punish the child for the recognizer: a clear spoken attempt still advances. A real
+    // wrong word (recognizer DID transcribe, just not the target) gets a gentle retry.
+    const wordOk = !canMatch || a.matched || !a.transcribed;
+    // Self-grade: a real attempt shows the ✓/✗ the child taps. Otherwise: right word → advance.
     const selfGrade = gradeModeRef.current === 'self';
-    const result = selfGrade ? spoke : spoke && strategyOk;
+    const result = selfGrade ? spoke : spoke && wordOk;
     if (spoke) noteGameAttempt(result); // tally for the therapist's session record
     if (resolve) {
       const w = currentWord.current;
@@ -226,11 +236,15 @@ export function useSayWord() {
         }
       } else if (selfGrade) {
         // The ✓/✗ overlay (MicButton) decides; no mic note needed here.
+      } else if (!wordOk) {
+        // Heard a clear attempt, but not the target word — gentle retry on the WORD.
+        setMicNote({ kind: 'encourage', text: w ? `Let's try again — say "${w}"!` : 'Try that word again!', at: Date.now() });
       } else if (strategyOk) {
+        // Right word AND the chosen strategy — the full win.
         setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — ${c.label}!`, at: Date.now() });
       } else {
-        // A clear word, but the chosen strategy wasn't heard — coach it and try again.
-        setMicNote({ kind: 'encourage', text: `${c.icon} ${c.cue}`, at: Date.now() });
+        // Right word; advance and warmly nudge the strategy for next time.
+        setMicNote({ kind: 'bonus', text: w ? `⭐ You said "${w}"! ${c.cue}` : `⭐ Nice! ${c.cue}`, at: Date.now() });
       }
     }
     pending.current = null;
@@ -243,7 +257,7 @@ export function useSayWord() {
     mode: 'targetWord',
     holdToTalk: true,
     onTargetAttempt: (a) => {
-      attempt.current = { ...attempt.current, matched: a.matched, voicedMs: a.voicedMs };
+      attempt.current = { ...attempt.current, matched: a.matched, transcribed: a.transcribed, voicedMs: a.voicedMs };
       settle(a.heardSomething);
     },
     onFluencyHint: (hint) => {
@@ -278,7 +292,7 @@ export function useSayWord() {
       held.current = true;
       startedAt.current = Date.now();
       currentWord.current = word;
-      attempt.current = { heldMs: 0, smoothStart: false, hints: [], matched: false, voicedMs: 0, verdict: 'nothing' };
+      attempt.current = { heldMs: 0, smoothStart: false, hints: [], matched: false, transcribed: false, voicedMs: 0, verdict: 'nothing' };
       framesBuf.current = [];
       return new Promise<boolean>((resolve) => {
         pending.current = resolve;
@@ -295,7 +309,7 @@ export function useSayWord() {
               hints: [],
               heldMs: ms,
             });
-            attempt.current = { heldMs: ms, smoothStart: ms >= 1500, hints: [], matched: true, voicedMs: ms, verdict };
+            attempt.current = { heldMs: ms, smoothStart: ms >= 1500, hints: [], matched: true, transcribed: true, voicedMs: ms, verdict };
             const heard = ms >= 300;
             if (heard) {
               if (verdict === 'success') setMicNote({ kind: 'bonus', text: `${c.icon} Perfect — you did it!`, at: Date.now() });
