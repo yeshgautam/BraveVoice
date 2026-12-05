@@ -1,8 +1,17 @@
+# core (validation harness)
 numpy
 scipy
 soundfile
 sounddevice
 matplotlib
-# ground-truth cross-checks (optional but recommended):
+# ground-truth + child-ification
 praat-parselmouth
+# training pipeline (Tier 1 baseline)
 opensmile
+scikit-learn
+xgboost
+librosa
+# export to the app
+coremltools
+# optional ground-truth feature set
+# openSMILE provides eGeMAPS; parselmouth provides Praat

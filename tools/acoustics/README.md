@@ -81,3 +81,50 @@ Send me the `validate.py` table (and ideally the `recordings/` folder). I port o
 pass the decision rule into `modules/stutter-detector/ios/FFTAnalyzer.swift` with your tuned thresholds,
 keep them bonus-only, and wire per-child calibration (Fin asks for 3 warm-up words → each child's own
 baseline, success = a shift relative to their numbers).
+
+---
+
+# Tier-1 model: train a real disfluency detector (no kids needed)
+
+You don't record children. You train on public, expert-labeled clips, **altered to sit in a child's
+acoustic range**, then validate against the labels. All free, all on the Mac Studio.
+
+## 1. Get the data (free, academic)
+- **SEP-28k** — 28k labeled stuttering clips. Get the labels CSV + the download/extract scripts from
+  `github.com/apple/ml-stuttering-events-dataset`; run their extractor to get one wav per clip into a
+  `clips/` folder.
+- **FluencyBank** (optional, more + child data) — register at fluency.talkbank.org.
+
+## 2. Build a manifest
+```bash
+python prepare_sep28k.py --labels SEP-28k_labels.csv --clips ./clips --out manifest.csv
+```
+Writes `path,label` per clip (block / prolongation / repetition / interjection / fluent).
+
+## 3. (preview the child-ification on your own voice)
+```bash
+python childify.py --in recordings/hard --out childified --variants 2
+```
+Raises pitch + formants into the child range (Praat "Change gender"), keeps the stutter intact, and
+verifies each output actually landed in 150–500 Hz. This same step runs automatically inside training.
+
+## 4. Train + see how good it is
+```bash
+python train_baseline.py --manifest manifest.csv --childify --out brave_disfluency
+```
+Splits the data, child-ifies ONLY the training half (no leakage), extracts eGeMAPS, trains XGBoost, and
+prints precision/recall **per disfluency type** on a held-out test set — the real accuracy number. If
+`coremltools` is installed it also writes `brave_disfluency.mlmodel` ready to drop into the app.
+
+**Send me that classification report.** That tells us the ceiling of the on-device detector and whether
+to ship Tier 1 or invest in the Tier-2 wav2vec2/HuBERT fine-tune.
+
+---
+
+# Getting this onto the Mac Studio
+
+Two ways:
+- **Git (easiest):** `git clone https://github.com/yeshgautam/BraveVoice.git`, then `cd BraveVoice/tools/acoustics`. (Requires these files to be pushed — ask me.)
+- **Copy just this folder:** AirDrop / USB the `tools/acoustics/` folder to the Studio. It's self-contained — only needs Python 3 + `pip install -r requirements.txt`.
+
+Then follow "Setup" at the top, then Track 1 (validate measures) and the Tier-1 steps above.
