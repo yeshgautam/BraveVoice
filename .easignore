@@ -10,6 +10,8 @@
 /website/
 /server/
 /supabase/
+/tools/
+*.py
 # Raw AI-art source PNGs (3-4MB each, never referenced by code) — ~372MB of bloat.
 **/raw/
 *.mjs

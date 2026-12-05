@@ -1,0 +1,8 @@
+numpy
+scipy
+soundfile
+sounddevice
+matplotlib
+# ground-truth cross-checks (optional but recommended):
+praat-parselmouth
+opensmile
