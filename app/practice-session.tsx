@@ -24,13 +24,35 @@ import { MicButton, PermissionNote, pick, useSayWord } from '@/components/games/
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import { FinCorner, FinCornerHandle, SUCCESS_ANIMATIONS } from '@/components/practice/fin-corner';
 import { CANDY, useAppTheme } from '@/constants/app-theme';
+import { ALL_WORDS } from '@/constants/phoneme-words';
 import { STRATEGY_BY_KEY } from '@/constants/strategies';
+import { useGameSettings } from '@/contexts/game-settings-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useStrategy } from '@/contexts/strategy-context';
 import { finSpeak } from '@/lib/fin-voice';
 import type { FinLineKey } from '@/lib/fin-voice-clips';
 import { saveSession } from '@/lib/session-sync/session-data-manager';
-import { ITEM_TYPE_LABEL, PracticeItemType, resolveAssignment } from '@/src/data/practiceAssignments';
+import {
+  ITEM_TYPE_LABEL,
+  PracticeItem,
+  PracticeItemType,
+  PracticeStrategy,
+  resolveAssignment,
+} from '@/src/data/practiceAssignments';
+
+// Classify a custom/random entry by length so the screen sizes it right.
+const typeForText = (text: string): PracticeItemType => {
+  const n = text.trim().split(/\s+/).length;
+  return n === 1 ? 'word' : n <= 4 ? 'phrase' : 'sentence';
+};
+const shuffle = <T,>(a: T[]): T[] => {
+  const r = [...a];
+  for (let i = r.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+  return r;
+};
 
 const BRAND = '#1A6FA8';
 const CORAL = '#E8724A';
@@ -46,8 +68,29 @@ export default function PracticeSessionScreen() {
   const { classCode } = useOnboarding();
   const assignment = resolveAssignment(classCode);
   const { activeStrategy, anyStrategy } = useStrategy();
+  const { practiceRandom, practiceCustomWords } = useGameSettings();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+
+  // The list for THIS run: the child's own custom words, a fresh random set, or the assigned list.
+  // Built once per screen (a ref) so a random run doesn't reshuffle on every re-render.
+  const itemsRef = useRef<PracticeItem[] | null>(null);
+  if (itemsRef.current === null) {
+    const strat: PracticeStrategy = anyStrategy ? 'easyOnset' : (activeStrategy as PracticeStrategy);
+    const make = (text: string, i: number): PracticeItem => ({
+      id: `p${i}-${text}`,
+      type: typeForText(text),
+      text,
+      strategy: strat,
+    });
+    if (practiceCustomWords.length) itemsRef.current = practiceCustomWords.map(make);
+    else if (practiceRandom) itemsRef.current = shuffle(ALL_WORDS).slice(0, 8).map(make);
+    else itemsRef.current = assignment?.items ?? [];
+  }
+  const items = itemsRef.current;
+
+  // Was this run shared to the therapist? null = not yet chosen on the finish screen.
+  const [shared, setShared] = useState<boolean | null>(null);
 
   const [index, setIndex] = useState(0);
   const [completed, setCompleted] = useState<string[]>([]);
@@ -74,9 +117,9 @@ export default function PracticeSessionScreen() {
     fin.current?.playAnimation(voice.listening ? 'listening' : 'idle');
   }, [voice.listening, cheering, finished]);
 
-  const total = assignment?.items.length ?? 0;
+  const total = items.length;
 
-  if (!assignment) {
+  if (!total) {
     return (
       <View style={[styles.fill, styles.center, { backgroundColor: t.bg }]}>
         <GlassBackground />
@@ -88,7 +131,7 @@ export default function PracticeSessionScreen() {
     );
   }
 
-  const item = assignment.items[index];
+  const item = items[index];
   // Honor the strategy the child picked on the Practice screen; "Any" keeps the per-item suggestion.
   const strategy = STRATEGY_BY_KEY[anyStrategy ? item.strategy : activeStrategy];
   const [c1, c2] = CANDY[strategy.color];
@@ -111,25 +154,33 @@ export default function PracticeSessionScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     timer.current = setTimeout(() => {
       setCheering(false);
-      if (index + 1 >= assignment.items.length) {
-        // Record to local + cloud so the therapist sees the score and it lands in Archives.
-        const strategyName = [...new Set(assignment.items.map((i) => STRATEGY_BY_KEY[i.strategy].name))].join(', ');
-        saveSession({
-          gameName: 'Practice',
-          strategyName,
-          wordsAttempted: assignment.items.length,
-          wordsCorrect: done.length,
-          fluencyScore: assignment.items.length ? Math.round((done.length / assignment.items.length) * 100) : 0,
-          strategyScore: 0,
-          starsEarned: done.length,
-          durationSeconds: Math.round((Date.now() - startedAt.current) / 1000),
-        });
+      if (index + 1 >= items.length) {
+        // Reached the end — celebrate. The run is SAVED only after the child chooses whether to
+        // send it to their therapist (finish() below), so nothing is shared without consent.
         setFinished(true);
         fin.current?.playAnimation('celebrate');
         return;
       }
       setIndex(index + 1);
     }, NEXT_DELAY_MS);
+  };
+
+  // Save the finished run. share=true → also syncs to the cloud so the therapist sees it; false →
+  // kept on-device only (still in the child's own Archives).
+  const finish = (share: boolean) => {
+    const strategyName = [...new Set(items.map((i) => STRATEGY_BY_KEY[i.strategy].name))].join(', ');
+    saveSession({
+      gameName: 'Practice',
+      strategyName,
+      wordsAttempted: items.length,
+      wordsCorrect: completed.length,
+      fluencyScore: items.length ? Math.round((completed.length / items.length) * 100) : 0,
+      strategyScore: 0,
+      starsEarned: completed.length,
+      durationSeconds: Math.round((Date.now() - startedAt.current) / 1000),
+      share,
+    });
+    setShared(share);
   };
 
   const readAloud = () => {
@@ -164,7 +215,7 @@ export default function PracticeSessionScreen() {
               You said {completed.length} of {total}. Your brave voice is getting stronger!
             </T>
             <View style={styles.stars}>
-              {assignment.items.map((it, i) => (
+              {items.map((it, i) => (
                 <Animated.View key={it.id} entering={ZoomIn.delay(200 + i * 90).springify()}>
                   <T size={46} weight="fun" color={completed.includes(it.id) ? '#F5A524' : '#D9D7E6'}>
                     ★
@@ -172,7 +223,34 @@ export default function PracticeSessionScreen() {
                 </Animated.View>
               ))}
             </View>
-            <BigButton label="Back home" color={BRAND} onPress={() => router.replace('/home')} />
+            {shared === null ? (
+              <>
+                <T size={20} weight="bold" color={INK} style={{ textAlign: 'center' }}>
+                  Send this practice to {assignment?.therapist ?? 'your therapist'}?
+                </T>
+                <View style={styles.finishChoice}>
+                  <Bouncy onPress={() => finish(true)} accessibilityLabel="Send to my therapist">
+                    <View style={[styles.choiceBtn, { backgroundColor: BRAND }]}>
+                      <Icon name="check" size={26} color="#FFFFFF" strokeWidth={2.8} />
+                      <T size={22} weight="title" color="#FFFFFF">Send to therapist</T>
+                    </View>
+                  </Bouncy>
+                  <Bouncy onPress={() => finish(false)} accessibilityLabel="Keep it private">
+                    <View style={[styles.choiceBtn, { backgroundColor: '#FFFFFF', borderColor: t.border, borderWidth: 2 }]}>
+                      <Icon name="lock" size={24} color={INK} strokeWidth={2.6} />
+                      <T size={22} weight="title" color={INK}>Keep private</T>
+                    </View>
+                  </Bouncy>
+                </View>
+              </>
+            ) : (
+              <>
+                <T size={20} weight="heavy" color={shared ? CANDY.green[1] : t.subtext} style={{ textAlign: 'center' }}>
+                  {shared ? `Sent to ${assignment?.therapist ?? 'your therapist'}! 🎉` : 'Kept private — just for you.'}
+                </T>
+                <BigButton label="Back home" color={BRAND} onPress={() => router.replace('/home')} />
+              </>
+            )}
           </Animated.View>
         ) : (
           <View style={[styles.fill, styles.center]}>
@@ -290,6 +368,15 @@ const styles = StyleSheet.create({
   finStage: { position: 'absolute', top: 170, left: 0, right: 0, alignItems: 'center' },
   finishBody: { gap: 18, paddingTop: 360 },
   stars: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  finishChoice: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
+  choiceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 72,
+    borderRadius: 999,
+    paddingHorizontal: 32,
+  },
   bigButton: {
     flexDirection: 'row',
     alignItems: 'center',

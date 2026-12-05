@@ -17,6 +17,12 @@ type GameSettingsValue = {
   setGradeLocked: (on: boolean) => void;
   players: PlayerCount;
   setPlayers: (p: PlayerCount) => void;
+  /** Practice mode: shuffle fresh words each run instead of repeating the same assigned list. */
+  practiceRandom: boolean;
+  setPracticeRandom: (on: boolean) => void;
+  /** Practice mode: the child/grown-up's own chosen words (non-empty = use these). */
+  practiceCustomWords: string[];
+  setPracticeCustomWords: (w: string[]) => void;
 };
 
 const GameSettingsContext = createContext<GameSettingsValue | null>(null);
@@ -25,9 +31,14 @@ export function GameSettingsProvider({ children }: { children: ReactNode }) {
   const [gradeMode, setGradeMode] = useState<GradeMode>('self');
   const [gradeLocked, setGradeLocked] = useState(false);
   const [players, setPlayers] = useState<PlayerCount>(1);
+  const [practiceRandom, setPracticeRandom] = useState(false);
+  const [practiceCustomWords, setPracticeCustomWords] = useState<string[]>([]);
   return (
     <GameSettingsContext.Provider
-      value={{ gradeMode, setGradeMode, gradeLocked, setGradeLocked, players, setPlayers }}>
+      value={{
+        gradeMode, setGradeMode, gradeLocked, setGradeLocked, players, setPlayers,
+        practiceRandom, setPracticeRandom, practiceCustomWords, setPracticeCustomWords,
+      }}>
       {children}
     </GameSettingsContext.Provider>
   );

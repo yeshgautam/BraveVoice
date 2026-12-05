@@ -126,6 +126,11 @@ export const PHONEME_BY_KEY: Record<string, PhonemeBank> = Object.fromEntries(
   PHONEME_BANKS.map((p) => [p.key, p])
 );
 
+/** Every word across every sound bank, de-duplicated and sorted — the full practice inventory. */
+export const ALL_WORDS: string[] = [
+  ...new Set(PHONEME_BANKS.flatMap((p) => [...p.initial, ...p.medial, ...p.final])),
+].sort();
+
 /** All words for a sound (every position), de-duplicated. */
 export function wordsForSound(key: string): string[] {
   const b = PHONEME_BY_KEY[key];

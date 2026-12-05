@@ -1,14 +1,12 @@
 // Loose target-word matching for BraveMic (pure, no React Native — unit-testable in Node).
-// Kids mispronounce and stutter; a brave attempt that sounds roughly like the word counts.
-//
-// On-device speech recognition (SFSpeechRecognizer) does NOT know names / uncommon words, so for a
-// quieter or less typical voice it transcribes the SAME sound as a different spelling ("Aneetha" →
-// "anita"/"aneeta"/"a near"). So beyond spelling-distance we also compare how the words SOUND via a
-// phonetic key — short words stay strict (the word must be right), longer/harder words get phonetic
-// slack so a correctly-said hard word isn't rejected just because the recognizer spelled it its way.
-
-/** A heard word sharing this fraction of the target's start counts as a match. */
-export const MATCH_PREFIX_RATIO = 0.6;
+// Kids mispronounce and stutter; a brave attempt that sounds roughly like the word counts — but it
+// must still be THE WORD, not merely rhyme with it. The balance:
+//   • accept the recognizer's spelling of the SAME sounds ("elephant" ← "elefant", "Aneetha" ← "anita")
+//   • accept a solid prefix of a LONGER word (a stutterer trailing off: "penguin" ← "pengu")
+//   • reject different words that merely share a skeleton ("sun" ✗ "soon", "cat" ✗ "cap", "house" ✗ "mouse")
+// We compare a PHONETIC KEY (how the word sounds), require the first sound to agree, and allow only a
+// small, length-scaled number of slips. Vowels are normalized by SOUND FAMILY (so ee≈ea≈ie) but NOT
+// flattened to one symbol (that merged sun/soon/seen and was far too loose).
 
 const norm = (s: string) =>
   s
@@ -27,60 +25,67 @@ function editDistance(a: string, b: string) {
   return dp[a.length][b.length];
 }
 
-/** Reduce a word to how it SOUNDS: canonicalize the consonant sounds the recognizer confuses, then
- *  collapse every vowel run to one slot (so ee/ea/i/eigh all read the same) and drop doubles. Two
- *  words with the same (or nearly the same) key are heard as the same word. */
+/** Reduce a word to how it SOUNDS. Vowel digraphs collapse to their sound family; distinct vowel
+ *  sounds stay distinct (u ≠ oo). Confused consonants are canonicalized. Doubles collapse. The result
+ *  keeps enough vowel identity that "sun" and "soon" are different, while "ee" and "ea" read alike. */
 export function phoneticKey(s: string): string {
   let x = s.toLowerCase().replace(/[^a-z]/g, '');
   if (!x) return '';
   x = x
+    // vowel sound-families (distinct uppercase tokens so they don't collide with single vowels)
+    .replace(/ee|ea|ie|ey/g, 'E') // long-e: see/sea/field/key
+    .replace(/oo/g, 'U') // long-oo: moon (stays distinct from short u)
+    .replace(/ou|ow/g, 'O') // out/cow
+    .replace(/au|aw/g, 'A') // paw/haul
+    .replace(/oi|oy/g, 'Y') // coin/toy
+    // confused consonants
     .replace(/ph/g, 'f')
     .replace(/sch/g, 'sk')
-    .replace(/sh/g, '$') // single-sound tokens (digits/symbols never collide with letters)
+    .replace(/sh/g, '$')
     .replace(/ch/g, '%')
-    .replace(/th/g, '@')
+    .replace(/th/g, 't') // th is routinely heard as t/d
     .replace(/ng/g, '&')
     .replace(/wh/g, 'w')
-    .replace(/gh/g, '') // usually silent (night, light, high)
+    .replace(/gh/g, '') // usually silent (night, light)
     .replace(/qu/g, 'kw')
     .replace(/ck/g, 'k')
     .replace(/x/g, 'ks')
     .replace(/c([eiy])/g, 's$1') // soft c
     .replace(/c/g, 'k') // hard c
     .replace(/z/g, 's')
-    .replace(/[aeiou]+/g, 'a') // every vowel run → one vowel slot
     .replace(/(.)\1+/g, '$1'); // collapse doubled letters
   return x;
 }
 
-/** Same sound? Exact phonetic key, or within a small phonetic edit distance that scales with length:
- *  short words need an exact sound match (keeps "cat" from passing "cap"); longer/harder words
- *  tolerate a slip or two (so "Aneetha" matches the recognizer's "anita"/"aneeta"). */
-function soundsLike(heardKey: string, goalKey: string): boolean {
+/** Same word by sound? Requires the first sound to agree, then exact key or a small length-scaled
+ *  edit distance (short words must be exact; longer words tolerate the odd recognizer slip). */
+function soundsLike(heardKey: string, goalKey: string, goalLen: number): boolean {
   if (!heardKey || !goalKey) return false;
+  if (heardKey[0] !== goalKey[0]) return false; // onset must match — kills cat/bat, sun/fun, house/mouse
   if (heardKey === goalKey) return true;
-  const slack = Math.floor(goalKey.length / 5); // len ≤4→0 (exact only), 5–9→1, 10+→2
-  return slack > 0 && editDistance(heardKey, goalKey) <= slack;
+  const tol = goalLen >= 8 ? 2 : goalLen >= 5 ? 1 : 0; // ≤4 chars: exact only
+  return tol > 0 && editDistance(heardKey, goalKey) <= tol;
 }
 
-/** Kids mispronounce — accept the target, a close prefix, a near-miss spelling, or a near-miss SOUND. */
+/** Does a heard attempt count as the target word? */
 export function looseMatch(heard: string, target: string): boolean {
   const goal = norm(target).join('');
   if (!goal) return false;
   const words = norm(heard);
   if (words.length === 0) return false;
-  const prefixLen = Math.max(2, Math.floor(goal.length * MATCH_PREFIX_RATIO));
-  const prefix = goal.slice(0, prefixLen);
   const goalKey = phoneticKey(goal);
+  // Candidates: each heard word, the whole thing joined, and adjacent pairs (the recognizer often
+  // splits one spoken word into two).
   const candidates = [...words, words.join('')];
   for (let i = 0; i < words.length - 1; i++) candidates.push(words[i] + words[i + 1]);
+  // Trailing-off: a stutterer may get out only the first part of a LONGER word. Accept a solid prefix
+  // (≥60% of the letters, and the word has to be reasonably long to begin with).
+  const minPrefix = Math.ceil(goal.length * 0.6);
   return candidates.some(
     (w) =>
       w === goal ||
-      w.includes(goal) ||
-      (w.length >= prefixLen && goal.startsWith(w)) ||
-      w.startsWith(prefix) ||
-      editDistance(w, goal) <= Math.max(1, Math.floor(goal.length * 0.34)) ||
-      soundsLike(phoneticKey(w), goalKey)
+      (goal.length >= 4 && w.includes(goal)) || // recognizer returned the word inside a phrase
+      (goal.length >= 5 && w.length >= minPrefix && goal.startsWith(w)) ||
+      soundsLike(phoneticKey(w), goalKey, goal.length)
   );
 }

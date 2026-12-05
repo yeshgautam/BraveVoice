@@ -23,6 +23,9 @@ export type SaveSessionParams = {
   durationSeconds: number;
   strategyScore: number;
   stutterEvents?: StutterSummary;
+  /** false = keep on-device only (the child chose not to send this run to their therapist). The row
+   *  is still saved locally for their own Archives; it just isn't synced to the cloud. Default true. */
+  share?: boolean;
 };
 
 export function saveSession(params: SaveSessionParams): SessionRecord {
@@ -48,30 +51,35 @@ export function saveSession(params: SaveSessionParams): SessionRecord {
     strategyScore: params.strategyScore,
   });
 
-  if (classCode) {
+  const share = params.share !== false; // default: share to the therapist/parent
+
+  if (classCode && share) {
     applyHomeworkProgress(studentCode, classCode, params.gameName, params.strategyName, params.fluencyScore);
   }
 
   // Sync to the cloud so the therapist/parent see this from any device. Fire-and-forget; the RPC
   // rejects a code-less (local-only) child harmlessly. metrics carries the full detail — fluency,
   // which strategy, words right/attempted, and the stutter breakdown (what they struggled on).
-  void recordSessionCloud(studentCode, classCode || null, params.starsEarned, Math.round(params.durationSeconds * 1000), {
-    gameName: params.gameName,
-    strategyName: params.strategyName,
-    wordsAttempted: params.wordsAttempted,
-    wordsCorrect: params.wordsCorrect,
-    fluencyScore: params.fluencyScore,
-    strategyScore: params.strategyScore,
-    stutter: {
-      total: stutterEvents.total,
-      blocks: stutterEvents.blocks,
-      repetitions: stutterEvents.repetitions,
-      prolongations: stutterEvents.prolongations,
-    },
-  });
+  // Skipped entirely when the child chose to keep this run private (share === false).
+  if (share) {
+    void recordSessionCloud(studentCode, classCode || null, params.starsEarned, Math.round(params.durationSeconds * 1000), {
+      gameName: params.gameName,
+      strategyName: params.strategyName,
+      wordsAttempted: params.wordsAttempted,
+      wordsCorrect: params.wordsCorrect,
+      fluencyScore: params.fluencyScore,
+      strategyScore: params.strategyScore,
+      stutter: {
+        total: stutterEvents.total,
+        blocks: stutterEvents.blocks,
+        repetitions: stutterEvents.repetitions,
+        prolongations: stutterEvents.prolongations,
+      },
+    });
 
-  // Legacy sync endpoint (no-ops against the undeployed URL); kept harmless.
-  syncService.syncIfPossible();
+    // Legacy sync endpoint (no-ops against the undeployed URL); kept harmless.
+    syncService.syncIfPossible();
+  }
 
   return record;
 }

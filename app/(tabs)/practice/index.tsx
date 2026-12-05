@@ -9,8 +9,10 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bouncy } from '@/components/app/glass';
 import { Card, Icon, Screen, T } from '@/components/app/ui';
+import { WordPicker } from '@/components/app/word-picker';
 import { Character } from '@/components/characters/character';
 import { CANDY, useAppTheme } from '@/constants/app-theme';
+import { ALL_WORDS } from '@/constants/phoneme-words';
 import { STRATEGY_BY_KEY } from '@/constants/strategies';
 import { useGameSettings } from '@/contexts/game-settings-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
@@ -26,8 +28,10 @@ export default function PracticeScreen() {
   const router = useRouter();
   const { classCode } = useOnboarding();
   const assignment = resolveAssignment(classCode);
-  const { gradeMode, setGradeMode } = useGameSettings();
+  const { gradeMode, setGradeMode, practiceRandom, setPracticeRandom, practiceCustomWords, setPracticeCustomWords } =
+    useGameSettings();
   const { activeStrategy, setActiveStrategy, anyStrategy, setAnyStrategy } = useStrategy();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // Re-read after a practice run so the card shows it's done.
   const [last, setLast] = useState(() => lastPracticeSession(assignment.studentCode));
@@ -90,6 +94,39 @@ export default function PracticeScreen() {
                 />
               ))}
             </View>
+            {/* Fresh words each run, or pick your own — so practice isn't the same list every time. */}
+            <View style={styles.setupRow}>
+              <OptChip
+                label={practiceRandom ? '🔀 Randomize: On' : '🔀 Randomize words'}
+                selected={practiceRandom}
+                onPress={() => {
+                  setPracticeRandom(!practiceRandom);
+                  if (!practiceRandom) setPracticeCustomWords([]); // random replaces a custom list
+                }}
+              />
+            </View>
+            <View style={styles.setupRow}>
+              <OptChip
+                label={practiceCustomWords.length ? `✏️ Customized (${practiceCustomWords.length})` : '✏️ Customize'}
+                selected={practiceCustomWords.length > 0}
+                onPress={() => setPickerOpen(true)}
+              />
+              {practiceCustomWords.length ? (
+                <OptChip label="✕ Clear" selected={false} onPress={() => setPracticeCustomWords([])} />
+              ) : null}
+            </View>
+            {practiceCustomWords.length ? (
+              <View style={styles.setupWrap}>
+                {practiceCustomWords.slice(0, 12).map((w) => (
+                  <View key={w} style={[styles.chipSmall, { borderColor: t.border }]}>
+                    <T size={13} weight="bold" color={t.text}>{w}</T>
+                  </View>
+                ))}
+                {practiceCustomWords.length > 12 ? (
+                  <T size={13} color={t.subtext}>+{practiceCustomWords.length - 12} more</T>
+                ) : null}
+              </View>
+            ) : null}
           </View>
           <Bouncy onPress={() => router.push('/practice-session')} accessibilityLabel="Start practice">
             <View style={[styles.start, { backgroundColor: BRAND }]}>
@@ -131,6 +168,16 @@ export default function PracticeScreen() {
         })}
       </View>
       <View style={{ height: 150 }} />
+
+      <WordPicker
+        pool={pickerOpen ? { title: 'Pick practice words', words: ALL_WORDS } : null}
+        onClose={() => setPickerOpen(false)}
+        onConfirm={(words) => {
+          setPracticeCustomWords([...new Set([...practiceCustomWords, ...words])]);
+          setPracticeRandom(false); // a custom list overrides randomize
+          setPickerOpen(false);
+        }}
+      />
     </Screen>
   );
 }
