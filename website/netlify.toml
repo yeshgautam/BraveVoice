@@ -7,6 +7,12 @@
   # (expo export -p web) which does not apply to this marketing site.
   command = "echo 'Static site — nothing to build.'"
 
+# Event-triggered function: netlify/functions/submission-created.js runs on
+# every form submission and sends newsletter subscribers a welcome email.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # Clean-URL rewrites (status 200 = serve, not redirect).
 [[redirects]]
   from = "/privacy"
