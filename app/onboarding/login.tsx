@@ -82,7 +82,7 @@ function LoginBody() {
   const forgotPassword = () => {
     Alert.alert(
       'Reset password',
-      'Email support@bravevoice.com from the address on your account and we’ll reset it for you.'
+      'Email supportbravevoice@gmail.com from the address on your account and we’ll reset it for you.'
     );
   };
 

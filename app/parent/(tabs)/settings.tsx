@@ -200,7 +200,7 @@ export default function ParentSettingsScreen() {
             divider
             onPress={() => void Linking.openURL(TERMS_URL)}
           />
-          <Row icon="message" title="Contact support" divider onPress={() => openEmail('support@bravevoice.com', 'BraveVoice support')} />
+          <Row icon="message" title="Contact support" divider onPress={() => openEmail('supportbravevoice@gmail.com', 'BraveVoice support')} />
         </Card>
       </Section>
 

@@ -3,6 +3,9 @@
 
 [build]
   publish = "."
+  # Static HTML — no build step. Override the dashboard build command
+  # (expo export -p web) which does not apply to this marketing site.
+  command = "echo 'Static site — nothing to build.'"
 
 # Clean-URL rewrites (status 200 = serve, not redirect).
 [[redirects]]

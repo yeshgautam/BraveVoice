@@ -134,7 +134,7 @@ export default function TherapistSettingsScreen() {
           <Row icon="lock" title="Change password" onPress={changePassword} />
           <Row icon="shield" title="Privacy policy" divider onPress={() => void Linking.openURL(PRIVACY_URL)} />
           <Row icon="shield" title="Terms of service" divider onPress={() => void Linking.openURL(TERMS_URL)} />
-          <Row icon="message" title="Contact support" divider onPress={() => openEmail('support@bravevoice.com', 'BraveVoice support')} />
+          <Row icon="message" title="Contact support" divider onPress={() => openEmail('supportbravevoice@gmail.com', 'BraveVoice support')} />
         </Card>
       </Section>
 
