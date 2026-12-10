@@ -127,15 +127,21 @@ def main():
     print(classification_report(le.transform(yte), pred, target_names=le.classes_, digits=3))
     print("confusion matrix (rows=true):\n", confusion_matrix(le.transform(yte), pred))
 
-    # export for the app
+    # export for the app. coremltools' xgboost converter needs explicit feature_names
+    # and n_classes. We feed eGeMAPS in a fixed openSMILE order, so generic names are
+    # fine as long as the Swift side provides the 88 features in that same order.
     try:
         import coremltools as ct
-        mlmodel = ct.converters.xgboost.convert(clf.get_booster(), mode="classifier",
-                                                class_labels=list(le.classes_))
+        feat_names = [f"egemaps_{i}" for i in range(Xtr.shape[1])]
+        mlmodel = ct.converters.xgboost.convert(
+            clf.get_booster(), feature_names=feat_names, mode="classifier",
+            class_labels=list(le.classes_), n_classes=len(le.classes_),
+        )
         mlmodel.save(f"{args.out}.mlmodel")
-        print(f"\nexported {args.out}.mlmodel  (drop into modules/stutter-detector)")
+        print(f"\nexported {args.out}.mlmodel  ({Xtr.shape[1]} eGeMAPS features, "
+              f"{len(le.classes_)} classes — drop into modules/stutter-detector)")
     except Exception as e:  # noqa: BLE001
-        print(f"\n(Core ML export skipped: {e}. pip install coremltools to enable.)")
+        print(f"\n(Core ML export skipped: {e!r}. pip install coremltools to enable.)")
 
 
 if __name__ == "__main__":

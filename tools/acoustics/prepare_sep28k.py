@@ -42,14 +42,24 @@ def main():
     ap.add_argument("--out", default="manifest.csv")
     args = ap.parse_args()
 
+    # Apple's extract_clips.py nests clips under <clips>/<Show>/<EpId>/, so a flat
+    # join won't find them. Index every extracted wav by basename once, then look up.
+    index = {}
+    for root, _dirs, files in os.walk(args.clips):
+        for name in files:
+            if name.endswith(".wav"):
+                index.setdefault(name, os.path.join(root, name))
+
     rows_out = []
     missing = 0
     with open(args.labels, newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            fn = clip_filename(row.get("Show", ""), row.get("EpId", ""), row.get("ClipId", ""))
-            path = os.path.join(args.clips, fn)
-            if not os.path.exists(path):
+            # SEP-28k's CSV is comma-SPACE separated, so values carry leading spaces
+            # (EpId=' 0'); strip them so the name matches extract_clips.py's output.
+            fn = clip_filename(row.get("Show", "").strip(), row.get("EpId", "").strip(), row.get("ClipId", "").strip())
+            path = index.get(fn)
+            if not path:
                 missing += 1
                 continue
 
