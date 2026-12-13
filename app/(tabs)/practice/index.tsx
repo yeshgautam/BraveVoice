@@ -139,6 +139,23 @@ export default function PracticeScreen() {
         </View>
       </Card>
 
+      <Bouncy onPress={() => router.push('/strategy-coach')} accessibilityLabel="Open Strategy Coach">
+        <Card padded style={styles.coachCard}>
+          <View style={[styles.coachIcon, { backgroundColor: CORAL }]}>
+            <T size={30}>🧠</T>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T size={24} weight="title">Strategy Coach</T>
+            <T size={16} color={t.subtext}>
+              Practice each strategy on its own — it tells you if you did it, or to try again.
+            </T>
+          </View>
+          <T size={30} weight="title" color={CORAL}>
+            →
+          </T>
+        </Card>
+      </Bouncy>
+
       <T size={22} weight="title" style={{ marginBottom: 12 }}>
         What you&apos;ll say
       </T>
@@ -203,6 +220,8 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 2, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center' },
   chipSmall: { borderWidth: 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 28, marginBottom: 28 },
+  coachCard: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 28 },
+  coachIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
   start: {
     flexDirection: 'row',
