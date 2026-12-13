@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>BraveVoice — live disfluency detector</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+         background:#0e1016; color:#e8eaf0; min-height:100vh; display:flex;
+         flex-direction:column; align-items:center; padding:30px 18px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:#8b90a0; font-size:14px; margin:0 0 20px; max-width:620px; text-align:center; line-height:1.5; }
+  .mic { width:190px; height:190px; border-radius:50%; border:0; cursor:pointer; margin:14px 0 6px;
+         background:#2f6df6; color:#fff; font-size:19px; font-weight:700; box-shadow:0 10px 40px rgba(47,109,246,.35);
+         transition:transform .1s, background .15s, box-shadow .15s; }
+  .mic.rec { background:#e5484d; transform:scale(1.06); box-shadow:0 0 0 14px rgba(229,72,77,.18); }
+  .mic:disabled { background:#3a3f4d; box-shadow:none; cursor:default; }
+  .hint { color:#6b7080; font-size:13px; height:18px; margin-bottom:14px; }
+  .panel { width:100%; max-width:560px; background:#171a24; border:1px solid #242838;
+           border-radius:16px; padding:20px; min-height:120px; display:flex; flex-direction:column;
+           align-items:center; justify-content:center; }
+  .verdict { font-size:26px; font-weight:800; margin-bottom:4px; text-align:center; }
+  .verdict small { display:block; font-size:13px; font-weight:500; color:#8b90a0; margin-top:4px; }
+  .dis { color:#ffb454; } .flu { color:#39d98a; } .idle { color:#5b6080; }
+  .bars { width:100%; margin-top:16px; }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  .lab { width:150px; color:#aeb3c4; flex:none; }
+  .track { flex:1; background:#20242f; border-radius:7px; overflow:hidden; height:18px; }
+  .fill { height:100%; width:0; background:#3a7bff; transition:width .5s cubic-bezier(.2,.8,.2,1); }
+  .fill.top { background:#ffb454; }
+  .fill.topflu { background:#39d98a; }
+  .pct { width:46px; text-align:right; color:#cfd3e0; flex:none; }
+  .tips { margin-top:22px; max-width:560px; color:#8b90a0; font-size:13px; line-height:1.7; }
+  .tips b { color:#cdd2e0; }
+  .err { color:#ff8a8a; font-size:14px; }
+</style></head>
+<body>
+  <h1>🎙️ BraveVoice live detector</h1>
+  <p class="sub">Hold the button and speak. Try it fluently, then try it with a
+  <b>block</b>, a <b>repeated sound</b> ("b-b-ball"), or a <b>stretched vowel</b> ("ssssun") —
+  and watch what the model hears. Release to classify.</p>
+
+  <button class="mic" id="mic" disabled>Allow mic…</button>
+  <div class="hint" id="hint">requesting microphone permission</div>
+
+  <div class="panel">
+    <div class="verdict idle" id="verdict">—<small id="vsub">waiting for your voice</small></div>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <div class="tips">
+    <b>Try saying the word "ball":</b><br>
+    • normally → should read <b>Fluent</b><br>
+    • "b—b—b—ball" (repeat the b) → <b>Repetition</b><br>
+    • "bbbbball" (stretch it) → <b>Prolongation</b><br>
+    • press lips shut, push, then release → <b>Block</b><br>
+    • "um… ball" → <b>Interjection</b>
+  </div>
+
+<script>
+let mediaRecorder, chunks = [], stream;
+const mic = document.getElementById('mic'), hint = document.getElementById('hint');
+const verdict = document.getElementById('verdict'), vsub = document.getElementById('vsub');
+const bars = document.getElementById('bars');
+
+async function init() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:false } });
+    mic.disabled = false; mic.textContent = 'Hold to talk';
+    hint.textContent = 'press and hold, speak, then release';
+  } catch (e) {
+    hint.innerHTML = '<span class="err">mic blocked — check the browser prompt / System Settings → Privacy → Microphone</span>';
+  }
+}
+init();
+
+function start() {
+  if (!stream || mic.disabled) return;
+  chunks = [];
+  mediaRecorder = new MediaRecorder(stream);
+  mediaRecorder.ondataavailable = e => chunks.push(e.data);
+  mediaRecorder.onstop = send;
+  mediaRecorder.start();
+  mic.classList.add('rec'); mic.textContent = 'Listening…';
+  hint.textContent = 'release when done';
+}
+function stop() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+  mic.classList.remove('rec'); mic.textContent = 'Hold to talk';
+}
+async function send() {
+  const blob = new Blob(chunks, { type: 'audio/webm' });
+  vsub.textContent = 'thinking…'; verdict.firstChild.textContent = '…';
+  const r = await fetch('/classify', { method:'POST', body: blob });
+  const d = await r.json();
+  render(d);
+}
+function render(d) {
+  if (d.error) {
+    verdict.className = 'verdict err';
+    verdict.innerHTML = 'hmm — ' + d.error + '<small>try holding a little longer</small>';
+    bars.innerHTML = ''; return;
+  }
+  verdict.className = 'verdict ' + (d.disfluent ? 'dis' : 'flu');
+  verdict.innerHTML = d.pred_pretty +
+    '<small>' + (d.disfluent ? 'heard a disfluency' : 'sounds smooth') +
+    ' · loudness ' + (d.rms*100).toFixed(1) + '</small>';
+  bars.innerHTML = d.order.map(k => {
+    const top = (k === d.pred);
+    const cls = top ? (d.disfluent ? 'top' : 'topflu') : '';
+    return '<div class="row"><div class="lab">' + d.pretty[k] + '</div>' +
+      '<div class="track"><div class="fill ' + cls + '" style="width:0"></div></div>' +
+      '<div class="pct">' + (d.probs[k]*100).toFixed(0) + '%</div></div>';
+  }).join('');
+  requestAnimationFrame(() => {
+    const fills = bars.querySelectorAll('.fill');
+    d.order.forEach((k,i) => fills[i].style.width = (d.probs[k]*100).toFixed(0) + '%');
+  });
+}
+
+mic.addEventListener('mousedown', start);
+mic.addEventListener('mouseup', stop);
+mic.addEventListener('mouseleave', stop);
+mic.addEventListener('touchstart', e => { e.preventDefault(); start(); });
+mic.addEventListener('touchend', e => { e.preventDefault(); stop(); });
+</script>
+</body></html>

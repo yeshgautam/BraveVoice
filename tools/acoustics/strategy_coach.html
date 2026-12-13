@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>BraveVoice — Strategy Coach</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing:border-box; -webkit-user-select:none; user-select:none; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+         background:#0e1016; color:#e8eaf0; min-height:100vh; display:flex; flex-direction:column;
+         align-items:center; padding:26px 16px 70px; }
+  h1 { font-size:21px; margin:0 0 2px; }
+  .sub { color:#8b90a0; font-size:13px; margin:0 0 18px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:640px; margin-bottom:20px; }
+  .chip { padding:9px 14px; border-radius:999px; background:#171a24; border:1px solid #242838;
+          color:#aeb3c4; font-size:13px; font-weight:600; cursor:pointer; }
+  .chip.on { background:#2f6df6; border-color:#2f6df6; color:#fff; }
+  .chip.done { border-color:#39d98a; color:#39d98a; }
+  .card { width:100%; max-width:540px; background:#171a24; border:1px solid #242838; border-radius:18px;
+          padding:24px; text-align:center; }
+  .sname { font-size:23px; font-weight:800; margin-bottom:6px; }
+  .instr { color:#cdd2e0; font-size:15px; line-height:1.5; margin-bottom:4px; }
+  .word { font-size:16px; color:#8b90a0; margin-bottom:6px; }
+  .word b { color:#ffd479; font-size:30px; }
+  .why { font-size:12px; color:#6b7080; margin-bottom:18px; line-height:1.4; max-width:400px; margin-left:auto; margin-right:auto; }
+  .mic { width:150px; height:150px; border-radius:50%; border:0; cursor:pointer; margin:4px 0 8px;
+         background:#2f6df6; color:#fff; font-size:16px; font-weight:700;
+         box-shadow:0 8px 32px rgba(47,109,246,.35); transition:transform .1s, background .15s, box-shadow .15s; }
+  .mic.rec { background:#e5484d; transform:scale(1.06); box-shadow:0 0 0 12px rgba(229,72,77,.18); }
+  .mic:disabled { background:#3a3f4d; box-shadow:none; }
+  .hint { color:#6b7080; font-size:12px; height:16px; }
+  .result { margin-top:16px; min-height:70px; }
+  .verdict { font-size:22px; font-weight:800; }
+  .pass { color:#39d98a; } .fail { color:#ffb454; }
+  .coach { color:#cdd2e0; font-size:14px; margin-top:6px; line-height:1.5; }
+  .metric { color:#6b7080; font-size:12px; margin-top:8px; font-variant-numeric:tabular-nums; }
+  .next { margin-top:16px; border:0; border-radius:10px; padding:11px 20px; font-size:15px; font-weight:700;
+          background:#39d98a; color:#08130d; cursor:pointer; display:none; }
+  .foot { margin-top:22px; color:#555b6b; font-size:12px; }
+  .foot a { color:#8b90a0; }
+</style></head>
+<body>
+  <h1>🧠 BraveVoice Strategy Coach</h1>
+  <p class="sub">Do the technique — it tells you if you got it, or to try again.</p>
+  <div class="chips" id="chips"></div>
+
+  <div class="card">
+    <div class="sname" id="sname"></div>
+    <div class="instr" id="instr"></div>
+    <div class="word" id="word"></div>
+    <div class="why" id="why"></div>
+    <button class="mic" id="mic" disabled>Allow mic…</button>
+    <div class="hint" id="hint">requesting microphone</div>
+    <div class="result" id="result"></div>
+    <button class="next" id="next">Next strategy →</button>
+  </div>
+  <div class="foot">Adult-trained model · thresholds are first-pass, tunable. Also: <a href="/detector">raw type detector</a></div>
+
+<script>
+const STRATS = [
+  { id:"easy_onset", name:"Easy Onset", word:"apple", emoji:"🍎", say:"ease gently into the “A” — like a soft sigh, no punch",
+    why:"starts with a vowel, so the gentle-vs-hard start is cleanest to measure" },
+  { id:"stretchy", name:"Stretchy Speech", word:"sun", emoji:"☀️", say:"stretch the S right out — “ssssssun”",
+    why:"the S is a sound you can hold, so the stretch is measured precisely" },
+  { id:"smooth", name:"Smooth Speech", word:"yellow", emoji:"💛", say:"glide it in one flow — no stops",
+    why:"all soft voiced sounds, so we can check your voice never breaks" },
+  { id:"pause", name:"Pause & Talk", word:"balloon", emoji:"🎈", say:"wait a calm beat… then say it",
+    why:"a 2-syllable word with a hard B — your pause, then the crisp start, is clear to detect" },
+  { id:"gentle", name:"Light / Gentle Voice", word:"puppy", emoji:"🐶", say:"soft P’s — barely touch, let air through",
+    why:"the P’s show light-vs-hard contact clearly" },
+];
+let cur = 0, done = new Set();
+let stream, rec, chunks = [];
+const $ = id => document.getElementById(id);
+const chips = $("chips"), mic = $("mic"), hint = $("hint"), result = $("result"), next = $("next");
+
+function drawChips() {
+  chips.innerHTML = "";
+  STRATS.forEach((s,i) => {
+    const c = document.createElement("div");
+    c.className = "chip" + (i===cur?" on":"") + (done.has(s.id)?" done":"");
+    c.textContent = (done.has(s.id)?"✓ ":"") + s.name;
+    c.onclick = () => { cur = i; load(); };
+    chips.appendChild(c);
+  });
+}
+function load() {
+  const s = STRATS[cur];
+  $("sname").textContent = s.name;
+  $("instr").textContent = s.say;
+  $("word").innerHTML = 'Say: <b>' + s.word + '</b> ' + s.emoji;
+  $("why").textContent = "🎯 " + s.why;
+  result.innerHTML = ""; next.style.display = "none";
+  drawChips();
+}
+
+async function init() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio:{ channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:false } });
+    mic.disabled = false; mic.textContent = "Hold to talk";
+    hint.textContent = "press and hold, do the technique, release";
+  } catch(e) {
+    hint.innerHTML = '<span style="color:#ff8a8a">mic blocked — allow it in the address bar / System Settings</span>';
+  }
+}
+function start() {
+  if (mic.disabled) return;
+  chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = send; rec.start();
+  mic.classList.add("rec"); mic.textContent = "Listening…"; hint.textContent = "release when done";
+}
+function stop() {
+  if (rec && rec.state === "recording") rec.stop();
+  mic.classList.remove("rec"); mic.textContent = "Hold to talk"; hint.textContent = "press and hold, do the technique, release";
+}
+async function send() {
+  const blob = new Blob(chunks, { type:"audio/webm" });
+  result.innerHTML = '<div class="coach">listening…</div>';
+  const r = await fetch("/judge?s=" + STRATS[cur].id, { method:"POST", body:blob });
+  const d = await r.json();
+  if (d.error) { result.innerHTML = '<div class="verdict fail">'+d.error+'</div>'; return; }
+  const cls = d.ok ? "pass" : "fail";
+  result.innerHTML =
+    '<div class="verdict '+cls+'">'+d.verdict+'</div>' +
+    '<div class="coach">'+d.coach+'</div>' +
+    '<div class="metric">'+ (d.metric||'') +'</div>';
+  if (d.ok) {
+    done.add(STRATS[cur].id); drawChips();
+    next.style.display = "inline-block";
+    next.textContent = done.size >= STRATS.length ? "🎉 All 5 done — restart" : "Next strategy →";
+  }
+}
+next.onclick = () => {
+  if (done.size >= STRATS.length) { done.clear(); cur = 0; }
+  else { let n = cur; for (let k=1;k<=STRATS.length;k++){ const j=(cur+k)%STRATS.length; if(!done.has(STRATS[j].id)){n=j;break;} } cur = n; }
+  load();
+};
+
+mic.addEventListener("mousedown", start);
+mic.addEventListener("mouseup", stop);
+mic.addEventListener("mouseleave", stop);
+mic.addEventListener("touchstart", e => { e.preventDefault(); start(); });
+mic.addEventListener("touchend", e => { e.preventDefault(); stop(); });
+
+init(); load();
+</script>
+</body></html>
