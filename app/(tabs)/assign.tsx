@@ -15,6 +15,7 @@ import { GAME_BY_ID } from '@/constants/games';
 import { useHomework } from '@/contexts/homework-context';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { Strategy, useStrategy } from '@/contexts/strategy-context';
+import { getSession } from '@/lib/accounts/session';
 import { setActiveWords } from '@/lib/game-words';
 import { HomeworkChallenge } from '@/lib/session-sync/types';
 
@@ -37,6 +38,13 @@ export default function AssignScreen() {
   const { challenges, loading, refresh } = useHomework();
   const { therapistName } = useOnboarding();
   const { lockStrategy, clearLock } = useStrategy();
+  const session = getSession();
+  const studentCode = session?.role === 'child' ? session.student?.studentCode ?? '' : '';
+
+  const openChat = () =>
+    router.push(
+      `/chat/${studentCode}?title=${encodeURIComponent(therapistName || 'My therapist')}&subtitle=${encodeURIComponent('Talk to your care team')}`
+    );
 
   // Re-pull on focus — the provider loads at launch before the student has signed in.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
@@ -72,6 +80,22 @@ export default function AssignScreen() {
     <Screen
       title="My practice list"
       subtitle={therapistName ? `Homework from ${therapistName}` : 'Homework from your therapist'}>
+      {studentCode ? (
+        <View style={{ marginBottom: 14 }}>
+          <Bouncy onPress={openChat} accessibilityLabel="Message your therapist">
+            <Card style={styles.row}>
+              <View style={[styles.badge, { backgroundColor: t.accentSoft }]}>
+                <Icon name="message" size={26} color={t.accent} strokeWidth={2.6} />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <T size={20} weight="titleSoft">Message your therapist</T>
+                <T size={14} color={t.subtext}>Ask a question or say hello</T>
+              </View>
+              <Icon name="chevron" size={24} color={t.label} strokeWidth={2.6} />
+            </Card>
+          </Bouncy>
+        </View>
+      ) : null}
       {loading ? (
         <Card padded>
           <T size={16} color={t.subtext}>Loading your practice list…</T>

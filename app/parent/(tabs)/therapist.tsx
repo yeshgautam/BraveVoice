@@ -1,11 +1,12 @@
 // Parent → My Therapist: who your child's therapist is (from the real student record) and the
 // homework they've assigned. No mock sessions/notes — we only show what the backend actually knows.
 
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Avatar, BRAND, HomeworkRow, Label, Pill } from '@/components/app/grownup';
+import { Avatar, BigButton, BRAND, HomeworkRow, Label, Pill } from '@/components/app/grownup';
 import { Card, Icon, Screen, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
 import { studentByCodeCloud } from '@/lib/accounts/cloud';
@@ -17,6 +18,7 @@ const initialsOf = (name: string) =>
 
 export default function ParentTherapistScreen() {
   const t = useAppTheme();
+  const router = useRouter();
   const { child } = useMyStudents();
   const p = useChildProgress(child?.studentCode);
   const [therapist, setTherapist] = useState<{ name: string | null; classCode: string | null }>({
@@ -72,6 +74,18 @@ export default function ParentTherapistScreen() {
           </View>
         </Card>
       </Animated.View>
+
+      <View style={{ marginBottom: 20 }}>
+        <BigButton
+          label={`Message ${therapist.name ?? 'therapist'}`}
+          icon="message"
+          onPress={() =>
+            router.push(
+              `/chat/${child.studentCode}?title=${encodeURIComponent(therapistName)}&subtitle=${encodeURIComponent('Care team chat')}`
+            )
+          }
+        />
+      </View>
 
       <Label text="Assigned homework" right={<Pill label={`${hw.length} total`} color={BRAND} />} />
       <Card>

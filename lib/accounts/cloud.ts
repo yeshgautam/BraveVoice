@@ -320,3 +320,70 @@ export async function studentSessionsCloud(studentCode: string): Promise<CloudSe
     };
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Care-team messaging — one thread per student, shared by that       */
+/* student's therapist, parent, and the child. Grown-ups read/write   */
+/* the `messages` table directly (RLS scopes them to their linked      */
+/* students); the code-only child goes through anon SECURITY DEFINER   */
+/* RPCs (messages_for / send_message), exactly like homework/sessions.  */
+/* Requires supabase/messages.sql to be applied in the dashboard.       */
+/* ------------------------------------------------------------------ */
+
+export type ChatSenderRole = 'parent' | 'therapist' | 'child';
+export type ChatMessage = {
+  id: string;
+  senderRole: ChatSenderRole;
+  senderName: string;
+  body: string;
+  createdAt: string;
+};
+
+function toChatMessage(r: Record<string, unknown>): ChatMessage {
+  return {
+    id: str(r.id),
+    senderRole: (str(r.sender_role) || 'parent') as ChatSenderRole,
+    senderName: str(r.sender_name) || 'Member',
+    body: str(r.body),
+    createdAt: str(r.created_at),
+  };
+}
+
+/** Grown-up (therapist/parent) read of a student's care-team thread. RLS enforces that the caller
+ *  is that student's therapist or parent. Returns [] if the table isn't there yet. */
+export async function messagesForStudentCloud(studentCode: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id, sender_role, sender_name, body, created_at')
+    .eq('student_code', studentCode)
+    .order('created_at', { ascending: true });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(toChatMessage);
+}
+
+/** Grown-up post to a student's thread, as themselves (role + display name from their profile). */
+export async function sendMessageCloud(studentCode: string, body: string): Promise<boolean> {
+  const profile = await getMyProfile();
+  if (!profile) return false;
+  const { error } = await supabase.from('messages').insert({
+    student_code: studentCode,
+    sender_role: profile.role,
+    sender_id: profile.id,
+    sender_name: profile.displayName,
+    body,
+  });
+  return !error;
+}
+
+/** Child (code-only, no auth) read of their thread via anon RPC. */
+export async function messagesForStudentRpc(studentCode: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase.rpc('messages_for', { p_student_code: studentCode });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(toChatMessage);
+}
+
+/** Child post to their thread via anon RPC (stored as sender_role='child', name 'Student'). */
+export async function sendMessageChildRpc(studentCode: string, body: string): Promise<boolean> {
+  const { error } = await supabase.rpc('send_message', { p_student_code: studentCode, p_body: body });
+  return !error;
+}

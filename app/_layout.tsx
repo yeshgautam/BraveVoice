@@ -140,6 +140,10 @@ export default function RootLayout() {
                                   name="strategy-coach"
                                   options={{ headerShown: false, animation: 'fade_from_bottom' }}
                                 />
+                                <Stack.Screen
+                                  name="chat/[code]"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
                               </Stack>
                               {launching ? <LaunchLoadingScreen onDone={() => setLaunching(false)} /> : null}
                               <MicDebugOverlay />

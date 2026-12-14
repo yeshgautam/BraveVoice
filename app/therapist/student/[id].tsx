@@ -192,8 +192,18 @@ export default function StudentDetailScreen() {
             )}
           </View>
 
-          <View style={{ marginTop: 26 }}>
+          <View style={{ marginTop: 26, gap: 12 }}>
             <BigButton label="Assign Homework" icon="pencil" onPress={() => router.push(`/therapist/assign-homework/${student.id}`)} />
+            <BigButton
+              label="Message"
+              icon="message"
+              variant="outline"
+              onPress={() =>
+                router.push(
+                  `/chat/${student.studentCode}?title=${encodeURIComponent(getRosterName(student.studentCode) || 'Student')}&subtitle=${encodeURIComponent('Care team chat')}`
+                )
+              }
+            />
           </View>
         </Animated.View>
       ) : tab === 'progress' ? (
