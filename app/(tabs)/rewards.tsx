@@ -1,26 +1,24 @@
-import { Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ProgressBar } from '@/components/app/grownup';
-import { Card, Screen, Section, T } from '@/components/app/ui';
+import { Card, Icon, Screen, Section, T } from '@/components/app/ui';
+import { Character } from '@/components/characters/character';
 import { CANDY, useAppTheme } from '@/constants/app-theme';
 import { MasteryTier, useRewardsState } from '@/contexts/rewards-context';
 import { STRATEGIES, STRATEGY_META } from '@/contexts/strategy-context';
-import { FIN_ITEMS } from '@/content/finItems';
+import { buildEquippedOutfit } from '@/content/finItems';
 
 const TIER_MEDAL: Record<MasteryTier, string> = { bronze: '🥉', silver: '🥈', gold: '🥇' };
 const TIER_LABEL: Record<MasteryTier, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 
 export default function RewardsScreen() {
   const t = useAppTheme();
-  const {
-    totalStarsEarned,
-    availableStars,
-    masteryByStrategy,
-    unlockedFinItemKeys,
-    equippedFinItemKeys,
-    unlockFinItem,
-    toggleEquipFinItem,
-  } = useRewardsState();
+  const router = useRouter();
+  const { totalStarsEarned, availableStars, masteryByStrategy, unlockedFinItemKeys, equippedFinItemKeys } =
+    useRewardsState();
+  const equippedOutfit = buildEquippedOutfit(equippedFinItemKeys);
+  const ownedCount = unlockedFinItemKeys.length;
 
   return (
     <Screen title="Rewards" subtitle="Earn treasures for every practice session.">
@@ -65,58 +63,36 @@ export default function RewardsScreen() {
         </Card>
       </Section>
 
-      <Section label="Fin's closet" color="pink" right={`${availableStars} ⭐`}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {FIN_ITEMS.map((item) => {
-            const owned = unlockedFinItemKeys.includes(item.key);
-            const equipped = equippedFinItemKeys[item.category] === item.key;
-            const canAfford = availableStars >= item.cost;
-            return (
-              <Card key={item.key} style={{ width: '31%', alignItems: 'center', gap: 6, padding: 14 }}>
-                <T size={38}>{item.icon}</T>
-                <T size={13} weight="bold" numberOfLines={1}>
-                  {item.name}
+      <Section label="Fin's closet" color="pink">
+        <Pressable onPress={() => router.push('/closet')} accessibilityLabel="Open Fin's Closet">
+          {({ pressed }) => (
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, opacity: pressed ? 0.7 : 1 }} tint="pink">
+              <View style={styles.closetPreview}>
+                <Character kind="fin" size={76} action="wave" outfit={equippedOutfit ?? undefined} still />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T size={20} weight="title">Fin&apos;s Closet</T>
+                <T size={14} color={t.subtext}>
+                  {ownedCount > 0 ? `${ownedCount} items unlocked — dress Fin up!` : 'Unlock hats, outfits & more. Dress Fin up!'}
                 </T>
-                {owned ? (
-                  <Pressable
-                    onPress={() => toggleEquipFinItem(item.key)}
-                    style={({ pressed }) => [
-                      pill,
-                      { backgroundColor: equipped ? CANDY.green[1] : t.track },
-                      pressed && { opacity: 0.6 },
-                    ]}>
-                    <T size={12} weight="heavy" color={equipped ? '#FFFFFF' : t.label}>
-                      {equipped ? 'Wearing' : 'Wear'}
-                    </T>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    disabled={!canAfford}
-                    onPress={() => unlockFinItem(item.key)}
-                    style={({ pressed }) => [
-                      pill,
-                      { backgroundColor: canAfford ? CANDY.purple[1] : t.track },
-                      pressed && { opacity: 0.6 },
-                    ]}>
-                    <T size={12} weight="heavy" color={canAfford ? '#FFFFFF' : t.subtext}>
-                      {item.cost} ⭐
-                    </T>
-                  </Pressable>
-                )}
-              </Card>
-            );
-          })}
-        </View>
+              </View>
+              <Icon name="chevron" size={24} color={CANDY.pink[1]} strokeWidth={2.8} />
+            </Card>
+          )}
+        </Pressable>
       </Section>
     </Screen>
   );
 }
 
-const pill = {
-  flexDirection: 'row' as const,
-  alignItems: 'center' as const,
-  borderRadius: 999,
-  paddingHorizontal: 14,
-  paddingVertical: 7,
-  marginTop: 2,
-};
+const styles = StyleSheet.create({
+  closetPreview: {
+    width: 88,
+    height: 88,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+});

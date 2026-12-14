@@ -132,6 +132,14 @@ export default function RootLayout() {
                                   name="archives"
                                   options={{ headerShown: false, animation: 'fade_from_bottom' }}
                                 />
+                                <Stack.Screen
+                                  name="closet"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
+                                <Stack.Screen
+                                  name="strategy-coach"
+                                  options={{ headerShown: false, animation: 'fade_from_bottom' }}
+                                />
                               </Stack>
                               {launching ? <LaunchLoadingScreen onDone={() => setLaunching(false)} /> : null}
                               <MicDebugOverlay />
