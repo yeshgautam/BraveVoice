@@ -8,6 +8,7 @@ import { SharedValue } from 'react-native-reanimated';
 
 import { ART_H, ART_W } from '@/components/characters/art';
 import { Character, CharacterAction } from '@/components/characters/character';
+import type { OutfitSpec } from '@/components/characters/outfits';
 import { finBob, finJaw } from '@/lib/fin-voice';
 
 export const FIN_ART_HEIGHT = 860 / 1024;
@@ -23,6 +24,7 @@ export function WavingFin({
   jaw,
   pose = 'wave',
   routine,
+  outfit,
 }: {
   /** Canvas size in points (square). */
   size: number;
@@ -32,7 +34,11 @@ export function WavingFin({
   pose?: FinPose;
   /** Keep busy: cycle through these actions. */
   routine?: CharacterAction[];
+  /** Optional dressed look (e.g. the player's equipped Fin's Closet outfit). Omit for default Fin. */
+  outfit?: OutfitSpec;
 }) {
   const action = (POSE_ACTION[pose] ?? pose) as CharacterAction;
-  return <Character kind="fin" size={size} action={action} routine={routine} still={still} jaw={jaw ?? finJaw} bob={finBob} />;
+  return (
+    <Character kind="fin" size={size} action={action} routine={routine} still={still} jaw={jaw ?? finJaw} bob={finBob} outfit={outfit} />
+  );
 }

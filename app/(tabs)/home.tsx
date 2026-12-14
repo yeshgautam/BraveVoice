@@ -33,6 +33,8 @@ import { useStrategy } from '@/contexts/strategy-context';
 import { setActiveWords } from '@/lib/game-words';
 import { currentStudentCode } from '@/lib/accounts/session';
 import { CategoryKey, useProgress } from '@/contexts/progress-context';
+import { useRewardsState } from '@/contexts/rewards-context';
+import { buildEquippedOutfit } from '@/content/finItems';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const DAILY_GOAL_XP = 30;
@@ -141,6 +143,8 @@ export default function HomeScreen() {
     }, [clearLock])
   );
   const { streakDays, todayXP, categoryProgress } = useProgress();
+  const { equippedFinItemKeys } = useRewardsState();
+  const finOutfit = buildEquippedOutfit(equippedFinItemKeys) ?? undefined;
   const [routine, setRoutine] = useState(0);
   const [filter, setFilter] = useState('All');
 
@@ -178,7 +182,7 @@ export default function HomeScreen() {
                     </T>
                   </View>
                   <View style={styles.heroFin}>
-                    <WavingFin size={180} routine={PLAYFUL_ROUTINE} />
+                    <WavingFin size={180} routine={PLAYFUL_ROUTINE} outfit={finOutfit} />
                   </View>
                   <View style={styles.heroBell}>
                     <CircleButton
@@ -272,6 +276,7 @@ export default function HomeScreen() {
                   <WavingFin
                     size={110}
                     pose={routine === 0 ? 'stretchySpeech' : routine === 1 ? 'easyOnset' : 'talking'}
+                    outfit={finOutfit}
                   />
                   <Animated.View key={routine} entering={FadeInDown.duration(220)} style={{ flex: 1 }}>
                     <Glass radius={22} style={styles.tipBubble}>
@@ -390,6 +395,7 @@ export default function HomeScreen() {
                       ? ['dance', 'celebrate', 'cheer']
                       : ['idle', 'lookAt', 'thinking', 'sleepy', 'encourage']
                   }
+                  outfit={finOutfit}
                 />
               </Glass>
             </Animated.View>
