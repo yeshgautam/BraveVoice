@@ -5,8 +5,13 @@
 
 import { createContext, ReactNode, useContext, useState } from 'react';
 
+import type { StrategyKey } from '@/constants/strategies';
+
 export type GradeMode = 'self' | 'auto';
 export type PlayerCount = 1 | 2;
+
+/** One custom practice entry: the word/phrase and the strategy it drills. */
+export type PracticeWord = { text: string; strategy: StrategyKey };
 
 type GameSettingsValue = {
   /** 'self' = the child taps ✓/✗ after each word; 'auto' = the mic grades (right word + strategy). */
@@ -21,8 +26,8 @@ type GameSettingsValue = {
   practiceRandom: boolean;
   setPracticeRandom: (on: boolean) => void;
   /** Practice mode: the child/grown-up's own chosen words (non-empty = use these). */
-  practiceCustomWords: string[];
-  setPracticeCustomWords: (w: string[]) => void;
+  practiceCustomWords: PracticeWord[];
+  setPracticeCustomWords: (w: PracticeWord[]) => void;
 };
 
 const GameSettingsContext = createContext<GameSettingsValue | null>(null);
@@ -32,7 +37,7 @@ export function GameSettingsProvider({ children }: { children: ReactNode }) {
   const [gradeLocked, setGradeLocked] = useState(false);
   const [players, setPlayers] = useState<PlayerCount>(1);
   const [practiceRandom, setPracticeRandom] = useState(false);
-  const [practiceCustomWords, setPracticeCustomWords] = useState<string[]>([]);
+  const [practiceCustomWords, setPracticeCustomWords] = useState<PracticeWord[]>([]);
   return (
     <GameSettingsContext.Provider
       value={{

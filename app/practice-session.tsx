@@ -54,6 +54,7 @@ const shuffle = <T,>(a: T[]): T[] => {
   return r;
 };
 
+const STRAT_CYCLE: PracticeStrategy[] = ['easyOnset', 'lightContact', 'slowSpeech', 'stretchySpeech', 'cancellation'];
 const BRAND = '#1A6FA8';
 const CORAL = '#E8724A';
 const INK = '#1A2A3A';
@@ -76,16 +77,21 @@ export default function PracticeSessionScreen() {
   // Built once per screen (a ref) so a random run doesn't reshuffle on every re-render.
   const itemsRef = useRef<PracticeItem[] | null>(null);
   if (itemsRef.current === null) {
-    const strat: PracticeStrategy = anyStrategy ? 'easyOnset' : (activeStrategy as PracticeStrategy);
-    const make = (text: string, i: number): PracticeItem => ({
+    const make = (text: string, i: number, strategy: PracticeStrategy): PracticeItem => ({
       id: `p${i}-${text}`,
       type: typeForText(text),
       text,
-      strategy: strat,
+      strategy,
     });
-    if (practiceCustomWords.length) itemsRef.current = practiceCustomWords.map(make);
-    else if (practiceRandom) itemsRef.current = shuffle(ALL_WORDS).slice(0, 8).map(make);
-    else itemsRef.current = assignment?.items ?? [];
+    if (practiceCustomWords.length) {
+      // Each custom word carries its own strategy (set in Customize / the 3-dot editor).
+      itemsRef.current = practiceCustomWords.map((w, i) => make(w.text, i, w.strategy as PracticeStrategy));
+    } else if (practiceRandom) {
+      // Vary the strategy across random words (unless the child locked one) so it isn't constant.
+      const pick = (i: number): PracticeStrategy =>
+        anyStrategy ? STRAT_CYCLE[i % STRAT_CYCLE.length] : (activeStrategy as PracticeStrategy);
+      itemsRef.current = shuffle(ALL_WORDS).slice(0, 8).map((text, i) => make(text, i, pick(i)));
+    } else itemsRef.current = assignment?.items ?? [];
   }
   const items = itemsRef.current;
 
