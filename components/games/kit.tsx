@@ -219,11 +219,13 @@ export function useSayWord() {
     // WORD. When speech recognition can run we require the (loosely/phonetically) matched word; when
     // it can't (permission off / unavailable) we accept a real spoken attempt so the game stays
     // playable. The chosen strategy is sensed and celebrated as a bonus, but no longer blocks.
-    // Require the right word when the recognizer can run AND actually heard words. If it heard
-    // NOTHING usable (a.transcribed === false — common for quieter / higher / atypical voices) we
-    // don't punish the child for the recognizer: a clear spoken attempt still advances. A real
-    // wrong word (recognizer DID transcribe, just not the target) gets a gentle retry.
-    const wordOk = !canMatch || a.matched || !a.transcribed;
+    // Require the right word to advance — the SAME strictness as Strategy Coach (which passes only
+    // when the recognizer actually heard the target). When the recognizer can run, the child must
+    // say the (loosely / phonetically) matched word; a clear sound that isn't the word gets a gentle
+    // retry instead of a free pass — this is what stops "any noise works." Only when the recognizer
+    // genuinely can't run (permission off / unavailable) do we fall back to accepting a real spoken
+    // attempt, so the mic is never dead. (Strategy stays a celebrated bonus, never a blocker.)
+    const wordOk = !canMatch || a.matched;
     // Self-grade: a real attempt shows the ✓/✗ the child taps. Otherwise: right word → advance.
     const selfGrade = gradeModeRef.current === 'self';
     const result = selfGrade ? spoke : spoke && wordOk;
