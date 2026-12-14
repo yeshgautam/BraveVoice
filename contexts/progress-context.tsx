@@ -39,10 +39,16 @@ export function xpToStars(xp: number) {
 
 type GameStat = { bestStars: number; plays: number };
 
+/** One day's earned XP — the time series behind the Progress tab's "this week" chart. */
+export type DayXP = { date: string; xp: number };
+const DAILY_XP_KEEP = 14;
+
 type ProgressState = {
   totalXP: number;
   todayXP: number;
   streakDays: number;
+  /** Rolling per-day XP history (most recent DAILY_XP_KEEP days), for the progress graph. */
+  dailyXP: DayXP[];
   categoryProgress: Record<CategoryKey, number>;
   /** Cumulative successful rounds (wordsCorrect) ever recorded under each strategy category —
    * the source of truth for Rewards' per-strategy mastery tiers (see rewards-context.tsx).
@@ -114,6 +120,7 @@ type StoredProgressState = {
   todayDate: string | null;
   streakDays: number;
   lastPlayedDate: string | null;
+  dailyXP: DayXP[];
   categoryProgress: Record<CategoryKey, number>;
   strategyAttempts: Record<CategoryKey, number>;
   firstPracticedAt: Record<CategoryKey, number | null>;
@@ -139,6 +146,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       todayDate: null,
       streakDays: 0,
       lastPlayedDate: null,
+      dailyXP: [],
       categoryProgress: INITIAL_CATEGORY_PROGRESS,
       strategyAttempts: INITIAL_STRATEGY_ATTEMPTS,
       firstPracticedAt: INITIAL_FIRST_PRACTICED_AT,
@@ -150,6 +158,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [totalXP, setTotalXP] = useState(stored.totalXP);
   const [todayXP, setTodayXP] = useState(stored.todayXP);
   const [streakDays, setStreakDays] = useState(stored.streakDays);
+  // `?? []` keeps older persisted blobs (saved before dailyXP existed) loading cleanly.
+  const [dailyXP, setDailyXP] = useState<DayXP[]>(stored.dailyXP ?? []);
   const [categoryProgress, setCategoryProgress] = useState(stored.categoryProgress);
   const [strategyAttempts, setStrategyAttempts] = useState(stored.strategyAttempts);
   const [firstPracticedAt, setFirstPracticedAt] = useState(stored.firstPracticedAt);
@@ -187,6 +197,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setStreakDays((days) => (lastPlayedDateRef.current === yesterday ? days + 1 : 1));
       lastPlayedDateRef.current = today;
     }
+
+    setDailyXP((hist) => {
+      const next = [...hist];
+      const i = next.findIndex((d) => d.date === today);
+      if (i >= 0) next[i] = { date: today, xp: next[i].xp + xpEarned };
+      else next.push({ date: today, xp: xpEarned });
+      return next.slice(-DAILY_XP_KEEP);
+    });
 
     setGameStats((stats) => {
       const prev = stats[gameKey] ?? { bestStars: 0, plays: 0 };
@@ -228,17 +246,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       todayDate: todayDateRef.current,
       streakDays,
       lastPlayedDate: lastPlayedDateRef.current,
+      dailyXP,
       categoryProgress,
       strategyAttempts,
       firstPracticedAt,
       gameStats,
     };
     setIdentityValue(STORAGE_KEY, JSON.stringify(snapshot));
-  }, [totalXP, todayXP, streakDays, categoryProgress, strategyAttempts, firstPracticedAt, gameStats]);
+  }, [totalXP, todayXP, streakDays, dailyXP, categoryProgress, strategyAttempts, firstPracticedAt, gameStats]);
 
   return (
     <ProgressContext.Provider
-      value={{ totalXP, todayXP, streakDays, categoryProgress, strategyAttempts, firstPracticedAt, gameStats, recordGameResult }}>
+      value={{ totalXP, todayXP, streakDays, dailyXP, categoryProgress, strategyAttempts, firstPracticedAt, gameStats, recordGameResult }}>
       {children}
     </ProgressContext.Provider>
   );
