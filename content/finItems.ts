@@ -123,6 +123,15 @@ export function buildEquippedOutfit(equipped: Partial<Record<FinItemCategory, st
   return spec;
 }
 
+/** The outfit to preview ONE catalog item on a mini Fin: base tee + that item's own fragment, so
+ *  each closet card shows the real vector Fin actually wearing the item (not an emoji). Items with
+ *  no wearable fragment (scenes) fall back to the plain base look. */
+export function outfitForItem(item: FinItem): OutfitSpec {
+  if (!item.outfit) return { ...BASE_FIN_OUTFIT };
+  const extras = item.outfit.extras ? [...(BASE_FIN_OUTFIT.extras ?? []), ...item.outfit.extras] : BASE_FIN_OUTFIT.extras;
+  return { ...BASE_FIN_OUTFIT, ...item.outfit, extras };
+}
+
 /** Closet backdrop gradient for the equipped scene, or null for the default. */
 export function backgroundGradientForEquipped(equipped: Partial<Record<FinItemCategory, string>>): [string, string] | null {
   const key = equipped.background;
