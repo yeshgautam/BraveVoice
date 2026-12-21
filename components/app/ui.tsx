@@ -321,7 +321,7 @@ export function Section({
   children,
 }: {
   label: string;
-  right?: string;
+  right?: ReactNode;
   color?: CandyKey;
   children: ReactNode;
 }) {
@@ -335,10 +335,14 @@ export function Section({
             {label.toUpperCase()}
           </T>
         </View>
-        {right ? (
-          <T size={15} weight="heavy" color={t.accent}>
-            {right}
-          </T>
+        {right != null ? (
+          typeof right === 'string' ? (
+            <T size={15} weight="heavy" color={t.accent}>
+              {right}
+            </T>
+          ) : (
+            right
+          )
         ) : null}
       </View>
       {children}

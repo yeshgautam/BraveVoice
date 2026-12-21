@@ -133,7 +133,7 @@ export default function RootLayout() {
                                   options={{ headerShown: false, animation: 'fade_from_bottom' }}
                                 />
                                 <Stack.Screen
-                                  name="closet"
+                                  name="pins"
                                   options={{ headerShown: false, animation: 'fade_from_bottom' }}
                                 />
                                 <Stack.Screen

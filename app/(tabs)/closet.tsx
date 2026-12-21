@@ -5,7 +5,6 @@
 // looks across the app. Keeps our glass theme — layout polish borrowed from the design mockup.
 
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,7 +40,6 @@ const TAB_ICON: Record<FinItemCategory, IconName> = {
 
 export default function ClosetScreen() {
   const t = useAppTheme();
-  const router = useRouter();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const { availableStars, unlockedFinItemKeys, equippedFinItemKeys, unlockFinItem, toggleEquipFinItem } = useRewardsState();
@@ -90,11 +88,7 @@ export default function ClosetScreen() {
       <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
         {/* Header */}
         <View style={styles.topBar}>
-          <Bouncy onPress={() => router.back()} accessibilityLabel="Close closet">
-            <View style={[styles.square, { backgroundColor: '#FFFFFF', borderColor: t.border }]}>
-              <Icon name="back" size={26} color={INK} strokeWidth={2.6} />
-            </View>
-          </Bouncy>
+          <View style={styles.square} />
           <View style={{ alignItems: 'center' }}>
             <T size={25} weight="title" color={INK}>
               Fin&apos;s Closet
@@ -219,7 +213,7 @@ export default function ClosetScreen() {
               </Pressable>
             );
           })}
-          <View style={{ height: 28, width: '100%' }} />
+          <View style={{ height: 130, width: '100%' }} />
         </ScrollView>
       </SafeAreaView>
     </View>
