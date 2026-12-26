@@ -50,11 +50,14 @@ export const FIN_ITEMS: FinItem[] = [
   { key: 'hat-space', category: 'hat', name: 'Space Helmet', cost: 90, icon: '🚀', outfit: { hat: 'spacehelmet' } },
 
   // ---- Outfits (tops) --------------------------------------------------
+  { key: 'top-suit', category: 'top', name: 'Classic Suit', cost: 50, icon: '🤵', outfit: { top: 'suit', color: '#24315C', shirt: '#FFFFFF', accent: '#C62B38', extras: ['tie'], extraColor: '#C62B38' } },
+  { key: 'top-hoodie', category: 'top', name: 'Cozy Hoodie', cost: 30, icon: '🧥', outfit: { top: 'hoodie', color: '#4FA3E8', pattern: 'snow', patternColor: '#FFFFFF' } },
+  { key: 'top-explorer', category: 'top', name: 'Explorer', cost: 45, icon: '🧭', outfit: { top: 'trench', color: '#9C7B45', accent: '#6E5431', hat: 'pith', hatColor: '#CBB07A', extras: ['backpack'], extraColor: '#7A5A34' } },
+  { key: 'top-winter', category: 'top', name: 'Winter Scarf', cost: 30, icon: '🧣', outfit: { top: 'sweater', color: '#2E4272', extras: ['scarf'], extraColor: '#5BA8E0' } },
+  { key: 'top-jersey', category: 'top', name: 'Sports Jersey', cost: 35, icon: '🏀', outfit: { top: 'jersey', color: '#2F6FD0', accent: '#FFFFFF', print: '1', printColor: '#FFFFFF' } },
+  { key: 'top-labcoat', category: 'top', name: 'Lab Coat', cost: 45, icon: '🥼', outfit: { top: 'labcoat', color: '#FFFFFF', accent: '#2F6FD0', shirt: '#E6F0FB' } },
   { key: 'top-tee', category: 'top', name: 'Classic Tee', cost: 10, icon: '👕', outfit: { top: 'tee', color: '#5BB3F0' } },
-  { key: 'top-hoodie', category: 'top', name: 'Cozy Hoodie', cost: 30, icon: '🧥', outfit: { top: 'hoodie', color: '#E8724A' } },
   { key: 'top-overalls', category: 'top', name: 'Overalls', cost: 25, icon: '👖', outfit: { top: 'overalls', color: '#4F6DD6' } },
-  { key: 'top-jersey', category: 'top', name: 'Sports Jersey', cost: 35, icon: '🏀', outfit: { top: 'jersey', color: '#E63946', accent: '#FFFFFF' } },
-  { key: 'top-labcoat', category: 'top', name: 'Lab Coat', cost: 45, icon: '🥼', outfit: { top: 'labcoat', color: '#FFFFFF' } },
   { key: 'top-gi', category: 'top', name: 'Karate Gi', cost: 40, icon: '🥋', outfit: { top: 'gi', color: '#FFFFFF' } },
   { key: 'top-raincoat', category: 'top', name: 'Raincoat', cost: 30, icon: '🧥', outfit: { top: 'raincoat', color: '#F5C542' } },
   { key: 'top-spacesuit', category: 'top', name: 'Space Suit', cost: 90, icon: '👨‍🚀', outfit: { top: 'spacesuit', color: '#E7ECF5' } },
