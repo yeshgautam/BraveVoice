@@ -45,3 +45,6 @@ app-example
 
 # Local Netlify folder
 .netlify
+
+# Playwright MCP debug logs
+.playwright-mcp/

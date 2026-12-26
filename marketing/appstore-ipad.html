@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BraveVoice — iPad App Store Screenshots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --purple:#7C5CF5; --teal:#14B8A6; --pink:#EC4899; --blue:#3B82F6; --yellow:#F59E0B; --green:#22C55E;
+    --ink:#1C1A33; --sub:#6E6B88; --navy:#2E4272;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-font-smoothing:antialiased;}
+  body{background:#0d0d14; font-family:'Nunito',sans-serif; display:flex; flex-wrap:wrap; gap:48px; padding:48px; justify-content:center;}
+
+  .shot{ width:2064px; height:2752px; flex:0 0 auto; position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; }
+  .cap{ text-align:center; padding:150px 160px 0; }
+  .cap h1{ font-family:'Fredoka',sans-serif; font-weight:700; font-size:146px; line-height:1.0; color:#fff; letter-spacing:-1px; text-shadow:0 8px 34px rgba(0,0,0,.18); }
+  .cap p{ font-weight:700; font-size:62px; color:rgba(255,255,255,.93); margin-top:34px; }
+
+  .blob{ position:absolute; border-radius:50%; filter:blur(12px); opacity:.5; }
+
+  /* iPad */
+  .ipad{ position:absolute; left:50%; transform:translateX(-50%); bottom:-70px; width:1640px; height:2080px;
+         background:#0b1020; border-radius:96px; padding:28px; box-shadow:0 70px 130px rgba(0,0,0,.35), inset 0 0 0 6px rgba(255,255,255,.08); }
+  .screen{ position:relative; width:100%; height:100%; border-radius:70px; overflow:hidden; background:var(--appbg,#EEF0F8); }
+  .cam{ position:absolute; top:26px; left:50%; transform:translateX(-50%); width:18px; height:18px; border-radius:50%; background:#05070f; z-index:40; }
+  .statusbar{ position:absolute; top:40px; left:0; right:0; display:flex; justify-content:space-between; padding:0 80px; z-index:30; font-weight:800; font-size:40px; color:var(--ink); }
+
+  .h{ font-family:'Fredoka',sans-serif; font-weight:700; color:var(--ink); }
+  .sub{ color:var(--sub); font-weight:700; }
+  .card{ background:rgba(255,255,255,.75); border:3px solid rgba(255,255,255,.92); border-radius:56px; box-shadow:0 22px 50px rgba(28,26,51,.09); }
+  .chip{ display:inline-flex; align-items:center; gap:16px; border-radius:999px; font-weight:800; }
+  .pad{ position:absolute; inset:0; padding:170px 90px 280px; display:flex; flex-direction:column; }
+
+  /* dock (9 tabs) */
+  .dock{ position:absolute; left:50%; transform:translateX(-50%); bottom:56px; width:93%; height:168px;
+         background:rgba(255,255,255,.85); border:3px solid #fff; border-radius:60px; box-shadow:0 26px 54px rgba(28,26,51,.16);
+         display:flex; align-items:center; justify-content:space-between; padding:0 50px; z-index:20; }
+  .tab{ display:flex; flex-direction:column; align-items:center; gap:8px; color:#A7A3C0; }
+  .tab.active{ color:var(--purple); }
+  .tab .ic{ width:50px; height:50px; }
+  .tab.active .pill{ background:rgba(124,92,245,.16); }
+  .tab .pill{ width:78px; height:60px; border-radius:22px; display:grid; place-items:center; }
+  .tab small{ font-weight:800; font-size:26px; }
+
+  .label-xs{ font-weight:800; font-size:30px; color:var(--ink); text-align:center; margin-top:16px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="finBase" viewBox="0 0 220 248">
+      <ellipse cx="86" cy="236" rx="30" ry="13" fill="#F6A43B"/>
+      <ellipse cx="140" cy="236" rx="30" ry="13" fill="#F6A43B"/>
+      <path d="M110 26 C56 26 38 84 38 144 C38 214 72 240 110 240 C148 240 182 214 182 144 C182 84 164 26 110 26 Z" fill="#2E4272"/>
+      <ellipse cx="110" cy="158" rx="54" ry="76" fill="#EAF2FF"/>
+      <circle cx="66" cy="150" r="15" fill="#F7A8C4" opacity=".85"/>
+      <circle cx="154" cy="150" r="15" fill="#F7A8C4" opacity=".85"/>
+      <circle cx="90" cy="120" r="19" fill="#FFFFFF"/>
+      <circle cx="130" cy="120" r="19" fill="#FFFFFF"/>
+      <circle cx="93" cy="123" r="8.5" fill="#1C2440"/>
+      <circle cx="127" cy="123" r="8.5" fill="#1C2440"/>
+      <circle cx="90" cy="119" r="26" fill="none" stroke="#1C2440" stroke-width="6"/>
+      <circle cx="130" cy="119" r="26" fill="none" stroke="#1C2440" stroke-width="6"/>
+      <path d="M64 116 l-16 -8" fill="none" stroke="#1C2440" stroke-width="6"/>
+      <path d="M156 116 l16 -8" fill="none" stroke="#1C2440" stroke-width="6"/>
+      <path d="M98 142 L122 142 L110 158 Z" fill="#F6A43B"/>
+    </symbol>
+    <!-- dock icons: stroke=currentColor so they recolor per tab -->
+    <symbol id="ic-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></symbol>
+    <symbol id="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></symbol>
+    <symbol id="ic-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h4"/></symbol>
+    <symbol id="ic-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-9.5A3.8 3.8 0 0 1 12 7a3.8 3.8 0 0 1 7 3.5C19 15.5 12 20 12 20Z"/></symbol>
+    <symbol id="ic-games" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M18 13.5h.01"/></symbol>
+    <symbol id="ic-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+    <symbol id="ic-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M10 16h4M9 20h6M12 16v4"/></symbol>
+    <symbol id="ic-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3.5 4 6.5l2 3.5 2-1.1V20.5h8V8.9l2 1.1 2-3.5-4.5-3"/><path d="M8.5 3.5a3.5 3.5 0 0 0 7 0"/></symbol>
+    <symbol id="ic-person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= SHOT 1 — HOME ================= -->
+<section class="shot" style="background:linear-gradient(160deg,#8B6EF6 0%,#6D8BF0 55%,#67C9E0 100%);">
+  <div class="blob" style="width:760px;height:760px;background:#C4B5FD;left:-160px;top:420px;"></div>
+  <div class="blob" style="width:620px;height:620px;background:#99F6E4;right:-160px;top:980px;"></div>
+  <div class="cap"><h1>Meet Fin, your brave-voice buddy</h1><p>A warm place to practice speaking</p></div>
+  <div class="ipad">
+    <div class="screen" style="--appbg:#EEF0F8;">
+      <div class="cam"></div>
+      <div class="statusbar"><span>9:41</span><span>Wi-Fi ▪ 100%</span></div>
+      <div class="pad" style="align-items:center;">
+        <div class="chip" style="background:rgba(124,92,245,.14);color:#7C5CF5;padding:26px 44px;font-size:48px;align-self:flex-start;">Hi there! Ready to be brave?</div>
+        <div style="flex:.5"></div>
+        <svg width="620" height="700" viewBox="0 0 220 248">
+          <path d="M40 150 C14 126 18 92 32 84 C46 76 60 100 62 136 Z" fill="#2E4272" transform="rotate(-18 50 115)"/>
+          <path d="M180 150 C206 150 206 196 184 206 C170 212 160 184 158 150 Z" fill="#2E4272"/>
+          <use href="#finBase"/>
+        </svg>
+        <div class="h" style="font-size:108px;">BraveVoice</div>
+        <div class="sub" style="font-size:56px;text-align:center;margin-top:12px;">Say your words with Fin — one brave try at a time.</div>
+        <div style="flex:1"></div>
+        <div class="card" style="width:100%;padding:60px;display:flex;align-items:center;gap:46px;">
+          <div style="width:150px;height:150px;border-radius:50%;background:linear-gradient(140deg,#FDBA74,#F97316);display:grid;place-items:center;">
+            <svg width="74" height="74" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>
+          </div>
+          <div style="flex:1"><div class="h" style="font-size:62px;">Start practicing</div><div class="sub" style="font-size:44px;">Tap the mic and say a word</div></div>
+          <div style="font-size:76px;color:#C9C6DE;">›</div>
+        </div>
+      </div>
+      <div class="dock">
+        <div class="tab active"><div class="pill"><svg class="ic"><use href="#ic-home"/></svg></div><small>Home</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-mic"/></svg></div><small>Practice</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-clip"/></svg></div><small>Assign</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-heart"/></svg></div><small>Favorites</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-games"/></svg></div><small>Games</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-chart"/></svg></div><small>Progress</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-trophy"/></svg></div><small>Rewards</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-shirt"/></svg></div><small>Closet</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-person"/></svg></div><small>Profile</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SHOT 2 — PRACTICE ================= -->
+<section class="shot" style="background:linear-gradient(160deg,#17B6A6 0%,#35C9BE 50%,#8FE3D6 100%);">
+  <div class="blob" style="width:720px;height:720px;background:#99F6E4;right:-160px;top:420px;"></div>
+  <div class="blob" style="width:600px;height:600px;background:#BFDBFE;left:-160px;top:1040px;"></div>
+  <div class="cap"><h1>Say it brave — a gentle, kind mic</h1><p>Hold to talk. No pressure, ever.</p></div>
+  <div class="ipad">
+    <div class="screen" style="--appbg:#EEF0F8;">
+      <div class="cam"></div>
+      <div class="statusbar"><span>9:41</span><span>Wi-Fi ▪ 100%</span></div>
+      <div class="pad" style="align-items:center;">
+        <div class="chip" style="background:rgba(20,184,166,.16);color:#0E8C7F;padding:24px 46px;font-size:48px;"><span style="width:30px;height:30px;border-radius:50%;background:#14B8A6;display:inline-block"></span> Easy Onset</div>
+        <div style="height:70px"></div>
+        <div class="card" style="width:100%;padding:100px 60px;text-align:center;">
+          <div class="sub" style="font-size:48px;">Say this word</div>
+          <div class="h" style="font-size:230px;color:#0E8C7F;margin-top:14px;">balloon</div>
+          <div class="sub" style="font-size:46px;margin-top:22px;">start with a soft, easy breath</div>
+        </div>
+        <div style="height:70px"></div>
+        <svg width="440" height="496" viewBox="0 0 220 248">
+          <path d="M40 140 C12 120 16 84 30 76 C46 68 60 96 62 134 Z" fill="#2E4272" transform="rotate(-24 50 110)"/>
+          <path d="M180 140 C208 120 204 84 190 76 C174 68 160 96 158 134 Z" fill="#2E4272" transform="rotate(24 170 110)"/>
+          <use href="#finBase"/>
+        </svg>
+        <div style="flex:1"></div>
+        <div style="width:360px;height:360px;border-radius:50%;background:linear-gradient(140deg,#5EEAD4,#14B8A6);display:grid;place-items:center;box-shadow:0 30px 64px rgba(20,184,166,.45);">
+          <svg width="160" height="160" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"/></svg>
+        </div>
+        <div class="h" style="font-size:52px;color:#0E8C7F;margin-top:34px;">Hold to talk</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SHOT 3 — GAMES ================= -->
+<section class="shot" style="background:linear-gradient(160deg,#F86AA8 0%,#F98D6B 55%,#FBC66B 100%);">
+  <div class="blob" style="width:760px;height:760px;background:#FBCFE8;left:-170px;top:440px;"></div>
+  <div class="blob" style="width:620px;height:620px;background:#FDE68A;right:-160px;top:1040px;"></div>
+  <div class="cap"><h1>Learn through playful games</h1><p>Mic-powered adventures Fin loves</p></div>
+  <div class="ipad">
+    <div class="screen" style="--appbg:#FFF4FA;">
+      <div class="cam"></div>
+      <div class="statusbar"><span>9:41</span><span>Wi-Fi ▪ 100%</span></div>
+      <div class="pad" style="align-items:center;">
+        <div style="display:flex;width:100%;justify-content:space-between;align-items:center;">
+          <div class="h" style="font-size:84px;color:#C23D78;">Rainbow Stretch</div>
+          <div class="chip" style="background:rgba(245,158,11,.18);color:#B8860B;padding:20px 40px;font-size:48px;">★ 2</div>
+        </div>
+        <div style="height:50px"></div>
+        <div class="card" style="width:100%;padding:80px;text-align:center;background:rgba(255,255,255,.82);">
+          <svg width="900" height="420" viewBox="0 0 520 260">
+            <path d="M40 240 A220 220 0 0 1 480 240" fill="none" stroke="#F472B6" stroke-width="34" stroke-linecap="round"/>
+            <path d="M85 240 A175 175 0 0 1 435 240" fill="none" stroke="#FB923C" stroke-width="34" stroke-linecap="round"/>
+            <path d="M130 240 A130 130 0 0 1 390 240" fill="none" stroke="#FACC15" stroke-width="34" stroke-linecap="round"/>
+            <path d="M175 240 A85 85 0 0 1 345 240" fill="none" stroke="#4ADE80" stroke-width="34" stroke-linecap="round"/>
+          </svg>
+          <div class="h" style="font-size:150px;color:#C23D78;margin-top:18px;">rainbow</div>
+          <div class="sub" style="font-size:46px;margin-top:16px;">stretch it loooong &amp; smooth</div>
+        </div>
+        <div style="height:70px"></div>
+        <svg width="440" height="496" viewBox="0 0 220 248">
+          <path d="M40 150 C14 126 18 92 32 84 C46 76 60 100 62 136 Z" fill="#2E4272" transform="rotate(-16 50 115)"/>
+          <path d="M180 150 C206 150 206 196 184 206 C170 212 160 184 158 150 Z" fill="#2E4272"/>
+          <use href="#finBase"/>
+        </svg>
+        <div style="flex:1"></div>
+        <div style="display:flex;gap:20px;">
+          <svg width="130" height="130" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          <svg width="130" height="130" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          <svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#E7B84D" stroke-width="2"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SHOT 4 — PROGRESS ================= -->
+<section class="shot" style="background:linear-gradient(160deg,#6D8BF0 0%,#8B6EF6 55%,#B98CEA 100%);">
+  <div class="blob" style="width:720px;height:720px;background:#BFDBFE;left:-160px;top:420px;"></div>
+  <div class="blob" style="width:620px;height:620px;background:#C4B5FD;right:-160px;top:1080px;"></div>
+  <div class="cap"><h1>Watch your brave voice grow</h1><p>Streaks, stars, and earned pins</p></div>
+  <div class="ipad">
+    <div class="screen" style="--appbg:#EEF0F8;">
+      <div class="cam"></div>
+      <div class="statusbar"><span>9:41</span><span>Wi-Fi ▪ 100%</span></div>
+      <div class="pad">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div class="h" style="font-size:108px;">Progress</div><div class="sub" style="font-size:48px;">how your voice grows</div></div>
+          <svg width="300" height="338" viewBox="0 0 220 248">
+            <path d="M40 150 C14 126 18 92 32 84 C46 76 60 100 62 136 Z" fill="#2E4272" transform="rotate(-20 50 115)"/>
+            <path d="M180 150 C206 150 206 196 184 206 C170 212 160 184 158 150 Z" fill="#2E4272"/>
+            <use href="#finBase"/>
+          </svg>
+        </div>
+        <div style="height:48px"></div>
+        <div style="display:flex;gap:40px;">
+          <div class="card" style="flex:1;padding:50px;"><div class="h" style="font-size:96px;color:#F59E0B;">247</div><div class="sub" style="font-size:40px;">Total XP</div></div>
+          <div class="card" style="flex:1;padding:50px;"><div class="h" style="font-size:96px;color:#7C5CF5;">8</div><div class="sub" style="font-size:40px;">Pins earned</div></div>
+          <div class="card" style="flex:1;padding:50px;"><div class="h" style="font-size:96px;color:#F97316;">12</div><div class="sub" style="font-size:40px;">Day streak</div></div>
+        </div>
+        <div style="height:40px"></div>
+        <div style="display:flex;gap:40px;">
+          <!-- chart -->
+          <div class="card" style="flex:1.3;padding:54px;">
+            <div class="sub" style="font-size:42px;font-weight:800;margin-bottom:20px;">Your weekly activity</div>
+            <svg width="100%" height="420" viewBox="0 0 640 300" preserveAspectRatio="none">
+              <defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C5CF5" stop-opacity=".30"/><stop offset="1" stop-color="#7C5CF5" stop-opacity="0"/></linearGradient></defs>
+              <path d="M20 240 L120 210 L220 215 L320 180 L420 190 L520 120 L620 90 L620 280 L20 280 Z" fill="url(#g4)"/>
+              <path d="M20 240 L120 210 L220 215 L320 180 L420 190 L520 120 L620 90" fill="none" stroke="#7C5CF5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="620" cy="90" r="14" fill="#fff" stroke="#7C5CF5" stroke-width="7"/>
+            </svg>
+            <div style="display:flex;justify-content:space-between;color:#9A96B4;font-weight:800;font-size:34px;padding:0 8px;"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          </div>
+          <!-- strategy bars -->
+          <div class="card" style="flex:1;padding:54px;">
+            <div class="sub" style="font-size:42px;font-weight:800;margin-bottom:34px;">Strategy progress</div>
+            <div style="display:flex;flex-direction:column;gap:38px;">
+              <div><div style="display:flex;justify-content:space-between;font-size:40px;font-weight:800;color:#1C1A33;margin-bottom:12px;"><span>Easy Onset</span><span style="color:#14B8A6;">8/10</span></div><div style="height:32px;border-radius:999px;background:rgba(120,115,160,.18);"><div style="width:80%;height:100%;border-radius:999px;background:#14B8A6;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:40px;font-weight:800;color:#1C1A33;margin-bottom:12px;"><span>Stretchy</span><span style="color:#F97316;">6/10</span></div><div style="height:32px;border-radius:999px;background:rgba(120,115,160,.18);"><div style="width:60%;height:100%;border-radius:999px;background:#F97316;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:40px;font-weight:800;color:#1C1A33;margin-bottom:12px;"><span>Slow Speech</span><span style="color:#22C55E;">7/10</span></div><div style="height:32px;border-radius:999px;background:rgba(120,115,160,.18);"><div style="width:70%;height:100%;border-radius:999px;background:#22C55E;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:40px;font-weight:800;color:#1C1A33;margin-bottom:12px;"><span>Light Contact</span><span style="color:#EC4899;">5/10</span></div><div style="height:32px;border-radius:999px;background:rgba(120,115,160,.18);"><div style="width:50%;height:100%;border-radius:999px;background:#EC4899;"></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div style="height:40px"></div>
+        <div class="sub" style="font-size:40px;font-weight:800;color:#C23D78;">RECENT ACHIEVEMENTS</div>
+        <div style="height:24px"></div>
+        <div style="display:flex;gap:70px;">
+          <div><svg width="150" height="150" viewBox="0 0 100 100"><polygon points="50,2 94,26 94,74 50,98 6,74 6,26" fill="#14B8A6" stroke="#fff" stroke-width="6"/></svg><div class="label-xs">First Word</div></div>
+          <div><svg width="150" height="150" viewBox="0 0 100 100"><polygon points="50,2 94,26 94,74 50,98 6,74 6,26" fill="#F97316" stroke="#fff" stroke-width="6"/></svg><div class="label-xs">7-Day Streak</div></div>
+          <div><svg width="150" height="150" viewBox="0 0 100 100"><polygon points="50,2 94,26 94,74 50,98 6,74 6,26" fill="#F59E0B" stroke="#fff" stroke-width="6"/></svg><div class="label-xs">25 Stars</div></div>
+          <div><svg width="150" height="150" viewBox="0 0 100 100"><polygon points="50,2 94,26 94,74 50,98 6,74 6,26" fill="#7C5CF5" stroke="#fff" stroke-width="6"/></svg><div class="label-xs">5 Games</div></div>
+        </div>
+      </div>
+      <div class="dock">
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-home"/></svg></div><small>Home</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-mic"/></svg></div><small>Practice</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-clip"/></svg></div><small>Assign</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-heart"/></svg></div><small>Favorites</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-games"/></svg></div><small>Games</small></div>
+        <div class="tab active"><div class="pill"><svg class="ic"><use href="#ic-chart"/></svg></div><small>Progress</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-trophy"/></svg></div><small>Rewards</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-shirt"/></svg></div><small>Closet</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-person"/></svg></div><small>Profile</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SHOT 5 — CLOSET ================= -->
+<section class="shot" style="background:linear-gradient(160deg,#9A7BF0 0%,#C06EC8 55%,#F58FB4 100%);">
+  <div class="blob" style="width:760px;height:760px;background:#C4B5FD;right:-170px;top:440px;"></div>
+  <div class="blob" style="width:620px;height:620px;background:#FBCFE8;left:-160px;top:1080px;"></div>
+  <div class="cap"><h1>Earn stars, dress up Fin</h1><p>Hats, outfits &amp; more to unlock</p></div>
+  <div class="ipad">
+    <div class="screen" style="--appbg:#F3EEFF;">
+      <div class="cam"></div>
+      <div class="statusbar"><span>9:41</span><span>Wi-Fi ▪ 100%</span></div>
+      <div class="pad" style="align-items:center;">
+        <div style="display:flex;width:100%;justify-content:space-between;align-items:center;">
+          <div class="h" style="font-size:92px;color:#7C5CF5;">Fin's Closet</div>
+          <div class="chip" style="background:rgba(245,158,11,.2);color:#B8860B;padding:20px 40px;font-size:48px;">★ 150</div>
+        </div>
+        <div style="height:40px"></div>
+        <div class="card" style="width:100%;padding:60px;background:linear-gradient(160deg,#EDE6FF,#E6F3FB);display:flex;flex-direction:column;align-items:center;">
+          <svg width="520" height="600" viewBox="0 0 220 258">
+            <path d="M110 6 L138 52 L82 52 Z" fill="#EC4899"/><circle cx="110" cy="14" r="10" fill="#FDE68A"/>
+            <g transform="translate(0,10)">
+              <path d="M40 150 C14 126 18 92 32 84 C46 76 60 100 62 136 Z" fill="#2E4272" transform="rotate(-16 50 115)"/>
+              <path d="M180 150 C206 150 206 196 184 206 C170 212 160 184 158 150 Z" fill="#2E4272"/>
+              <use href="#finBase"/>
+            </g>
+          </svg>
+          <div style="width:520px;height:54px;border-radius:50%;background:rgba(124,92,245,.18);margin-top:-8px;"></div>
+        </div>
+        <div style="height:40px"></div>
+        <div style="display:flex;gap:26px;width:100%;">
+          <div class="chip" style="background:#7C5CF5;color:#fff;padding:26px 44px;font-size:42px;">Outfits</div>
+          <div class="chip" style="background:#fff;color:#1C1A33;padding:26px 44px;font-size:42px;border:3px solid rgba(124,92,245,.25);">Hats</div>
+          <div class="chip" style="background:#fff;color:#1C1A33;padding:26px 44px;font-size:42px;border:3px solid rgba(124,92,245,.25);">Colors</div>
+          <div class="chip" style="background:#fff;color:#1C1A33;padding:26px 44px;font-size:42px;border:3px solid rgba(124,92,245,.25);">Patterns</div>
+        </div>
+        <div style="height:40px"></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:36px;width:100%;">
+          <div class="card" style="padding:40px;display:flex;flex-direction:column;align-items:center;gap:18px;background:#fff;"><div style="width:210px;height:210px;border-radius:40px;background:rgba(124,92,245,.12);display:grid;place-items:center;"><svg width="170" height="192" viewBox="0 0 220 248"><use href="#finBase"/></svg></div><div class="label-xs">Classic Tee</div><div class="chip" style="background:#22C55E;color:#fff;padding:12px 28px;font-size:34px;">Wearing</div></div>
+          <div class="card" style="padding:40px;display:flex;flex-direction:column;align-items:center;gap:18px;background:#fff;"><div style="width:210px;height:210px;border-radius:40px;background:rgba(124,92,245,.12);display:grid;place-items:center;"><svg width="170" height="192" viewBox="0 0 220 248"><path d="M110 10 L132 46 L88 46 Z" fill="#EC4899"/><use href="#finBase"/></svg></div><div class="label-xs">Party Hat</div><div class="chip" style="background:rgba(245,158,11,.2);color:#B8860B;padding:12px 28px;font-size:34px;">★ 20</div></div>
+          <div class="card" style="padding:40px;display:flex;flex-direction:column;align-items:center;gap:18px;background:#fff;"><div style="width:210px;height:210px;border-radius:40px;background:rgba(124,92,245,.12);display:grid;place-items:center;"><svg width="170" height="192" viewBox="0 0 220 248"><use href="#finBase"/></svg></div><div class="label-xs">Cozy Hoodie</div><div class="chip" style="background:rgba(245,158,11,.2);color:#B8860B;padding:12px 28px;font-size:34px;">★ 30</div></div>
+          <div class="card" style="padding:40px;display:flex;flex-direction:column;align-items:center;gap:18px;background:#fff;"><div style="width:210px;height:210px;border-radius:40px;background:rgba(124,92,245,.12);display:grid;place-items:center;"><svg width="170" height="192" viewBox="0 0 220 248"><use href="#finBase"/></svg></div><div class="label-xs">Sports Jersey</div><div class="chip" style="background:rgba(245,158,11,.2);color:#B8860B;padding:12px 28px;font-size:34px;">★ 35</div></div>
+        </div>
+      </div>
+      <div class="dock">
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-home"/></svg></div><small>Home</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-mic"/></svg></div><small>Practice</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-clip"/></svg></div><small>Assign</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-heart"/></svg></div><small>Favorites</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-games"/></svg></div><small>Games</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-chart"/></svg></div><small>Progress</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-trophy"/></svg></div><small>Rewards</small></div>
+        <div class="tab active"><div class="pill"><svg class="ic"><use href="#ic-shirt"/></svg></div><small>Closet</small></div>
+        <div class="tab"><div class="pill"><svg class="ic"><use href="#ic-person"/></svg></div><small>Profile</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
