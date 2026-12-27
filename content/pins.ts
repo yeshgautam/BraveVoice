@@ -56,6 +56,9 @@ export type PinView = {
 // The 96 illustrated badges we have art for. Keys without an entry fall back to a glyph/Fin.
 // (Metro requires static literal require() paths, so each is listed explicitly.)
 const IMG: Record<string, ImageSourcePropType> = {
+  athlete: require('@/assets/images/pins/athlete.png'),
+  astronaut: require('@/assets/images/pins/astronaut.png'),
+  superstar: require('@/assets/images/pins/superstar.png'),
   first: require('@/assets/images/pins/first.png'),
   'first-game': require('@/assets/images/pins/first-game.png'),
   welcome: require('@/assets/images/pins/welcome.png'),

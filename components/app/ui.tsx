@@ -7,7 +7,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Bouncy, Glass, GlassBackground } from '@/components/app/glass';
+import { ICON_ART } from '@/components/app/icon-art';
 import { CANDY, CandyKey, FontRole, useAppTheme } from '@/constants/app-theme';
 import { useSettings } from '@/contexts/settings-context';
 
@@ -180,6 +181,7 @@ export function Icon({
   color,
   strokeWidth = 2,
   fill = false,
+  flat = false,
 }: {
   name: IconName;
   size?: number;
@@ -187,7 +189,13 @@ export function Icon({
   strokeWidth?: number;
   /** Solid shape instead of an outline (e.g. a favorited heart). */
   fill?: boolean;
+  /** Force the plain vector glyph instead of the illustrated art (used by the bottom dock). */
+  flat?: boolean;
 }) {
+  const art = flat ? undefined : ICON_ART[name];
+  if (art) {
+    return <Image source={art} style={{ width: size, height: size }} resizeMode="contain" />;
+  }
   const filled = fill || name === 'star' || name === 'moon' || name === 'flame';
   return (
     <Svg

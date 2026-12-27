@@ -236,7 +236,7 @@ function DockItem({
       }}
       style={[styles.item, { width }]}>
       <Animated.View style={[styles.itemInner, lift]}>
-        <Icon name={icon} size={28} color={focused ? '#FFFFFF' : inactive} strokeWidth={focused ? 2.4 : 2} />
+        <Icon name={icon} size={28} color={focused ? '#FFFFFF' : inactive} strokeWidth={focused ? 2.4 : 2} flat />
         <Animated.Text
           style={[styles.label, { fontFamily: font, fontSize: 14 * fontScale }, labelStyle]}
           numberOfLines={1}>
