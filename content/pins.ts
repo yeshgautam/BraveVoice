@@ -31,6 +31,9 @@ export type PinInputs = {
   daysPracticed?: number;
 };
 
+/** How rare/hard a pin is — drives the colored background tile behind each badge. */
+export type PinRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+
 export type PinView = {
   key: string;
   label: string;
@@ -42,6 +45,12 @@ export type PinView = {
   /** Custom illustrated pin artwork (overrides icon/fin when present and earned). */
   image?: ImageSourcePropType;
   earned: boolean;
+  /** Rarity tier → background color behind the badge. */
+  rarity: PinRarity;
+  /** Kid-friendly "how to earn it" line, shown in the pin detail. */
+  hint: string;
+  /** Numeric progress toward earning, when the pin has a countable goal. */
+  progress?: { current: number; target: number };
 };
 
 // The 96 illustrated badges we have art for. Keys without an entry fall back to a glyph/Fin.
@@ -148,6 +157,29 @@ const IMG: Record<string, ImageSourcePropType> = {
 /** Attempts needed to earn each medal tier for a strategy (silver/gold match the mastery model). */
 const MEDAL_ATTEMPTS: Record<MasteryTier, number> = { bronze: 10, silver: 25, gold: 75 };
 
+// Rarity per pin — everything not listed is 'common'. Rarer pins get a fancier background tile.
+const MYTHIC = new Set(['brave-voice']);
+const LEGENDARY = new Set(['streak100', 'stars1000', 'stars2500', 'stars5000', 'games200', 'game-champion', 'words1000', 'superstar']);
+const EPIC = new Set([
+  'streak60', 'stars500', 'stars750', 'games100', 'games150', 'words500', 'all-games', 'smooth-talker', 'perfect10',
+  'scientist', 'athlete', 'astronaut',
+  'pro-easyOnset-gold', 'pro-stretchy-gold', 'pro-slow-gold', 'pro-light-gold', 'pro-cancel-gold',
+]);
+const RARE = new Set([
+  'streak14', 'streak30', 'stars100', 'stars250', 'games50', 'games75', 'words100', 'words250', 'marathon',
+  'weekend-warrior', 'comeback', 'early-bird', 'night-owl', 'rainbow', 'ice-master', 'holiday', 'new-year', 'birthday', 'explorer',
+  'sweep-master', 'bingo-win', 'memory-master', 'puzzle-pro', 'maze-master', 'race-winner', 'big-catch', 'strike', 'bullseye', 'card-shark',
+  'sound-th', 'sound-sh', 'sound-ch', 'sound-k', 'sound-g', 'sound-f', 'sound-blends',
+  'pro-easyOnset-silver', 'pro-stretchy-silver', 'pro-slow-silver', 'pro-light-silver', 'pro-cancel-silver',
+]);
+function rarityFor(key: string): PinRarity {
+  if (MYTHIC.has(key)) return 'mythic';
+  if (LEGENDARY.has(key)) return 'legendary';
+  if (EPIC.has(key)) return 'epic';
+  if (RARE.has(key)) return 'rare';
+  return 'common';
+}
+
 /** The full pin catalog with earned state resolved from the player's progress. Order = display
  *  order; "Recent Achievements" shows the most recently-earned slice of the earned ones. */
 export function getPins(p: PinInputs): PinView[] {
@@ -156,130 +188,145 @@ export function getPins(p: PinInputs): PinView[] {
   const perfect = p.perfectGames ?? 0;
   const days = p.daysPracticed ?? 0;
   const att = (s: Strategy) => p.masteryByStrategy[s]?.attempts ?? 0;
-  const medal = (s: Strategy, t: MasteryTier) => att(s) >= MEDAL_ATTEMPTS[t];
   const anyGold = STRATEGIES.some((s) => p.masteryByStrategy[s.key]?.tier === 'gold');
   const allGold = STRATEGIES.every((s) => p.masteryByStrategy[s.key]?.tier === 'gold');
 
-  type Row = [key: string, label: string, color: CandyKey, earned: boolean, extra?: Partial<PinView>];
-  const rows: Row[] = [
+  type Def = {
+    key: string; label: string; color: CandyKey; hint: string;
+    cur?: number; tgt?: number; earned?: boolean; fin?: boolean; icon?: IconName;
+  };
+  const SOON = 'A special surprise pin — coming soon!';
+  const medalDef = (key: string, label: string, color: CandyKey, s: Strategy, sLabel: string, t: MasteryTier): Def => ({
+    key, label, color, hint: `Practice ${sLabel} ${MEDAL_ATTEMPTS[t]} times.`, cur: att(s), tgt: MEDAL_ATTEMPTS[t],
+  });
+
+  const defs: Def[] = [
     // First-time milestones
-    ['first', 'First Word', 'teal', p.totalXP > 0],
-    ['first-game', 'Game On', 'blue', p.gamesPlayed >= 1],
-    ['welcome', 'Welcome Aboard', 'teal', p.totalXP > 0],
-    ['first-star', 'First Star', 'yellow', p.stars >= 1],
-    ['first-strategy', 'Smart Start', 'purple', attempts >= 1],
-    ['say-it', 'Say It Loud', 'pink', p.totalXP > 0],
-    ['first-perfect', 'Nailed It', 'green', perfect >= 1],
-    ['all-set', 'All Set Up', 'blue', p.totalXP > 0],
-    ['homework-hero', 'Homework Hero', 'orange', false],
-    ['one-week', 'One Week In', 'purple', days >= 7],
+    { key: 'first', label: 'First Word', color: 'teal', hint: 'Say your very first word with Fin.', earned: p.totalXP > 0 },
+    { key: 'first-game', label: 'Game On', color: 'blue', hint: 'Finish your first game.', cur: p.gamesPlayed, tgt: 1 },
+    { key: 'welcome', label: 'Welcome Aboard', color: 'teal', hint: 'Start your BraveVoice journey.', earned: p.totalXP > 0 },
+    { key: 'first-star', label: 'First Star', color: 'yellow', hint: 'Earn your very first star.', cur: p.stars, tgt: 1 },
+    { key: 'first-strategy', label: 'Smart Start', color: 'purple', hint: 'Try a speech strategy once.', cur: attempts, tgt: 1 },
+    { key: 'say-it', label: 'Say It Loud', color: 'pink', hint: 'Use the microphone to say a word.', earned: p.totalXP > 0 },
+    { key: 'first-perfect', label: 'Nailed It', color: 'green', hint: 'Get a 3-star result in a game.', cur: perfect, tgt: 1 },
+    { key: 'all-set', label: 'All Set Up', color: 'blue', hint: 'Get started with BraveVoice.', earned: p.totalXP > 0 },
+    { key: 'homework-hero', label: 'Homework Hero', color: 'orange', hint: 'Finish an assigned homework set.', earned: false },
+    { key: 'one-week', label: 'One Week In', color: 'purple', hint: 'Practice on 7 different days.', cur: days, tgt: 7 },
     // Streaks
-    ['streak3', '3-Day Streak', 'orange', p.streakDays >= 3],
-    ['streak7', '7-Day Streak', 'pink', p.streakDays >= 7],
-    ['streak14', 'Two-Week Blaze', 'green', p.streakDays >= 14],
-    ['streak30', '30-Day Streak', 'purple', p.streakDays >= 30],
-    ['streak60', '60-Day Streak', 'blue', p.streakDays >= 60],
-    ['streak100', '100-Day Streak', 'yellow', p.streakDays >= 100],
-    ['weekend-warrior', 'Weekend Warrior', 'orange', false],
-    ['comeback', 'Comeback Kid', 'teal', false],
-    ['early-bird', 'Early Bird', 'yellow', false],
-    ['night-owl', 'Night Owl', 'purple', false],
+    { key: 'streak3', label: '3-Day Streak', color: 'orange', hint: 'Practice 3 days in a row.', cur: p.streakDays, tgt: 3 },
+    { key: 'streak7', label: '7-Day Streak', color: 'pink', hint: 'Practice 7 days in a row.', cur: p.streakDays, tgt: 7 },
+    { key: 'streak14', label: 'Two-Week Blaze', color: 'green', hint: 'Practice 14 days in a row.', cur: p.streakDays, tgt: 14 },
+    { key: 'streak30', label: '30-Day Streak', color: 'purple', hint: 'Practice 30 days in a row.', cur: p.streakDays, tgt: 30 },
+    { key: 'streak60', label: '60-Day Streak', color: 'blue', hint: 'Practice 60 days in a row.', cur: p.streakDays, tgt: 60 },
+    { key: 'streak100', label: '100-Day Streak', color: 'yellow', hint: 'Practice 100 days in a row!', cur: p.streakDays, tgt: 100 },
+    { key: 'weekend-warrior', label: 'Weekend Warrior', color: 'orange', hint: 'Practice on a Saturday and a Sunday.', earned: false },
+    { key: 'comeback', label: 'Comeback Kid', color: 'teal', hint: 'Come back and practice after a break.', earned: false },
+    { key: 'early-bird', label: 'Early Bird', color: 'yellow', hint: 'Practice early in the morning.', earned: false },
+    { key: 'night-owl', label: 'Night Owl', color: 'purple', hint: 'Practice in the evening.', earned: false },
     // Stars collected
-    ['stars10', '10 Stars', 'yellow', p.stars >= 10],
-    ['stars25', '25 Stars', 'yellow', p.stars >= 25],
-    ['stars50', '50 Stars', 'orange', p.stars >= 50],
-    ['stars100', '100 Stars', 'yellow', p.stars >= 100],
-    ['stars250', '250 Stars', 'purple', p.stars >= 250],
-    ['stars500', '500 Stars', 'blue', p.stars >= 500],
-    ['stars750', '750 Stars', 'pink', p.stars >= 750],
-    ['stars1000', 'Star Collector', 'yellow', p.stars >= 1000],
-    ['stars2500', 'Star Master', 'purple', p.stars >= 2500],
-    ['stars5000', 'Star Legend', 'yellow', p.stars >= 5000],
+    { key: 'stars10', label: '10 Stars', color: 'yellow', hint: 'Collect 10 stars.', cur: p.stars, tgt: 10 },
+    { key: 'stars25', label: '25 Stars', color: 'yellow', hint: 'Collect 25 stars.', cur: p.stars, tgt: 25 },
+    { key: 'stars50', label: '50 Stars', color: 'orange', hint: 'Collect 50 stars.', cur: p.stars, tgt: 50 },
+    { key: 'stars100', label: '100 Stars', color: 'yellow', hint: 'Collect 100 stars.', cur: p.stars, tgt: 100 },
+    { key: 'stars250', label: '250 Stars', color: 'purple', hint: 'Collect 250 stars.', cur: p.stars, tgt: 250 },
+    { key: 'stars500', label: '500 Stars', color: 'blue', hint: 'Collect 500 stars.', cur: p.stars, tgt: 500 },
+    { key: 'stars750', label: '750 Stars', color: 'pink', hint: 'Collect 750 stars.', cur: p.stars, tgt: 750 },
+    { key: 'stars1000', label: 'Star Collector', color: 'yellow', hint: 'Collect 1,000 stars.', cur: p.stars, tgt: 1000 },
+    { key: 'stars2500', label: 'Star Master', color: 'purple', hint: 'Collect 2,500 stars.', cur: p.stars, tgt: 2500 },
+    { key: 'stars5000', label: 'Star Legend', color: 'yellow', hint: 'Collect 5,000 stars!', cur: p.stars, tgt: 5000 },
     // Games played
-    ['games5', '5 Games', 'blue', p.gamesPlayed >= 5],
-    ['games15', '15 Games', 'green', p.gamesPlayed >= 15],
-    ['games30', '30 Games', 'purple', p.gamesPlayed >= 30],
-    ['games50', '50 Games', 'orange', p.gamesPlayed >= 50],
-    ['games75', '75 Games', 'teal', p.gamesPlayed >= 75],
-    ['games100', 'Century Club', 'yellow', p.gamesPlayed >= 100],
-    ['games150', 'Game Guru', 'pink', p.gamesPlayed >= 150],
-    ['games200', 'Game Legend', 'purple', p.gamesPlayed >= 200],
-    ['all-games', 'Completionist', 'blue', distinctGames >= 20],
-    ['game-champion', 'Game Champion', 'yellow', p.gamesPlayed >= 250],
+    { key: 'games5', label: '5 Games', color: 'blue', hint: 'Play 5 games.', cur: p.gamesPlayed, tgt: 5 },
+    { key: 'games15', label: '15 Games', color: 'green', hint: 'Play 15 games.', cur: p.gamesPlayed, tgt: 15 },
+    { key: 'games30', label: '30 Games', color: 'purple', hint: 'Play 30 games.', cur: p.gamesPlayed, tgt: 30 },
+    { key: 'games50', label: '50 Games', color: 'orange', hint: 'Play 50 games.', cur: p.gamesPlayed, tgt: 50 },
+    { key: 'games75', label: '75 Games', color: 'teal', hint: 'Play 75 games.', cur: p.gamesPlayed, tgt: 75 },
+    { key: 'games100', label: 'Century Club', color: 'yellow', hint: 'Play 100 games.', cur: p.gamesPlayed, tgt: 100 },
+    { key: 'games150', label: 'Game Guru', color: 'pink', hint: 'Play 150 games.', cur: p.gamesPlayed, tgt: 150 },
+    { key: 'games200', label: 'Game Legend', color: 'purple', hint: 'Play 200 games.', cur: p.gamesPlayed, tgt: 200 },
+    { key: 'all-games', label: 'Completionist', color: 'blue', hint: 'Play 20 different games.', cur: distinctGames, tgt: 20 },
+    { key: 'game-champion', label: 'Game Champion', color: 'yellow', hint: 'Play 250 games!', cur: p.gamesPlayed, tgt: 250 },
     // Words & practice
-    ['words10', 'Word Starter', 'teal', attempts >= 10],
-    ['words50', 'Chatterbox', 'pink', attempts >= 50],
-    ['words100', 'Wordsmith', 'blue', attempts >= 100],
-    ['words250', 'Word Wizard', 'purple', attempts >= 250],
-    ['words500', 'Word Hero', 'orange', attempts >= 500],
-    ['words1000', 'Word Master', 'yellow', attempts >= 1000],
-    ['perfect10', 'Perfect Ten', 'green', perfect >= 10],
-    ['marathon', 'Marathon', 'teal', days >= 30],
-    ['daily-star', 'Daily Star', 'yellow', p.stars >= 1],
-    ['smooth-talker', 'Smooth Talker', 'teal', anyGold],
+    { key: 'words10', label: 'Word Starter', color: 'teal', hint: 'Practice 10 words.', cur: attempts, tgt: 10 },
+    { key: 'words50', label: 'Chatterbox', color: 'pink', hint: 'Practice 50 words.', cur: attempts, tgt: 50 },
+    { key: 'words100', label: 'Wordsmith', color: 'blue', hint: 'Practice 100 words.', cur: attempts, tgt: 100 },
+    { key: 'words250', label: 'Word Wizard', color: 'purple', hint: 'Practice 250 words.', cur: attempts, tgt: 250 },
+    { key: 'words500', label: 'Word Hero', color: 'orange', hint: 'Practice 500 words.', cur: attempts, tgt: 500 },
+    { key: 'words1000', label: 'Word Master', color: 'yellow', hint: 'Practice 1,000 words!', cur: attempts, tgt: 1000 },
+    { key: 'perfect10', label: 'Perfect Ten', color: 'green', hint: 'Get 10 three-star games.', cur: perfect, tgt: 10 },
+    { key: 'marathon', label: 'Marathon', color: 'teal', hint: 'Practice on 30 different days.', cur: days, tgt: 30 },
+    { key: 'daily-star', label: 'Daily Star', color: 'yellow', hint: 'Earn a star today.', cur: p.stars, tgt: 1 },
+    { key: 'smooth-talker', label: 'Smooth Talker', color: 'teal', hint: 'Reach Gold in any strategy.', earned: anyGold },
     // Strategy mastery (bronze -> silver -> gold)
-    ['pro-easyOnset-bronze', 'Easy Onset · Bronze', 'teal', medal('easyOnset', 'bronze')],
-    ['pro-easyOnset-silver', 'Easy Onset · Silver', 'teal', medal('easyOnset', 'silver')],
-    ['pro-easyOnset-gold', 'Easy Onset · Gold', 'teal', medal('easyOnset', 'gold')],
-    ['pro-stretchy-bronze', 'Stretchy · Bronze', 'orange', medal('stretchySpeech', 'bronze')],
-    ['pro-stretchy-silver', 'Stretchy · Silver', 'orange', medal('stretchySpeech', 'silver')],
-    ['pro-stretchy-gold', 'Stretchy · Gold', 'orange', medal('stretchySpeech', 'gold')],
-    ['pro-slow-bronze', 'Slow Speech · Bronze', 'green', medal('slowSpeech', 'bronze')],
-    ['pro-slow-silver', 'Slow Speech · Silver', 'green', medal('slowSpeech', 'silver')],
-    ['pro-slow-gold', 'Slow Speech · Gold', 'green', medal('slowSpeech', 'gold')],
-    ['pro-light-bronze', 'Light Contact · Bronze', 'pink', medal('lightContact', 'bronze')],
-    ['pro-light-silver', 'Light Contact · Silver', 'pink', medal('lightContact', 'silver')],
-    ['pro-light-gold', 'Light Contact · Gold', 'pink', medal('lightContact', 'gold')],
-    ['pro-cancel-bronze', 'Easy Cancel · Bronze', 'purple', medal('cancellation', 'bronze')],
-    ['pro-cancel-silver', 'Easy Cancel · Silver', 'purple', medal('cancellation', 'silver')],
-    ['pro-cancel-gold', 'Easy Cancel · Gold', 'purple', medal('cancellation', 'gold')],
+    medalDef('pro-easyOnset-bronze', 'Easy Onset · Bronze', 'teal', 'easyOnset', 'Easy Onset', 'bronze'),
+    medalDef('pro-easyOnset-silver', 'Easy Onset · Silver', 'teal', 'easyOnset', 'Easy Onset', 'silver'),
+    medalDef('pro-easyOnset-gold', 'Easy Onset · Gold', 'teal', 'easyOnset', 'Easy Onset', 'gold'),
+    medalDef('pro-stretchy-bronze', 'Stretchy · Bronze', 'orange', 'stretchySpeech', 'Stretchy Speech', 'bronze'),
+    medalDef('pro-stretchy-silver', 'Stretchy · Silver', 'orange', 'stretchySpeech', 'Stretchy Speech', 'silver'),
+    medalDef('pro-stretchy-gold', 'Stretchy · Gold', 'orange', 'stretchySpeech', 'Stretchy Speech', 'gold'),
+    medalDef('pro-slow-bronze', 'Slow Speech · Bronze', 'green', 'slowSpeech', 'Slow Speech', 'bronze'),
+    medalDef('pro-slow-silver', 'Slow Speech · Silver', 'green', 'slowSpeech', 'Slow Speech', 'silver'),
+    medalDef('pro-slow-gold', 'Slow Speech · Gold', 'green', 'slowSpeech', 'Slow Speech', 'gold'),
+    medalDef('pro-light-bronze', 'Light Contact · Bronze', 'pink', 'lightContact', 'Light Contact', 'bronze'),
+    medalDef('pro-light-silver', 'Light Contact · Silver', 'pink', 'lightContact', 'Light Contact', 'silver'),
+    medalDef('pro-light-gold', 'Light Contact · Gold', 'pink', 'lightContact', 'Light Contact', 'gold'),
+    medalDef('pro-cancel-bronze', 'Easy Cancel · Bronze', 'purple', 'cancellation', 'Easy Cancel', 'bronze'),
+    medalDef('pro-cancel-silver', 'Easy Cancel · Silver', 'purple', 'cancellation', 'Easy Cancel', 'silver'),
+    medalDef('pro-cancel-gold', 'Easy Cancel · Gold', 'purple', 'cancellation', 'Easy Cancel', 'gold'),
     // Target sounds — not tracked yet
-    ['sound-s', 'Super S', 'blue', false],
-    ['sound-r', "Rockin' R", 'orange', false],
-    ['sound-l', 'Lovely L', 'pink', false],
-    ['sound-th', 'Thunder TH', 'purple', false],
-    ['sound-sh', 'Quiet SH', 'teal', false],
-    ['sound-ch', 'Choo-Choo CH', 'green', false],
-    ['sound-k', "Kickin' K", 'orange', false],
-    ['sound-g', 'Great G', 'green', false],
-    ['sound-f', 'Fluttering F', 'pink', false],
-    ['sound-b', 'Bouncy B', 'blue', false],
-    ['sound-p', "Poppin' P", 'yellow', false],
-    ['sound-blends', 'Blend Boss', 'purple', false],
+    { key: 'sound-s', label: 'Super S', color: 'blue', hint: 'Master your /s/ sound.', earned: false },
+    { key: 'sound-r', label: "Rockin' R", color: 'orange', hint: 'Master your /r/ sound.', earned: false },
+    { key: 'sound-l', label: 'Lovely L', color: 'pink', hint: 'Master your /l/ sound.', earned: false },
+    { key: 'sound-th', label: 'Thunder TH', color: 'purple', hint: 'Master your /th/ sound.', earned: false },
+    { key: 'sound-sh', label: 'Quiet SH', color: 'teal', hint: 'Master your /sh/ sound.', earned: false },
+    { key: 'sound-ch', label: 'Choo-Choo CH', color: 'green', hint: 'Master your /ch/ sound.', earned: false },
+    { key: 'sound-k', label: "Kickin' K", color: 'orange', hint: 'Master your /k/ sound.', earned: false },
+    { key: 'sound-g', label: 'Great G', color: 'green', hint: 'Master your /g/ sound.', earned: false },
+    { key: 'sound-f', label: 'Fluttering F', color: 'pink', hint: 'Master your /f/ sound.', earned: false },
+    { key: 'sound-b', label: 'Bouncy B', color: 'blue', hint: 'Master your /b/ sound.', earned: false },
+    { key: 'sound-p', label: "Poppin' P", color: 'yellow', hint: 'Master your /p/ sound.', earned: false },
+    { key: 'sound-blends', label: 'Blend Boss', color: 'purple', hint: 'Master tricky sound blends.', earned: false },
     // Game-specific wins — not tracked yet
-    ['bingo-win', 'Bingo!', 'pink', false],
-    ['memory-master', 'Memory Master', 'purple', false],
-    ['puzzle-pro', 'Puzzle Pro', 'blue', false],
-    ['maze-master', 'Maze Master', 'green', false],
-    ['race-winner', 'Race Winner', 'orange', false],
-    ['big-catch', 'Big Catch', 'teal', false],
-    ['strike', 'Strike!', 'blue', false],
-    ['bullseye', 'Bullseye', 'pink', false],
-    ['sweep-master', 'Sweep Master', 'purple', false],
-    ['card-shark', 'Card Shark', 'teal', false],
+    { key: 'bingo-win', label: 'Bingo!', color: 'pink', hint: 'Win a game of Bingo.', earned: false },
+    { key: 'memory-master', label: 'Memory Master', color: 'purple', hint: 'Win at Memory Match.', earned: false },
+    { key: 'puzzle-pro', label: 'Puzzle Pro', color: 'blue', hint: 'Finish a puzzle game.', earned: false },
+    { key: 'maze-master', label: 'Maze Master', color: 'green', hint: 'Solve a maze.', earned: false },
+    { key: 'race-winner', label: 'Race Winner', color: 'orange', hint: 'Win a racing game.', earned: false },
+    { key: 'big-catch', label: 'Big Catch', color: 'teal', hint: 'Win a fishing game.', earned: false },
+    { key: 'strike', label: 'Strike!', color: 'blue', hint: 'Win at bowling.', earned: false },
+    { key: 'bullseye', label: 'Bullseye', color: 'pink', hint: 'Hit the bullseye in darts.', earned: false },
+    { key: 'sweep-master', label: 'Sweep Master', color: 'purple', hint: 'Clear a sweeping game.', earned: false },
+    { key: 'card-shark', label: 'Card Shark', color: 'teal', hint: 'Win a card game.', earned: false },
     // Seasonal & special — not tracked yet
-    ['winter', 'Winter Wonder', 'blue', false],
-    ['ice-master', 'Ice Master', 'blue', false],
-    ['holiday', 'Holiday Cheer', 'green', false],
-    ['new-year', 'New Year Star', 'yellow', false],
-    ['birthday', 'Happy Birthday', 'pink', false],
-    ['explorer', 'Explorer', 'blue', false],
-    ['sunny-day', 'Sunny Day', 'orange', false],
-    ['rainbow', 'Rainbow Voice', 'purple', false, { icon: 'sparkle' }],
+    { key: 'winter', label: 'Winter Wonder', color: 'blue', hint: 'Practice during winter.', earned: false },
+    { key: 'ice-master', label: 'Ice Master', color: 'blue', hint: 'A frosty seasonal pin.', earned: false },
+    { key: 'holiday', label: 'Holiday Cheer', color: 'green', hint: 'Practice during the holidays.', earned: false },
+    { key: 'new-year', label: 'New Year Star', color: 'yellow', hint: 'Practice on New Year.', earned: false },
+    { key: 'birthday', label: 'Happy Birthday', color: 'pink', hint: 'Practice on your birthday.', earned: false },
+    { key: 'explorer', label: 'Explorer', color: 'blue', hint: 'A special explorer pin.', earned: false },
+    { key: 'sunny-day', label: 'Sunny Day', color: 'orange', hint: 'Practice on a sunny day.', earned: false },
+    { key: 'rainbow', label: 'Rainbow Voice', color: 'purple', hint: SOON, earned: false, icon: 'sparkle' },
     // Fin in costume
-    ['scientist', 'Little Scientist', 'green', false],
-    ['athlete', 'All-Star Athlete', 'orange', false, { fin: true }],
-    ['astronaut', 'Space Explorer', 'purple', false, { fin: true }],
-    ['superstar', 'Superstar', 'yellow', p.stars >= 1000, { fin: true }],
-    ['brave-voice', 'Brave Voice', 'yellow', allGold],
+    { key: 'scientist', label: 'Little Scientist', color: 'green', hint: SOON, earned: false },
+    { key: 'athlete', label: 'All-Star Athlete', color: 'orange', hint: SOON, earned: false, fin: true },
+    { key: 'astronaut', label: 'Space Explorer', color: 'purple', hint: SOON, earned: false, fin: true },
+    { key: 'superstar', label: 'Superstar', color: 'yellow', hint: 'Collect 1,000 stars.', cur: p.stars, tgt: 1000, fin: true },
+    { key: 'brave-voice', label: 'Brave Voice', color: 'yellow', hint: 'Reach Gold in every strategy — the top prize!', earned: allGold },
   ];
 
-  return rows.map(([key, label, color, earned, extra]) => ({
-    key,
-    label,
-    color,
-    earned,
-    ...(IMG[key] ? { image: IMG[key] } : {}),
-    ...extra,
-  }));
+  return defs.map((d) => {
+    const hasProgress = d.cur != null && d.tgt != null;
+    const earned = d.earned ?? (hasProgress ? (d.cur as number) >= (d.tgt as number) : false);
+    return {
+      key: d.key,
+      label: d.label,
+      color: d.color,
+      rarity: rarityFor(d.key),
+      hint: d.hint,
+      earned,
+      ...(hasProgress ? { progress: { current: Math.min(d.cur as number, d.tgt as number), target: d.tgt as number } } : {}),
+      ...(IMG[d.key] ? { image: IMG[d.key] } : {}),
+      ...(d.fin ? { fin: true } : {}),
+      ...(d.icon ? { icon: d.icon } : {}),
+    };
+  });
 }

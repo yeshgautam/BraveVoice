@@ -17,7 +17,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'library', title: 'Library', icon: 'book' },
   { name: 'games', title: 'Games', icon: 'games' },
   { name: 'progress', title: 'Progress', icon: 'chart' },
-  { name: 'rewards', title: 'Rewards', icon: 'trophy' },
+  { name: 'rewards', title: 'Pins', icon: 'trophy' },
   { name: 'closet', title: 'Closet', icon: 'shirt' },
   { name: 'profile', title: 'Profile', icon: 'person' },
 ];
