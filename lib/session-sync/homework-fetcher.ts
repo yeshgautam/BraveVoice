@@ -17,7 +17,9 @@ export type FetchHomeworkResult = {
 };
 
 export async function fetchHomework(studentCode: string, classCode: string): Promise<FetchHomeworkResult> {
-  if (!studentCode || !classCode) {
+  // The homework RPC is keyed only by the student code — a class code isn't required (and some
+  // students don't have one), so don't gate the server fetch on it.
+  if (!studentCode) {
     return { source: 'cache', challenges: cachedChallenges(studentCode, classCode) };
   }
 
@@ -74,6 +76,7 @@ function mergeWithLocalProgress(studentCode: string, classCode: string, item: As
     progress: Math.min(1, local.sessionsCompleted / HOMEWORK_COMPLETE_SESSION_THRESHOLD),
     grading: item.grading,
     words: item.words,
+    assigned: item.assigned,
   };
 }
 

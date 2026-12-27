@@ -106,4 +106,5 @@ export type HomeworkChallenge = {
   progress: number; // 0.0 - 1.0, from local session tracking
   grading?: 'fin' | 'self' | 'choice'; // locks the in-game grade mode
   words?: string[]; // specific practice words/phrases the game should use
+  assigned?: string; // ISO 8601 date the therapist assigned it
 };

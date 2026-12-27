@@ -155,6 +155,12 @@ export default function HomeScreen() {
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
   // Greet with the student's sign-in code (their identity in the app); fall back to a nickname.
   const name = currentStudentCode() || username.trim() || 'Brave Hero';
+  // Care-team chat — the student messages their therapist straight from Home.
+  const studentCode = currentStudentCode() || '';
+  const openChat = () =>
+    router.push(
+      `/chat/${studentCode}?title=${encodeURIComponent(therapistName || 'My therapist')}&subtitle=${encodeURIComponent('Talk to your care team')}`
+    );
 
   return (
     <View style={[styles.fill, { backgroundColor: t.bg }]}>
@@ -206,6 +212,28 @@ export default function HomeScreen() {
             <Animated.View entering={FadeInDown.delay(55).springify().damping(14)}>
               <GamesButton onPress={() => router.push('/games')} />
             </Animated.View>
+
+            {/* Message your therapist */}
+            {studentCode ? (
+              <Animated.View entering={FadeInDown.delay(58).springify().damping(14)}>
+                <Bouncy onPress={openChat} accessibilityLabel="Message your therapist">
+                  <Glass style={styles.msgCard}>
+                    <View style={[styles.msgIcon, { backgroundColor: t.accentSoft }]}>
+                      <Icon name="message" size={28} color={t.accent} strokeWidth={2.6} />
+                    </View>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <T size={20} weight="titleSoft">
+                        Message {therapistName || 'your therapist'}
+                      </T>
+                      <T size={14} color={t.subtext}>
+                        Ask a question or say hello
+                      </T>
+                    </View>
+                    <Icon name="chevron" size={24} color={t.label} strokeWidth={2.6} />
+                  </Glass>
+                </Bouncy>
+              </Animated.View>
+            ) : null}
 
             {/* Streak (Bruno) + encouragement (Shelly) */}
             <Animated.View entering={FadeInDown.delay(60).springify().damping(14)} style={styles.duo}>
@@ -801,6 +829,8 @@ const styles = StyleSheet.create({
   weekToday: { backgroundColor: '#FFFFFF' },
   weekDone: { backgroundColor: '#C9F2E4' },
   duo: { flexDirection: 'row', gap: GAP },
+  msgCard: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 24 },
+  msgIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   streakCard: { alignItems: 'center', padding: 22, gap: 4, height: 320 },
   fireWrap: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center' },
   fireOuter: { position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: '#FFB4B4' },

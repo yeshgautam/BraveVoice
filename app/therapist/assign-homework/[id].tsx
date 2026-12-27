@@ -22,7 +22,7 @@ import { PHONEME_BANKS, PHONEME_GROUPS, wordsForSound } from '@/constants/phonem
 
 // The whole word inventory, for the "search all words" picker.
 const ALL_WORDS = [...new Set(PHONEME_BANKS.flatMap((p) => [...p.initial, ...p.medial, ...p.final]))].sort();
-import { assignHomeworkCloud, CloudStudent, getStudentByIdCloud, HomeworkItem } from '@/lib/accounts/cloud';
+import { assignHomeworkCloud, CloudStudent, getStudentByIdCloud, HomeworkItem, sendMessageCloud } from '@/lib/accounts/cloud';
 import { addCustomWord, getRosterName, listCustomWords } from '@/lib/session-sync/database';
 
 const initialsOf = (name: string) =>
@@ -139,9 +139,24 @@ export default function AssignHomeworkScreen() {
     }));
     setSaving(true);
     const ok = await assignHomeworkCloud(student.studentCode, student.classCode, items);
+    // Let the student know right away in the care-team chat.
+    let messaged = false;
+    if (ok) {
+      const techniques = items.map((it) => it.technique).join(', ');
+      const where = activity === 'Practice' ? 'Practice' : activity === 'Any' ? 'any activity you like' : activity;
+      messaged = await sendMessageCloud(
+        student.studentCode,
+        `📣 I just sent you new practice! Open your Assign tab to play ${where} with ${techniques}. You've got this! 🐧`
+      );
+    }
     setSaving(false);
     if (ok) {
-      Alert.alert('Assigned!', `Homework assigned to ${label}.`);
+      Alert.alert(
+        'Sent!',
+        messaged
+          ? `Homework assigned to ${label}, and a message was sent to let them know.`
+          : `Homework assigned to ${label}.`
+      );
       router.back();
     } else {
       Alert.alert('Could not assign', 'Please try again.');
