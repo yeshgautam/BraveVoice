@@ -68,12 +68,21 @@ export type SpeechMetricResult = {
 /** Score at/above this counts as a round success (Fin cheers, +XP). Below is a gentle retry. */
 export const SPEECH_METRIC_SUCCESS_THRESHOLD = 60;
 
+/** Practice-mic parity: a real voiced attempt always clears the "good" tier (>=65) so the turn
+ *  advances. The chosen strategy is still sensed — a clean attempt scores higher and reaches
+ *  "excellent" (>=85) — but it is a celebrated bonus, never a gate. This is the exact rule the
+ *  hold-to-talk practice mic uses (say the word → advance; strategy = positive feedback only),
+ *  which is why the games mic felt "stingy" by comparison and this one does not. */
+const VOICED_ATTEMPT_FLOOR = 70;
+
+// Generous single-word ceilings so a kid who starts a beat late isn't cut off mid-word (the mic
+// still ends ~2.6s after they stop talking via the silence endpoint — this is only the safety net).
 const DEFAULT_MAX_DURATION_MS: Record<CanonicalSpeechMetricType, number> = {
-  easyOnset: 3000,
-  slowSpeech: 3500,
-  stretchySpeech: 4000,
-  lightContact: 3000,
-  cancellation: 7000,
+  easyOnset: 4500,
+  slowSpeech: 5000,
+  stretchySpeech: 5500,
+  lightContact: 4500,
+  cancellation: 8000,
 };
 
 const DEFAULT_BASELINE_MS = 500; // pace baseline word duration
@@ -125,9 +134,13 @@ export function useSpeechMetric(rawType: SpeechMetricType, options: SpeechMetric
         return { score: 0, success: false, durationMs: raw.durationMs, noSpeechDetected: true, interrupted: raw.interrupted };
       }
       const { score, pauseDetected } = scoreSamples(raw.samples);
+      // The kid actually said something, so the turn advances like it does in Practice. We floor the
+      // score to the "good" tier while letting a genuinely clean attempt keep its higher score, so
+      // the reward gradient (good vs excellent) survives but no real attempt is ever rejected.
+      const finalScore = Math.max(score, VOICED_ATTEMPT_FLOOR);
       return {
-        score,
-        success: score >= SPEECH_METRIC_SUCCESS_THRESHOLD,
+        score: finalScore,
+        success: finalScore >= SPEECH_METRIC_SUCCESS_THRESHOLD,
         durationMs: raw.durationMs,
         ...(type === 'cancellation' ? { pauseDetected: pauseDetected ?? false } : {}),
         interrupted: raw.interrupted,

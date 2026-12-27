@@ -80,6 +80,15 @@ export default function ClosetScreen() {
 
   const previewSize = Math.min(wide ? height * 0.42 : width * 0.52, wide ? 320 : 230);
 
+  // Size the grid Fin to fill its card. The art fills ~84% of its square canvas, so passing the
+  // tile's own pixel width (×1.08, clipped by the tile's overflow:hidden) makes Fin sit big and
+  // centered instead of floating tiny in empty space.
+  const contentW = width - (wide ? 64 : 36);
+  const rightW = wide ? contentW - contentW * 0.38 - 24 : contentW;
+  const tileInner = Math.max(80, rightW * 0.31 - 16); // item width 31% minus its 8px side padding
+  const gridFin = Math.round(tileInner * 1.08);
+  const sceneFin = Math.round(tileInner * 0.98);
+
   const Preview = (
     <LinearGradient colors={previewColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, { minHeight: wide ? previewSize + 140 : 230 }]}>
       <Sparkle style={{ position: 'absolute', left: 24, top: 30 }} size={28} color="#BBD7F5" />
@@ -160,11 +169,11 @@ export default function ClosetScreen() {
               ]}>
               {isScene ? (
                 <LinearGradient colors={item.bg ?? previewColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
-                  <Character kind="fin" size={66} action="idle" still />
+                  <Character kind="fin" size={sceneFin} action="idle" still />
                 </LinearGradient>
               ) : (
                 <View style={[styles.tile, { backgroundColor: '#F3F6FB' }]}>
-                  <Character kind="fin" size={86} action="idle" still outfit={outfitForItem(item)} />
+                  <Character kind="fin" size={gridFin} action="idle" still outfit={outfitForItem(item)} />
                 </View>
               )}
 

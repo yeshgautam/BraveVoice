@@ -62,11 +62,11 @@ export default function RewardsScreen() {
                 style={({ pressed }) => [styles.rewardCard, { backgroundColor: '#FFFFFF', borderColor: t.border, opacity: pressed ? 0.8 : 1 }]}>
                 {isScene ? (
                   <LinearGradient colors={item.bg ?? ['#EEF2F7', '#DCE3EC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardTile}>
-                    <Character kind="fin" size={56} action="idle" still />
+                    <Character kind="fin" size={110} action="idle" still />
                   </LinearGradient>
                 ) : (
                   <View style={[styles.rewardTile, { backgroundColor: t.track }]}>
-                    <Character kind="fin" size={74} action="idle" still outfit={outfitForItem(item)} />
+                    <Character kind="fin" size={122} action="idle" still outfit={outfitForItem(item)} />
                   </View>
                 )}
                 <T size={13} weight="bold" numberOfLines={1} color={t.text} style={{ textAlign: 'center' }}>
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   storeBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 15, paddingVertical: 11, borderRadius: 999 },
-  rewardCard: { width: 116, alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2 },
+  rewardCard: { width: 132, alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2 },
   rewardTile: { width: '100%', aspectRatio: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   costPill: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   closetPreview: { width: 88, height: 88, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
