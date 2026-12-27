@@ -15,14 +15,20 @@ export default function RewardsScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { totalStarsEarned, availableStars, equippedFinItemKeys, masteryByStrategy } = useRewardsState();
-  const { totalXP, streakDays, gameStats } = useProgress();
+  const { totalXP, streakDays, dailyXP, strategyAttempts, gameStats } = useProgress();
 
   const equippedOutfit = buildEquippedOutfit(equippedFinItemKeys) ?? undefined;
 
   // Pins (achievement badges) — the same catalog shown on Progress, resolved against real progress.
   const gamesPlayed = Object.values(gameStats).reduce((n, g) => n + g.plays, 0);
   const stars = xpToStars(totalXP);
-  const pins = getPins({ totalXP, streakDays, stars, gamesPlayed, masteryByStrategy });
+  const pins = getPins({
+    totalXP, streakDays, stars, gamesPlayed, masteryByStrategy,
+    attemptsTotal: Object.values(strategyAttempts).reduce((n, v) => n + v, 0),
+    distinctGames: Object.keys(gameStats).length,
+    perfectGames: Object.values(gameStats).filter((g) => g.bestStars >= 3).length,
+    daysPracticed: dailyXP.length,
+  });
   const earnedCount = pins.filter((p) => p.earned).length;
   // Earned first, so the kid sees what they've won before the locked ones.
   const ordered = [...pins].sort((a, b) => Number(b.earned) - Number(a.earned));

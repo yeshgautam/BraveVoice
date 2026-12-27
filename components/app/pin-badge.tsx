@@ -34,18 +34,24 @@ export function PinBadge({ pin, size = 72, showLabel = true }: { pin: PinView; s
   return (
     <View style={{ alignItems: 'center', gap: 7, width: size + 8 }}>
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <Hexagon size={size} colors={colors} id={`hex-${pin.key}`} />
-        <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
-          {!earned ? (
-            <Icon name="lock" size={inner * 0.62} color="#FFFFFF" strokeWidth={2.6} />
-          ) : pin.image ? (
-            <Image source={pin.image} style={{ width: inner * 1.25, height: inner * 1.25 }} resizeMode="contain" />
-          ) : pin.fin ? (
-            <Character kind="fin" size={inner * 1.5} action="idle" still />
-          ) : (
-            <Icon name={pin.icon ?? 'star'} size={inner} color="#FFFFFF" strokeWidth={2.4} fill />
-          )}
-        </View>
+        {earned && pin.image ? (
+          // Custom illustrated badge: the artwork IS the whole badge (its own gem frame + emblem),
+          // so render it filling the footprint instead of overlaying it on the drawn hexagon.
+          <Image source={pin.image} style={{ width: size, height: size }} resizeMode="contain" />
+        ) : (
+          <>
+            <Hexagon size={size} colors={colors} id={`hex-${pin.key}`} />
+            <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
+              {!earned ? (
+                <Icon name="lock" size={inner * 0.62} color="#FFFFFF" strokeWidth={2.6} />
+              ) : pin.fin ? (
+                <Character kind="fin" size={inner * 1.5} action="idle" still />
+              ) : (
+                <Icon name={pin.icon ?? 'star'} size={inner} color="#FFFFFF" strokeWidth={2.4} fill />
+              )}
+            </View>
+          </>
+        )}
       </View>
       {showLabel ? (
         <T size={12} weight="bold" numberOfLines={2} color={earned ? t.text : t.subtext} style={{ textAlign: 'center' }}>

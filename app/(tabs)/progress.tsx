@@ -134,10 +134,14 @@ export default function ProgressScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const wide = width >= 820;
-  const { totalXP, streakDays, dailyXP, categoryProgress, gameStats } = useProgress();
+  const { totalXP, streakDays, dailyXP, categoryProgress, strategyAttempts, gameStats } = useProgress();
   const { masteryByStrategy } = useRewardsState();
   const gamesPlayed = Object.values(gameStats).reduce((n, g) => n + g.plays, 0);
   const stars = xpToStars(totalXP);
+  const attemptsTotal = Object.values(strategyAttempts).reduce((n, v) => n + v, 0);
+  const distinctGames = Object.keys(gameStats).length;
+  const perfectGames = Object.values(gameStats).filter((g) => g.bestStars >= 3).length;
+  const daysPracticed = dailyXP.length;
 
   const byDate = new Map(dailyXP.map((d) => [d.date, d.xp]));
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -150,7 +154,7 @@ export default function ProgressScreen() {
   const prev7 = dailyXP.slice(-14, -7).reduce((n, d) => n + d.xp, 0);
   const xpDelta = prev7 > 0 ? Math.round(((last7 - prev7) / prev7) * 100) : last7 > 0 ? 100 : 0;
 
-  const pins = getPins({ totalXP, streakDays, stars, gamesPlayed, masteryByStrategy });
+  const pins = getPins({ totalXP, streakDays, stars, gamesPlayed, masteryByStrategy, attemptsTotal, distinctGames, perfectGames, daysPracticed });
   const earnedPins = pins.filter((p) => p.earned);
   const recent = earnedPins.slice(-6).reverse();
 

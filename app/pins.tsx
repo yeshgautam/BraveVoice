@@ -11,11 +11,17 @@ import { useRewardsState } from '@/contexts/rewards-context';
 import { getPins } from '@/content/pins';
 
 export default function PinsScreen() {
-  const { totalXP, streakDays, gameStats } = useProgress();
+  const { totalXP, streakDays, dailyXP, strategyAttempts, gameStats } = useProgress();
   const { masteryByStrategy } = useRewardsState();
   const stars = xpToStars(totalXP);
   const gamesPlayed = Object.values(gameStats).reduce((n, g) => n + g.plays, 0);
-  const pins = getPins({ totalXP, streakDays, stars, gamesPlayed, masteryByStrategy });
+  const pins = getPins({
+    totalXP, streakDays, stars, gamesPlayed, masteryByStrategy,
+    attemptsTotal: Object.values(strategyAttempts).reduce((n, v) => n + v, 0),
+    distinctGames: Object.keys(gameStats).length,
+    perfectGames: Object.values(gameStats).filter((g) => g.bestStars >= 3).length,
+    daysPracticed: dailyXP.length,
+  });
   const earned = pins.filter((p) => p.earned).length;
 
   return (
