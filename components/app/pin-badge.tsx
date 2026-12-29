@@ -40,7 +40,7 @@ export function PinBadge({ pin, size = 72, showLabel = true }: { pin: PinView; s
           // so render it filling the footprint. Uncollected = flat light-grey silhouette (no lock).
           <Image
             source={pin.image}
-            style={{ width: size, height: size, ...(earned ? {} : { tintColor: '#C6CBD6' }) }}
+            style={{ width: size, height: size, ...(earned ? {} : { tintColor: '#DCE0E8', opacity: 0.9 }) }}
             resizeMode="contain"
           />
         ) : (

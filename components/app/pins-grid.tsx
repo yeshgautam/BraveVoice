@@ -84,7 +84,7 @@ export function PinsGrid() {
         {tile > 0 &&
           pins.map((p) => (
             <Pressable key={p.key} onPress={() => setSelected(p)} style={({ pressed }) => [{ width: tile, alignItems: 'center', opacity: pressed ? 0.85 : 1 }]}>
-              <Tile pin={p} size={tile} badge={tile * 0.78} />
+              <Tile pin={p} size={tile} badge={Math.round(tile * 0.92)} />
               <T size={12} weight="bold" numberOfLines={2} color={p.earned ? '#24234E' : '#8A88A3'} style={{ textAlign: 'center', marginTop: 6, minHeight: 32 }}>
                 {p.label}
               </T>
@@ -110,7 +110,7 @@ function PinDetail({ pin, onClose }: { pin: PinView | null; onClose: () => void 
           </Pressable>
 
           <View style={{ alignItems: 'center', gap: 14 }}>
-            <Tile pin={pin} size={150} badge={118} />
+            <Tile pin={pin} size={150} badge={140} />
             <View style={{ alignItems: 'center', gap: 6 }}>
               <T size={24} weight="title" color="#24234E">
                 {pin.label}

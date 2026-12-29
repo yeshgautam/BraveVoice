@@ -10,6 +10,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGrad, Path, Rect, Stop } from 'react-native-svg';
 
 import { PinBadge } from '@/components/app/pin-badge';
+import { ICON_ART } from '@/components/app/icon-art';
+import type { IconName } from '@/components/app/ui';
 import { CATEGORY_LABELS, CategoryKey, useProgress, xpToStars } from '@/contexts/progress-context';
 import { useRewardsState } from '@/contexts/rewards-context';
 import { getPins } from '@/content/pins';
@@ -26,31 +28,28 @@ function Txt({ f = F.b, s = 15, c = C.navy, style, children, numberOfLines }: an
   return <Text numberOfLines={numberOfLines} style={[{ fontFamily: f, fontSize: s, color: c }, style]}>{children}</Text>;
 }
 
+/** Illustrated token icon (the glossy art set), used across this screen instead of flat glyphs. */
+const Art = ({ name, size }: { name: IconName; size: number }) => (
+  <Image source={ICON_ART[name]} style={{ width: size, height: size }} resizeMode="contain" />
+);
+// Each strategy row's illustrated token.
+const STRAT_TOKEN: Record<CategoryKey, IconName> = {
+  'easy-onset': 'message',
+  'stretchy-speech': 'music',
+  'slow-speech': 'timer',
+  'light-contact': 'heart',
+  cancellation: 'sparkle',
+};
+
 /* ---- strategy visuals (real categories mapped to the mockup's icon + color) ---- */
-const STRAT: Record<CategoryKey, { chip: string; grad: [string, string]; icon: (c: string) => React.ReactNode }> = {
-  'easy-onset': {
-    chip: '#DCEBFC', grad: ['#7FC0FF', '#3B82E8'],
-    icon: (c) => (<><Path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4v-4H6a2 2 0 0 1-2-2z" fill={c} /><Circle cx="9" cy="9.5" r="1.4" fill="#fff" /><Circle cx="13" cy="9.5" r="1.4" fill="#fff" /><Circle cx="17" cy="9.5" r="1.4" fill="#fff" /></>),
-  },
-  'stretchy-speech': {
-    chip: '#FCE7D6', grad: ['#FFC48A', '#FF9D52'],
-    icon: (c) => (<><Path d="M4 11c3-3 5 1 8 1s5-4 8-1c-1 4-4 7-8 7s-7-3-8-7z" fill={c} /><Path d="M6 10c2 2 4 2 6 2s4 0 6-2" stroke="#E07A2E" strokeWidth={1.4} fill="none" /></>),
-  },
-  'slow-speech': {
-    chip: '#D3F4EC', grad: ['#7DE6CB', '#36CBA5'],
-    icon: (c) => (<G fill="none" stroke={c} strokeWidth={2.2} strokeLinecap="round"><Circle cx="12" cy="13" r="8" /><Path d="M12 13V8.5M12 5V2.5M9.5 2.5h5" /></G>),
-  },
-  'light-contact': {
-    chip: '#FADCEC', grad: ['#F7A6D2', '#EE75B6'],
-    icon: (c) => <Path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z" fill={c} />,
-  },
-  cancellation: {
-    chip: '#E9E1FD', grad: ['#B693FF', '#7C4FE0'],
-    icon: (c) => <Path d="M12 2l2.2 5.2 5.6.5-4.3 3.7 1.3 5.5L12 19.6 7.2 22.4l1.3-5.5L4.2 13.2l5.6-.5z" fill={c} />,
-  },
+const STRAT: Record<CategoryKey, { chip: string; grad: [string, string] }> = {
+  'easy-onset': { chip: '#DCEBFC', grad: ['#7FC0FF', '#3B82E8'] },
+  'stretchy-speech': { chip: '#FCE7D6', grad: ['#FFC48A', '#FF9D52'] },
+  'slow-speech': { chip: '#D3F4EC', grad: ['#7DE6CB', '#36CBA5'] },
+  'light-contact': { chip: '#FADCEC', grad: ['#F7A6D2', '#EE75B6'] },
+  cancellation: { chip: '#E9E1FD', grad: ['#B693FF', '#7C4FE0'] },
 };
 const ORDER: CategoryKey[] = ['easy-onset', 'stretchy-speech', 'slow-speech', 'light-contact', 'cancellation'];
-const STRAT_TINT: Record<CategoryKey, string> = { 'easy-onset': C.blue, 'stretchy-speech': C.orange, 'slow-speech': C.mintg, 'light-contact': C.hpink, cancellation: C.purple };
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function Card({ children, style }: any) {
@@ -65,10 +64,10 @@ function Pill({ children }: any) {
   );
 }
 
-function StatCard({ icon, num, lab, right, wide }: { icon: React.ReactNode; num: string; lab: string; right?: React.ReactNode; wide: boolean }) {
+function StatCard({ art, num, lab, right, wide }: { art: IconName; num: string; lab: string; right?: React.ReactNode; wide: boolean }) {
   return (
     <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: wide ? 16 : 10, paddingVertical: wide ? 22 : 16, paddingHorizontal: wide ? 24 : 14 }}>
-      <Svg width={wide ? 58 : 40} height={wide ? 58 : 40} viewBox="0 0 64 64">{icon}</Svg>
+      <Art name={art} size={wide ? 58 : 44} />
       <View style={{ flex: 1 }}>
         <Txt f={F.black} s={wide ? 36 : 26} c={C.navy}>{num}</Txt>
         <Txt f={F.b} s={wide ? 15 : 12} c={C.sub} style={{ marginTop: 3 }}>{lab}</Txt>
@@ -96,7 +95,7 @@ function WeeklyChart({ data, weekXP, wide }: { data: { dow: string; xp: number }
   return (
     <View>
       <View style={{ position: 'absolute', right: 2, top: 0, zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 2, borderColor: '#F0ECFB', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, ...shadow }}>
-        <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 7L12 17.8 5.8 21l1.2-7-5-4.9 7.1-.9z" fill={C.gold} /></Svg>
+        <Art name="star" size={18} />
         <Txt f={F.black} s={18}>{weekXP} XP</Txt>
       </View>
       <Svg width="100%" height={wide ? 300 : 210} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ marginTop: 10 }}>
@@ -119,10 +118,10 @@ function WeeklyChart({ data, weekXP, wide }: { data: { dow: string; xp: number }
   );
 }
 
-function CardHead({ children, right, icon }: { children: string; right?: React.ReactNode; icon: React.ReactNode }) {
+function CardHead({ children, right, art, icon }: { children: string; right?: React.ReactNode; art?: IconName; icon?: React.ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-      <Svg width={30} height={30} viewBox="0 0 24 24">{icon}</Svg>
+      {art ? <Art name={art} size={32} /> : <Svg width={30} height={30} viewBox="0 0 24 24">{icon}</Svg>}
       <Txt f={F.x} s={22}>{children}</Txt>
       <View style={{ flex: 1 }} />
       {right}
@@ -191,20 +190,17 @@ export default function ProgressScreen() {
 
           {/* STAT CARDS */}
           <View style={{ flexDirection: 'row', gap: wide ? 20 : 10, marginTop: wide ? 22 : 14 }}>
-            <StatCard wide={wide} lab="Total XP" num={`${totalXP}`}
-              icon={<Path d="M32 6l7.5 15.2L56 23.5 44 35.2 46.8 52 32 44 17.2 52 20 35.2 8 23.5l16.5-2.3z" fill={C.gold} stroke="#E8930E" strokeWidth={2} />}
+            <StatCard wide={wide} lab="Total XP" num={`${totalXP}`} art="star"
               right={xpDelta > 0 ? <Pill>+{xpDelta}%</Pill> : undefined} />
-            <StatCard wide={wide} lab="Badges Earned" num={`${earnedPins.length}`}
-              icon={<><Path d="M20 10h24v10a12 12 0 0 1-24 0z" fill={C.gold} stroke="#E8930E" strokeWidth={2} /><Path d="M20 14h-7v3a8 8 0 0 0 8 8M44 14h7v3a8 8 0 0 1-8 8" fill="none" stroke="#E8930E" strokeWidth={3} /><Rect x={22} y={48} width={20} height={6} rx={2} fill={C.gold} stroke="#E8930E" strokeWidth={2} /></>} />
-            <StatCard wide={wide} lab="Days Streak" num={`${streakDays}`}
-              icon={<><Rect x={10} y={14} width={44} height={40} rx={8} fill="#5AA7F0" stroke="#2F6FD0" strokeWidth={2} /><Rect x={10} y={14} width={44} height={12} rx={8} fill="#2F6FD0" /><G fill="#fff"><Rect x={18} y={32} width={7} height={7} rx={2} /><Rect x={29} y={32} width={7} height={7} rx={2} /><Rect x={40} y={32} width={7} height={7} rx={2} /><Rect x={18} y={43} width={7} height={7} rx={2} /></G></>}
-              right={<Svg width={wide ? 40 : 30} height={wide ? 40 : 30} viewBox="0 0 24 24"><Path d="M12 2c3 4 1 6 3 8 1-1 1-2 1-3 2 2 3 5 3 8a7 7 0 1 1-14 0c0-3 2-6 4-8 0 2 1 3 2 3 1-2-2-4-2-8z" fill={C.orange} /></Svg>} />
+            <StatCard wide={wide} lab="Badges Earned" num={`${earnedPins.length}`} art="trophy" />
+            <StatCard wide={wide} lab="Days Streak" num={`${streakDays}`} art="calendar"
+              right={<Art name="flame" size={wide ? 40 : 30} />} />
           </View>
 
           {/* TWO COLUMN */}
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 20 : 16, marginTop: wide ? 22 : 16 }}>
             <Card style={{ flex: wide ? 55 : undefined }}>
-              <CardHead icon={<><Rect x={3} y={12} width={4} height={8} rx={1.5} fill="#B693FF" /><Rect x={10} y={7} width={4} height={13} rx={1.5} fill={C.purple} /><Rect x={17} y={3} width={4} height={17} rx={1.5} fill="#7C4FE0" /></>}>Your Weekly Activity</CardHead>
+              <CardHead art="chart">Your Weekly Activity</CardHead>
               <WeeklyChart data={week} weekXP={weekXP} wide={wide} />
             </Card>
             <Card style={{ flex: wide ? 45 : undefined }}>
@@ -215,7 +211,7 @@ export default function ProgressScreen() {
                 return (
                   <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: i === 0 ? 12 : 16 }}>
                     <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: s.chip, alignItems: 'center', justifyContent: 'center' }}>
-                      <Svg width={24} height={24} viewBox="0 0 24 24">{s.icon(STRAT_TINT[k])}</Svg>
+                      <Art name={STRAT_TOKEN[k]} size={30} />
                     </View>
                     <Txt f={F.x} s={16} style={{ width: wide ? 130 : 108 }} numberOfLines={1}>{CATEGORY_LABELS[k]}</Txt>
                     <View style={{ flex: 1, height: 15, borderRadius: 999, backgroundColor: C.track, overflow: 'hidden' }}>
@@ -231,7 +227,7 @@ export default function ProgressScreen() {
           {/* ACHIEVEMENTS */}
           <Card style={{ marginTop: wide ? 22 : 16 }}>
             <CardHead
-              icon={<><Circle cx={12} cy={9} r={6} fill={C.purple} /><Path d="M9 14l-2 7 5-3 5 3-2-7" fill={C.purple} /><Circle cx={12} cy={9} r={2.6} fill="#fff" /></>}
+              art="trophy"
               right={<Pressable onPress={() => router.push('/pins')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 2, borderColor: '#EFE9FB', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, ...shadow }}>
                 <Txt f={F.x} s={15} c={C.dpurple}>View All</Txt>
                 <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M9 6l6 6-6 6" fill="none" stroke={C.dpurple} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
@@ -249,7 +245,7 @@ export default function ProgressScreen() {
               </ScrollView>
             ) : (
               <View style={{ alignItems: 'center', gap: 8, paddingVertical: 18 }}>
-                <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 7L12 17.8 5.8 21l1.2-7-5-4.9 7.1-.9z" fill={C.gold} /></Svg>
+                <Art name="star" size={34} />
                 <Txt f={F.b} s={14} c={C.sub} style={{ textAlign: 'center' }}>Play a game and say your words to earn your first badge!</Txt>
               </View>
             )}
