@@ -47,7 +47,7 @@ export default function StudentDetailScreen() {
 
   const stats = useMemo(() => {
     if (!sessions.length) return { count: 0, avg: 0, stars: 0 };
-    const avg = Math.round((sessions.reduce((n, s) => n + s.fluencyScore, 0) / sessions.length) * 100);
+    const avg = Math.round(sessions.reduce((n, s) => n + s.fluencyScore, 0) / sessions.length);
     const stars = sessions.reduce((n, s) => n + s.starsEarned, 0);
     return { count: sessions.length, avg, stars };
   }, [sessions]);
@@ -61,7 +61,7 @@ export default function StudentDetailScreen() {
       cur.n += 1;
       map.set(s.strategyName, cur);
     });
-    return [...map.entries()].map(([name, v]) => ({ name, pct: Math.round((v.sum / v.n) * 100), n: v.n }));
+    return [...map.entries()].map(([name, v]) => ({ name, pct: Math.round(v.sum / v.n), n: v.n }));
   }, [sessions]);
 
   // What they're struggling with: the most common disfluency type + their weakest strategy.
@@ -182,7 +182,7 @@ export default function StudentDetailScreen() {
                       </T>
                     </View>
                     <T size={16} weight="heavy" color={GREEN}>
-                      {Math.round(s.fluencyScore * 100)}%
+                      {Math.round(s.fluencyScore)}%
                     </T>
                   </View>
                 ))}
@@ -278,7 +278,7 @@ export default function StudentDetailScreen() {
                     </T>
                   </View>
                   <T size={16} weight="heavy" color={GREEN}>
-                    {Math.round(s.fluencyScore * 100)}%
+                    {Math.round(s.fluencyScore)}%
                   </T>
                 </View>
               ))}
