@@ -17,6 +17,8 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
+import { cloudSignUp } from '@/lib/accounts/cloud';
+import { signInCloudProfile } from '@/lib/accounts/session';
 import { getAccountByUsername } from '@/lib/accounts/store';
 import { passwordError, USERNAME_MAX_LENGTH, usernameError } from '@/lib/onboarding/auth-validation';
 
@@ -35,7 +37,7 @@ function SignupBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('signup');
-  const { setAuthSession } = useOnboarding();
+  const { role, setAuthSession } = useOnboarding();
   const passwordRef = useRef<TextInput>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -66,6 +68,18 @@ function SignupBody() {
     }
     setAuthSession({ kind: 'signup', username: username.trim(), password });
     return true;
+  };
+
+  // Create the grown-up account now (the role was chosen on the previous "Who are you?" step).
+  const createAccount = async () => {
+    const grownRole = role === 'parent' ? 'parent' : 'therapist';
+    try {
+      const profile = await cloudSignUp(grownRole, username.trim(), password, username.trim());
+      signInCloudProfile(profile);
+      router.replace(grownRole === 'parent' ? '/parent' : '/therapist');
+    } catch (e) {
+      setTakenError(e instanceof Error ? e.message : 'Could not create your account. Please try again.');
+    }
   };
 
   const L = landscape
@@ -149,7 +163,8 @@ function SignupBody() {
       <GradientButton
         label="Create Account"
         validate={submit}
-        onPress={() => router.push('/onboarding/who-are-you')}
+        onPress={() => void createAccount()}
+        dissolve={false}
         box={box(L.col.x, L.button, L.col.w, 140)}
       />
     </>

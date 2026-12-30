@@ -33,7 +33,7 @@ function AuthChooserBody() {
   const { landscape } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('auth');
-  const { setUsername, connectToTherapist } = useOnboarding();
+  const { setRole, setUsername, connectToTherapist } = useOnboarding();
 
   // A kid logs in with just their code (therapist-issued student code, or their own K-code).
   const kidLogin = () =>
@@ -66,7 +66,15 @@ function AuthChooserBody() {
       { text: 'Kid', onPress: kidLogin },
       { text: 'Cancel', style: 'cancel' },
     ]);
-  const signUp = () => router.push('/onboarding/signup');
+  // "Sign Up" also asks who you are first. Grown-ups make a username + password; a kid goes
+  // straight into kid setup and gets their own login code at the end (no username/password).
+  const signUp = () =>
+    Alert.alert('Who are you?', undefined, [
+      { text: 'Therapist', onPress: () => { setRole('therapist'); router.push('/onboarding/signup'); } },
+      { text: 'Parent', onPress: () => { setRole('parent'); router.push('/onboarding/signup'); } },
+      { text: 'Kid', onPress: () => { setRole('child'); router.push('/onboarding/name-age'); } },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   const code = () => router.push('/onboarding/class-code');
 
   if (landscape) {
