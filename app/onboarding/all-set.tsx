@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { ConfettiRain } from '@/components/onboarding/confetti-rain';
 import {
@@ -15,7 +15,8 @@ import {
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { getSession, signInCloudStudent } from '@/lib/accounts/session';
+import { createSelfStudentCloud } from '@/lib/accounts/cloud';
+import { currentStudentCode, getSession, signInCloudStudent } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -107,16 +108,33 @@ function AllSetBody() {
         label="Let's play!"
         variant="green"
         fontSize={57}
-        onPress={() => {
-          // The student-code step already signed them in (cross-device via the cloud). If they
-          // skipped it, play as a code-less child (progress stays on this device).
+        onPress={async () => {
+          // If they entered a therapist code, that step already signed them in (cross-device).
           const session = getSession();
           const alreadyStudent =
             session?.role === 'child' && !!(session.studentId || session.student?.studentCode);
+          let code = currentStudentCode();
           if (!alreadyStudent) {
-            signInCloudStudent({ id: '', name: username || 'Me', studentCode: '', classCode: null });
+            // No therapist: make them their own portable account so they can log in on any device.
+            const stu = await createSelfStudentCloud(username || 'Me');
+            if (stu) {
+              signInCloudStudent({ id: stu.id, name: stu.name, studentCode: stu.studentCode, classCode: null });
+              code = stu.studentCode;
+            } else {
+              // Offline — play local-only on this device (no portable code).
+              signInCloudStudent({ id: '', name: username || 'Me', studentCode: '', classCode: null });
+              code = null;
+            }
           }
-          router.replace('/home');
+          if (code) {
+            Alert.alert(
+              'Your login code 🔑',
+              `${code}\n\nKeep this safe! Type it in to play on another iPad. You can find it again in Profile.`,
+              [{ text: "Let's play!", onPress: () => router.replace('/home') }]
+            );
+          } else {
+            router.replace('/home');
+          }
         }}
         box={box(L.button.x, L.button.y, L.button.w, L.button.h)}
       />

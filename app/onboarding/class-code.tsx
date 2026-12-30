@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
+import { Alert } from 'react-native';
 
 import { Decor, FinArt, OnboardingCanvas, TextLink, useCanvas } from '@/components/onboarding/design-kit';
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { ClassCodeStep } from '@/components/onboarding/launch-and-classcode';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { findClassCloud } from '@/lib/accounts/cloud';
+import { findClassCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
+import { signInCloudStudent } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -39,8 +41,30 @@ export default function ClassCodeScreen() {
 function ClassCodeBody() {
   const router = useRouter();
   const { landscape } = useCanvas();
-  const { connectToTherapist } = useOnboarding();
+  const { connectToTherapist, setUsername } = useOnboarding();
   const { jaw } = useFinLine('class_code');
+
+  // Returning kids who made their own account (no therapist) sign back in with just their K-code.
+  const logInWithCode = () =>
+    Alert.prompt(
+      'Log in with your code',
+      'Type your own login code (it starts with K).',
+      (raw) => {
+        const code = (raw || '').trim().toUpperCase();
+        if (!code) return;
+        void (async () => {
+          const stu = await studentByCodeCloud(code);
+          if (!stu) {
+            Alert.alert('Hmm, that code isn’t right', 'Check the code and try again.');
+            return;
+          }
+          signInCloudStudent({ id: stu.id, name: stu.name, studentCode: stu.studentCode, classCode: stu.classCode });
+          if (stu.name) setUsername(stu.name);
+          router.replace('/home');
+        })();
+      },
+      'plain-text'
+    );
 
   return (
     <>
@@ -54,6 +78,13 @@ function ClassCodeBody() {
           })();
         }}
         onSkip={() => router.push('/onboarding/all-set')}
+      />
+      <TextLink
+        label="I already have my own code"
+        onPress={logInWithCode}
+        cx={landscape ? 1000 : 750}
+        cy={landscape ? 1345 : 1795}
+        color={BV.primary}
       />
       <TextLink label="Back" onPress={() => router.back()} cx={landscape ? 1000 : 750} cy={landscape ? 1415 : 1862} />
     </>

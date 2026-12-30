@@ -12,7 +12,7 @@ import { useOnboarding } from '@/contexts/onboarding-context';
 import { useProgress } from '@/contexts/progress-context';
 import { useSettings } from '@/contexts/settings-context';
 import { studentByCodeCloud } from '@/lib/accounts/cloud';
-import { signInCloudStudent } from '@/lib/accounts/session';
+import { currentStudentCode, signInCloudStudent } from '@/lib/accounts/session';
 
 export default function ProfileScreen() {
   const t = useAppTheme();
@@ -80,6 +80,7 @@ export default function ProfileScreen() {
     );
 
   const nickname = username.trim() || 'Brave Hero';
+  const myCode = currentStudentCode();
   const gamesPlayed = Object.values(gameStats).reduce((n, g) => n + g.plays, 0);
   const practicing = FOCUS_OPTIONS.filter((o) => focuses.includes(o.value)).map((o) => o.title);
 
@@ -136,6 +137,7 @@ export default function ProfileScreen() {
       <Section label="What Fin knows" color="teal">
         <Card padded style={{ gap: 18 }}>
           <ChipGroup label="Practicing" items={practicing.length ? practicing : ['Not picked yet']} />
+          {myCode ? <ChipGroup label="My login code (to play on another iPad)" items={[myCode]} /> : null}
           <ChipGroup
             label="My class"
             items={classCode ? [therapistName ?? 'My therapist', `Code ${classCode}`] : ['Not connected yet']}

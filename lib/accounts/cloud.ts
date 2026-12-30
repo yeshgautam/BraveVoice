@@ -151,6 +151,21 @@ export async function createStudentCloud(name: string): Promise<CloudStudent> {
   throw new Error('Could not generate a unique code — please try again.');
 }
 
+/** A kid with no therapist creates their own portable account: a code they can sign in with on any
+ *  device. Only a nickname is stored (never a real name). Returns the new student, or null offline. */
+export async function createSelfStudentCloud(
+  nickname: string
+): Promise<{ id: string; name: string; studentCode: string; classCode: null } | null> {
+  const { data, error } = await supabase.rpc('create_self_student', { p_name: nickname });
+  const rows = (data as Row[]) ?? [];
+  if (error || !rows.length) {
+    if (__DEV__) console.warn('create_self_student failed:', error?.message);
+    return null;
+  }
+  const r = rows[0];
+  return { id: str(r.id), name: str(r.name), studentCode: str(r.student_code), classCode: null };
+}
+
 /** The signed-in therapist's (or parent's) students, via RLS. */
 export async function listMyStudents(): Promise<CloudStudent[]> {
   const { data, error } = await supabase.from('students').select('*').order('created_at');
