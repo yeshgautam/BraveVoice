@@ -153,8 +153,9 @@ export default function HomeScreen() {
   const cardW = (inner - GAP * (columns - 1)) / columns;
   const shown = useMemo(() => TECHNIQUES.filter((x) => filter === 'All' || x.group === filter), [filter]);
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
-  // Greet with the student's sign-in code (their identity in the app); fall back to a nickname.
-  const name = currentStudentCode() || username.trim() || 'Brave Hero';
+  // Greet with the name they chose (set on first code sign-in or during onboarding); fall back to
+  // their sign-in code, then a friendly default.
+  const name = username.trim() || currentStudentCode() || 'Brave Hero';
   // Care-team chat — the student messages their therapist straight from Home.
   const studentCode = currentStudentCode() || '';
   const openChat = () =>

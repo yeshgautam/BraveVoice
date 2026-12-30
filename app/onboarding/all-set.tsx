@@ -48,9 +48,9 @@ function AllSetBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('all_set');
-  const { mode, username, age, classCode } = useOnboarding();
+  const { username } = useOnboarding();
   const nickname = username.trim();
-  const pills = ['25 free games', mode === 'older' ? 'Big Voices mode' : 'Little Voices mode', 'Private & safe'];
+  const pills = ['25 free games', 'For all ages', 'Private & safe'];
 
   const L = landscape
     ? {

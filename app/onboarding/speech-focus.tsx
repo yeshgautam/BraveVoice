@@ -13,7 +13,7 @@ export default function SpeechFocusScreen() {
       options={FOCUS_OPTIONS}
       selected={focuses}
       onToggle={toggleFocus}
-      next="/onboarding/mode-select"
+      next="/onboarding/mic-check"
       line="pick_practice"
     />
   );

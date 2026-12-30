@@ -23,12 +23,11 @@ const initialsOf = (name: string) =>
 export default function ParentSettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { resetOnboarding, mode, setMode } = useOnboarding();
+  const { resetOnboarding } = useOnboarding();
   const session = getSession();
   const account = session?.role === 'parent' ? session.account : null;
   const { child, reload } = useMyStudents();
   const childName = child?.name || 'your child';
-  const modeLabel = mode === 'older' ? 'Big Voices' : 'Little Voices';
 
   const editProfile = () =>
     Alert.prompt(
@@ -41,12 +40,6 @@ export default function ParentSettingsScreen() {
       account?.displayName ?? ''
     );
 
-  const changeMode = () =>
-    Alert.alert('Practice mode', 'Choose a mode', [
-      { text: 'Little Voices (4–7)', onPress: () => setMode('young') },
-      { text: 'Big Voices (8–12)', onPress: () => setMode('older') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
 
   const linkChild = () =>
     Alert.prompt(
@@ -127,7 +120,7 @@ export default function ParentSettingsScreen() {
           <T size={28} weight="title">
             {childName}
           </T>
-          <Pill label={modeLabel} color={BRAND} />
+          {child?.studentCode ? <Pill label={`Code ${child.studentCode}`} color={BRAND} /> : null}
         </View>
         <BigButton label="Edit Profile" icon="pencil" variant="outline" onPress={editProfile} />
       </Card>
@@ -138,7 +131,6 @@ export default function ParentSettingsScreen() {
             <Card>
               <Row icon="person" title="Child's name" right={value(childName)} />
               <Row icon="sparkle" title="Child's code" divider right={value(child?.studentCode ?? '—')} />
-              <Row icon="sparkle" title={`Mode — ${modeLabel}`} divider right={change('Change Mode', changeMode)} />
               <Row
                 icon="lock"
                 title={child ? `Linked to ${childName}` : 'Not linked yet'}

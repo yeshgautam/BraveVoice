@@ -17,7 +17,7 @@ import { signInCloudStudent } from '@/lib/accounts/session';
 export default function ProfileScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { username, mode, age, focuses, classCode, therapistName, connectToTherapist } = useOnboarding();
+  const { username, setUsername, age, focuses, classCode, therapistName, connectToTherapist } = useOnboarding();
   const { streakDays, totalXP, gameStats } = useProgress();
   const { settings } = useSettings();
 
@@ -57,14 +57,29 @@ export default function ProfileScreen() {
           }
           signInCloudStudent(stu);
           connectToTherapist(code);
-          Alert.alert('You’re in! 🎉', stu.therapistName ? `Connected to ${stu.therapistName}.` : 'Your class is connected.');
+          const welcome = () =>
+            Alert.alert('You’re in! 🎉', stu.therapistName ? `Connected to ${stu.therapistName}.` : 'Your class is connected.');
+          // First time signing in with a code: let them pick the name Fin greets them with.
+          if (!username.trim()) {
+            Alert.prompt(
+              'Pick a username',
+              'This is the name Fin will call you on your home screen. No real names!',
+              (v) => {
+                const name = (v || '').trim();
+                if (name) setUsername(name);
+                welcome();
+              },
+              'plain-text'
+            );
+          } else {
+            welcome();
+          }
         })();
       },
       'plain-text'
     );
 
   const nickname = username.trim() || 'Brave Hero';
-  const modeName = mode === 'older' ? 'Big Voices' : 'Little Voices';
   const gamesPlayed = Object.values(gameStats).reduce((n, g) => n + g.plays, 0);
   const practicing = FOCUS_OPTIONS.filter((o) => focuses.includes(o.value)).map((o) => o.title);
 
@@ -89,7 +104,7 @@ export default function ProfileScreen() {
           {nickname}
         </T>
         <T size={15} color={t.subtext}>
-          @{nickname.toLowerCase().replace(/\s+/g, '')} · {modeName}
+          @{nickname.toLowerCase().replace(/\s+/g, '')}
         </T>
       </View>
 
@@ -121,7 +136,7 @@ export default function ProfileScreen() {
       <Section label="What Fin knows" color="teal">
         <Card padded style={{ gap: 18 }}>
           <ChipGroup label="Practicing" items={practicing.length ? practicing : ['Not picked yet']} />
-          <ChipGroup label="About me" items={[age ? `${age} years old` : 'Age not set', modeName]} />
+          <ChipGroup label="About me" items={[age ? `${age} years old` : 'Age not set']} />
           <ChipGroup
             label="My class"
             items={classCode ? [therapistName ?? 'My therapist', `Code ${classCode}`] : ['Not connected yet']}
