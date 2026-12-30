@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { Card, DayNightSwitch, IconTile, Row, Screen, Section, T, Toggle } from '@/components/app/ui';
 import { ACCENTS, DESIGNS, LANGUAGES, TEXT_SIZES, useAppTheme, WHO_SEES } from '@/constants/app-theme';
@@ -13,8 +13,21 @@ export default function SettingsScreen() {
   const t = useAppTheme();
   const router = useRouter();
   const { settings, update } = useSettings();
-  const { resetOnboarding } = useOnboarding();
+  const { resetOnboarding, username, setUsername } = useOnboarding();
   const n = settings.notifications;
+
+  // Change the name Fin greets you with on Home (first picked on code sign-in).
+  const changeNickname = () =>
+    Alert.prompt(
+      'Your nickname',
+      'This is the name Fin calls you on your home screen. No real names!',
+      (v) => {
+        const name = (v || '').trim();
+        if (name) setUsername(name);
+      },
+      'plain-text',
+      username.trim()
+    );
   const alertsOn = [n.practiceReminders && 'Reminders', n.streakAlerts && 'Streaks', n.newGames && 'New games'].filter(
     Boolean
   );
@@ -89,6 +102,13 @@ export default function SettingsScreen() {
       <Section color="purple" label="Account">
         <Card>
           <Row
+            icon="person"
+            title="Nickname"
+            subtitle={username.trim() ? `Fin calls you “${username.trim()}”` : 'Pick the name Fin calls you'}
+            onPress={changeNickname}
+          />
+          <Row
+            divider
             icon="back"
             title="Sign out"
             subtitle="Switch to another account on this device"
