@@ -10,13 +10,14 @@ const NAV = [
   ['/about.html', 'About'],
   ['/parents.html', 'Parents'],
   ['/therapists.html', 'Therapists'],
+  ['/contact.html', 'Contact'],
 ];
 
 const footCols = [
   ['Product', [['/how-it-works.html', 'How it works'], ['/games.html', 'Games'], ['/stuttering.html', 'Stuttering'], ['/#worlds', 'Worlds']]],
   ['Company', [['/about.html', 'About'], ['/about.html#mission', 'Our mission'], ['/about.html#values', 'Our values']]],
   ['Resources', [['/parents.html', 'Parent center'], ['/therapists.html', 'Therapist center'], ['/resources.html', 'Learning library'], ['/resources.html#faq', 'FAQ']]],
-  ['Stay close', [['/#newsletter', 'The Brave Letter'], ['/resources.html#support', 'Support'], ['/privacy.html', 'Privacy'], ['/terms.html', 'Terms']]],
+  ['Stay close', [['/#newsletter', 'The Brave Letter'], ['/contact.html', 'Contact'], ['/resources.html#support', 'Support'], ['/privacy.html', 'Privacy'], ['/terms.html', 'Terms']]],
 ];
 
 const head = (title, desc) => `<!doctype html>
@@ -327,7 +328,7 @@ page('resources.html', 'The Learning Library',
         <p class="bv-eyebrow">Support</p>
         <h2 class="bv-h2">We are easy to reach</h2>
         <p class="bv-lead">Mic trouble, setup questions, class codes, anything at all: write to us and a human answers. For product news, join The Brave Letter on the home page.</p>
-        <p style="margin-top:20px"><a class="bv-pill" href="mailto:support@bravevoice.com">Email support</a></p>
+        <p style="margin-top:20px"><a class="bv-pill" href="mailto:supportbravevoice@gmail.com">Email support</a></p>
       </section>
       <section class="bv-section" id="privacy">
         <p class="bv-eyebrow">Privacy</p>
@@ -363,7 +364,7 @@ page('privacy.html', 'Privacy Policy',
       </section>
       <section class="bv-section">
         <h2 class="bv-h2">Children’s privacy (COPPA)</h2>
-        <p class="bv-lead">BraveVoice is intended to be set up and supervised by an adult — a parent or a licensed speech-language therapist. That adult creates the child’s account and provides the only child information we store (a first name or nickname and practice results). Children do not enter personal details, and the app has no open chat, no social features, no in-app purchases, and no advertising. A parent or therapist can review or delete a child’s information at any time, or contact us at <a href="mailto:support@bravevoice.com">support@bravevoice.com</a>.</p>
+        <p class="bv-lead">BraveVoice is intended to be set up and supervised by an adult — a parent or a licensed speech-language therapist. That adult creates the child’s account and provides the only child information we store (a first name or nickname and practice results). Children do not enter personal details, and the app has no open chat, no social features, no in-app purchases, and no advertising. A parent or therapist can review or delete a child’s information at any time, or contact us at <a href="mailto:supportbravevoice@gmail.com">supportbravevoice@gmail.com</a>.</p>
       </section>
       <section class="bv-section">
         <h2 class="bv-h2">Who we share it with</h2>
@@ -372,13 +373,13 @@ page('privacy.html', 'Privacy Policy',
       <section class="bv-section">
         <h2 class="bv-h2">Keeping it, and your choices</h2>
         <div class="bv-cols">
-          <div class="bv-col"><h3>Deleting your data</h3><ul><li>You can delete your account from inside the app: Settings → Delete account. This permanently removes your account; a therapist’s students and their practice data are removed with it.</li><li>Prefer us to do it? Email <a href="mailto:support@bravevoice.com">support@bravevoice.com</a>.</li></ul></div>
+          <div class="bv-col"><h3>Deleting your data</h3><ul><li>You can delete your account from inside the app: Settings → Delete account. This permanently removes your account; a therapist’s students and their practice data are removed with it.</li><li>Prefer us to do it? Email <a href="mailto:supportbravevoice@gmail.com">supportbravevoice@gmail.com</a>.</li></ul></div>
           <div class="bv-col"><h3>Security</h3><ul><li>Data is protected in transit and at rest, and access is scoped so each account only sees its own people.</li><li>Passwords are stored only as secure hashes, never in plain text.</li></ul></div>
         </div>
       </section>
       <section class="bv-section">
         <h2 class="bv-h2">Changes & contact</h2>
-        <p class="bv-lead">If we change this policy we’ll update the date above and post the new version here. Questions about privacy? We’re a short email away: <a class="bv-pill" href="mailto:support@bravevoice.com">support@bravevoice.com</a></p>
+        <p class="bv-lead">If we change this policy we’ll update the date above and post the new version here. Questions about privacy? We’re a short email away: <a class="bv-pill" href="mailto:supportbravevoice@gmail.com">supportbravevoice@gmail.com</a></p>
       </section>`);
 
 /* ---------- terms ---------- */
@@ -411,7 +412,30 @@ page('terms.html', 'Terms of Service',
       </section>
       <section class="bv-section">
         <h2 class="bv-h2">Changes & contact</h2>
-        <p class="bv-lead">We may update these terms; the date above shows the latest version. Continued use after a change means you accept it. Questions? <a class="bv-pill" href="mailto:support@bravevoice.com">support@bravevoice.com</a></p>
+        <p class="bv-lead">We may update these terms; the date above shows the latest version. Continued use after a change means you accept it. Questions? <a class="bv-pill" href="mailto:supportbravevoice@gmail.com">supportbravevoice@gmail.com</a></p>
+      </section>`);
+
+/* ---------- contact ---------- */
+page('contact.html', 'Contact us',
+  'Questions, setup help, or feedback? A real person reads every message. Email the BraveVoice team and we’ll get back to you.',
+  'Contact BraveVoice: email our team for setup help, class codes, mic trouble, privacy questions, or anything else.',
+  `      <section class="bv-section">
+        <p class="bv-eyebrow">Get in touch</p>
+        <h2 class="bv-h2">We’re a short email away</h2>
+        <p class="bv-lead">Whether you’re a parent setting things up, a speech-language therapist with a class, or just curious — write to us and a real person answers. Mic trouble, class codes, privacy, feedback: all of it is welcome.</p>
+        <p style="margin-top:22px"><a class="bv-pill" href="mailto:supportbravevoice@gmail.com">supportbravevoice@gmail.com</a></p>
+      </section>
+      <section class="bv-section">
+        <h2 class="bv-h2">How we can help</h2>
+        <div class="bv-cols">
+          <div class="bv-col"><h3>Parents</h3><ul><li>Setting up a child’s account, nicknames and login codes.</li><li>Understanding progress, pins and homework.</li></ul></div>
+          <div class="bv-col"><h3>Therapists</h3><ul><li>Class codes, adding students, and assigning practice.</li><li>Reading fluency scores and strategy reports.</li></ul></div>
+          <div class="bv-col"><h3>Tech &amp; accounts</h3><ul><li>Microphone or sign-in trouble on iPad or iPhone.</li><li>Deleting an account or data (also in Settings → Delete account).</li></ul></div>
+          <div class="bv-col"><h3>Privacy</h3><ul><li>Questions about on-device speech analysis and what we store.</li><li>See our <a href="/privacy.html">Privacy Policy</a> for the full details.</li></ul></div>
+        </div>
+      </section>
+      <section class="bv-section">
+        <p class="bv-lead">For product news — a new game world and a strategy tip each month — join <a href="/#newsletter">The Brave Letter</a>.</p>
       </section>`);
 
 console.log('done');
