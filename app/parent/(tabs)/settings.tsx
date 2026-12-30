@@ -44,7 +44,7 @@ export default function ParentSettingsScreen() {
   const linkChild = () =>
     Alert.prompt(
       "Enter your child's code",
-      'The T-code the therapist gave your child (e.g. T01YG22).',
+      "Your child's sign-in code — from their therapist (e.g. T01YG22), or their own code (e.g. K2F2…).",
       (v) => {
         const code = (v || '').trim().toUpperCase();
         if (!code) return;
