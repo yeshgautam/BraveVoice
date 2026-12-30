@@ -17,7 +17,7 @@ import { signInCloudStudent } from '@/lib/accounts/session';
 export default function ProfileScreen() {
   const t = useAppTheme();
   const router = useRouter();
-  const { username, setUsername, age, focuses, classCode, therapistName, connectToTherapist } = useOnboarding();
+  const { username, setUsername, focuses, classCode, therapistName, connectToTherapist } = useOnboarding();
   const { streakDays, totalXP, gameStats } = useProgress();
   const { settings } = useSettings();
 
@@ -136,7 +136,6 @@ export default function ProfileScreen() {
       <Section label="What Fin knows" color="teal">
         <Card padded style={{ gap: 18 }}>
           <ChipGroup label="Practicing" items={practicing.length ? practicing : ['Not picked yet']} />
-          <ChipGroup label="About me" items={[age ? `${age} years old` : 'Age not set']} />
           <ChipGroup
             label="My class"
             items={classCode ? [therapistName ?? 'My therapist', `Code ${classCode}`] : ['Not connected yet']}

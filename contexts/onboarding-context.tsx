@@ -50,7 +50,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [classCode, setClassCode] = useState(getStoredClassCode);
   const [therapistName, setTherapistName] = useState<string | null>(() => getIdentityValue(THERAPIST_NAME_KEY) || null);
   const [age, setAge] = useState<number | null>(null);
-  const [focuses, setFocuses] = useState<string[]>([]);
+  // The in-app practice-type picker was removed (BraveVoice focuses on stuttering, all ages),
+  // so everyone starts on the stuttering focus.
+  const [focuses, setFocuses] = useState<string[]>(['stuttering']);
   const [authSession, setAuthSession] = useState<OnboardingAuthSession | null>(null);
 
   const toggleFocus = (focus: string) =>
@@ -80,7 +82,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     setTherapistName(null);
     setIdentityValue(THERAPIST_NAME_KEY, '');
     setAge(null);
-    setFocuses([]);
+    setFocuses(['stuttering']);
     setAuthSession(null);
   };
 

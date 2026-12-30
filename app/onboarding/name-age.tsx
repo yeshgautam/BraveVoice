@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import {
   Bubble,
@@ -15,8 +15,8 @@ import {
 } from '@/components/onboarding/design-kit';
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { RunawayButton } from '@/components/onboarding/onboarding-animations';
-import { BalloonAgePicker, Enter } from '@/components/onboarding/scene-moments';
-import { BV, BVType, LITTLE_VOICES_MAX_AGE } from '@/constants/onboarding-theme';
+import { Enter } from '@/components/onboarding/scene-moments';
+import { BV, BVType } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { USERNAME_MAX_LENGTH } from '@/lib/onboarding/auth-validation';
 
@@ -38,8 +38,8 @@ const DECOR: { land: Decor[]; port: Decor[] } = {
   ],
 };
 
-// Step 3 — hero nickname (never a real name; stored as `username`) + age 4–12. Age picks the
-// suggested mode on the next step.
+// Step 3 — hero nickname (never a real name; stored as `username`). It's the name Fin greets the
+// child with on Home. No age is collected — BraveVoice is for all ages.
 export default function NameAgeScreen() {
   return (
     <OnboardingCanvas step="name-age" decor={DECOR}>
@@ -53,38 +53,30 @@ function NameAgeBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('hero_name');
-  const { username, setUsername, age, setAge, setMode } = useOnboarding();
+  const { username, setUsername } = useOnboarding();
   const [focused, setFocused] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const ready = username.trim().length > 0 && age !== null;
+  const ready = username.trim().length > 0;
 
-  const next = () => {
-    if (age !== null) setMode(age <= LITTLE_VOICES_MAX_AGE ? 'young' : 'older');
-    router.push('/onboarding/speech-focus');
-  };
+  const next = () => router.push('/onboarding/mic-check');
 
   // Card-local layout (card origin = top-left of the white form card).
   const L = landscape
     ? {
-        card: { x: 880, y: 293, w: 1008, h: 789 },
+        card: { x: 880, y: 293, w: 1008, h: 560 },
         pad: 75,
         inner: 857,
         label1: 99,
         input1: 152,
-        label2: 342,
-        input2: 395,
-        note: 563,
+        note: 352,
         noteH: 121,
       }
     : {
-        card: { x: 165, y: 937, w: 1170, h: 718 },
+        card: { x: 165, y: 937, w: 1170, h: 520 },
         pad: 70,
         inner: 1030,
         label1: 93,
         input1: 143,
-        label2: 326,
-        input2: 376,
-        note: 538,
+        note: 330,
         noteH: 108,
       };
   const { card } = L;
@@ -145,20 +137,6 @@ function NameAgeBody() {
             returnKeyType="done"
             accessibilityLabel="Hero nickname"
           />
-          <View style={box(L.pad, L.label2 - 25, L.inner, 55)}>
-            <DText size={40} font="title" color={BV.primary}>
-              How old are you?
-            </DText>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={age ? `Age ${age}. Tap to change` : 'How old are you? Tap to choose'}
-            onPress={() => setPickerOpen(true)}
-            style={[box(L.pad, L.input2, L.inner, 140), ...fieldStyle(pickerOpen), styles.fieldRow]}>
-            <DText size={48} color={age ? BV.text : BV.placeholder}>
-              {age ? `${age} years old` : 'Tap to choose'}
-            </DText>
-          </Pressable>
           <View style={[box(L.pad, L.note, L.inner, L.noteH), styles.note, { borderRadius: 45 * s }]}>
             <DText size={31} color={BV.noteInk} align="center">
               Nicknames only. We never ask for your real name.
@@ -174,7 +152,7 @@ function NameAgeBody() {
               label="Continue"
               isValid={ready}
               onValidPress={next}
-              hint="Add a hero nickname and your age!"
+              hint="Add a hero nickname!"
               x={1043}
               y={1253}
               w={682}
@@ -188,7 +166,7 @@ function NameAgeBody() {
               label="Continue"
               isValid={ready}
               onValidPress={next}
-              hint="Add a hero nickname and your age!"
+              hint="Add a hero nickname!"
               x={435}
               y={1728}
               w={628}
@@ -198,16 +176,6 @@ function NameAgeBody() {
           </>
         )}
       </Enter>
-
-      <BalloonAgePicker
-        visible={pickerOpen}
-        selected={age}
-        onClose={() => setPickerOpen(false)}
-        onPick={(value) => {
-          setAge(value);
-          setPickerOpen(false);
-        }}
-      />
     </>
   );
 }
@@ -221,9 +189,6 @@ const styles = StyleSheet.create({
     backgroundColor: BV.field,
     fontFamily: BVType.body,
     color: BV.text,
-  },
-  fieldRow: {
-    justifyContent: 'center',
   },
   note: {
     backgroundColor: BV.noteFill,

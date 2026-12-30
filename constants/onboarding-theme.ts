@@ -124,7 +124,6 @@ export const ONBOARDING_STEPS = [
   'welcome',
   'who-are-you',
   'name-age',
-  'speech-focus',
   'mic-check',
   'class-code',
   'class-code-connected',
