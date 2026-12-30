@@ -67,8 +67,14 @@ function LoginBody() {
   const doLogin = async () => {
     if (busy.current) return;
     busy.current = true;
-    const profile = await cloudSignIn(username, password);
-    busy.current = false;
+    let profile: Awaited<ReturnType<typeof cloudSignIn>> = null;
+    try {
+      profile = await cloudSignIn(username, password);
+    } catch (e) {
+      if (__DEV__) console.warn('login error:', e);
+    } finally {
+      busy.current = false;
+    }
     if (!profile) {
       setAuthError("That username or password isn't right.");
       return;

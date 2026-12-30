@@ -4,7 +4,7 @@
 // cache their student record. Supabase's own auth token is persisted separately by the client.
 
 import type { Account, Student } from '@/lib/accounts/store';
-import type { CloudProfile } from '@/lib/accounts/cloud';
+import { cloudSignOut, type CloudProfile } from '@/lib/accounts/cloud';
 import { getIdentityValue, setIdentityValue } from '@/lib/session-sync/database';
 
 export type SessionRole = 'child' | 'parent' | 'therapist';
@@ -105,4 +105,7 @@ export function signOut(): void {
   for (const k of [K_ROLE, K_ACCT, K_STU, K_PERSIST, K_NAME, K_USER, K_CLASS, K_TNUM, K_SNAME, 'studentCode', 'classCode']) {
     setIdentityValue(k, '');
   }
+  // Also drop the Supabase auth session so the next person signs in cleanly (not left on the old
+  // account's token). Fire-and-forget — the local session above is what the app routes on.
+  void cloudSignOut();
 }

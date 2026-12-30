@@ -69,6 +69,9 @@ export async function cloudSignUp(
   password: string,
   displayName: string
 ): Promise<CloudProfile> {
+  // Clear any stale/leftover session first so signUp isn't done "on top of" another account's
+  // token (which can leave the new account in a half-signed-in state). Local-only, no network.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   const { error: signErr } = await supabase.auth.signUp({ email: emailForUsername(username), password });
   if (signErr) {
     throw new Error(/registered|already/i.test(signErr.message) ? 'That username is already taken.' : signErr.message);
@@ -84,8 +87,14 @@ export async function cloudSignUp(
 
 /** Sign in a therapist/parent by username + password. Returns the profile, or null if wrong. */
 export async function cloudSignIn(username: string, password: string): Promise<CloudProfile | null> {
+  // Drop any stale local session before the password grant. A leftover/expired refresh token in
+  // storage can otherwise make signInWithPassword fail even with the right credentials. Local-only.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   const { error } = await supabase.auth.signInWithPassword({ email: emailForUsername(username), password });
-  if (error) return null;
+  if (error) {
+    if (__DEV__) console.warn('cloudSignIn failed:', error.message);
+    return null;
+  }
   return getMyProfile();
 }
 
