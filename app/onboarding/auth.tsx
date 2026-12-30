@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import {
   DText,
@@ -14,6 +14,9 @@ import {
 import { useFinLine } from '@/components/onboarding/fin-voice';
 import { AUTH_DECOR } from '@/components/onboarding/auth-decor';
 import { BV } from '@/constants/onboarding-theme';
+import { useOnboarding } from '@/contexts/onboarding-context';
+import { studentByCodeCloud } from '@/lib/accounts/cloud';
+import { signInCloudStudent } from '@/lib/accounts/session';
 
 // Auth chooser — sits between Welcome and the numbered flow (no progress dots). Grown-ups log
 // in or sign up; kids skip auth entirely with a student code.
@@ -30,7 +33,39 @@ function AuthChooserBody() {
   const { landscape } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('auth');
-  const logIn = () => router.push('/onboarding/login');
+  const { setUsername, connectToTherapist } = useOnboarding();
+
+  // A kid logs in with just their code (therapist-issued student code, or their own K-code).
+  const kidLogin = () =>
+    Alert.prompt(
+      'Log in with your code',
+      'Type your student code — the one from your therapist, or your own code.',
+      (raw) => {
+        const c = (raw || '').trim().toUpperCase();
+        if (!c) return;
+        void (async () => {
+          const stu = await studentByCodeCloud(c);
+          if (!stu) {
+            Alert.alert('Hmm, that code isn’t right', 'Check the code and try again.');
+            return;
+          }
+          signInCloudStudent({ id: stu.id, name: stu.name, studentCode: stu.studentCode, classCode: stu.classCode });
+          if (stu.classCode) connectToTherapist(stu.classCode, stu.therapistName ?? undefined);
+          if (stu.name) setUsername(stu.name);
+          router.replace('/home');
+        })();
+      },
+      'plain-text'
+    );
+
+  // "Log In" first asks who you are. Grown-ups use username + password; kids use a code.
+  const logIn = () =>
+    Alert.alert("Who's logging in?", undefined, [
+      { text: 'Therapist', onPress: () => router.push('/onboarding/login') },
+      { text: 'Parent', onPress: () => router.push('/onboarding/login') },
+      { text: 'Kid', onPress: kidLogin },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   const signUp = () => router.push('/onboarding/signup');
   const code = () => router.push('/onboarding/class-code');
 
