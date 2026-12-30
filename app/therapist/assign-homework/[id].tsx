@@ -23,7 +23,7 @@ import { PHONEME_BANKS, PHONEME_GROUPS, wordsForSound } from '@/constants/phonem
 // The whole word inventory, for the "search all words" picker.
 const ALL_WORDS = [...new Set(PHONEME_BANKS.flatMap((p) => [...p.initial, ...p.medial, ...p.final]))].sort();
 import { assignHomeworkCloud, CloudStudent, getStudentByIdCloud, HomeworkItem, sendMessageCloud } from '@/lib/accounts/cloud';
-import { addCustomWord, getRosterName, listCustomWords } from '@/lib/session-sync/database';
+import { addCustomWord, listCustomWords } from '@/lib/session-sync/database';
 
 const initialsOf = (name: string) =>
   name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
@@ -105,7 +105,7 @@ export default function AssignHomeworkScreen() {
     );
   }
 
-  const label = getRosterName(student.studentCode) || student.studentCode;
+  const label = student.name || student.studentCode;
   const canAssign = selected.size > 0 && grading != null && !saving;
   const isGame = activity !== 'Practice' && activity !== 'Any'; // a specific game is chosen
 

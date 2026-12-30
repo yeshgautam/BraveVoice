@@ -166,6 +166,16 @@ export async function createSelfStudentCloud(
   return { id: str(r.id), name: str(r.name), studentCode: str(r.student_code), classCode: null };
 }
 
+/** A kid sets/updates their own nickname by code. This is what a therapist or parent sees on their
+ *  caseload — never a real name. SECURITY DEFINER RPC, so a code-only kid can update their own row. */
+export async function setStudentNicknameCloud(code: string | null, nickname: string): Promise<void> {
+  const c = (code ?? '').trim();
+  const n = nickname.trim();
+  if (!c || !n) return;
+  const { error } = await supabase.rpc('set_student_nickname', { p_code: c, p_name: n });
+  if (error && __DEV__) console.warn('set_student_nickname failed:', error.message);
+}
+
 /** The signed-in therapist's (or parent's) students, via RLS. */
 export async function listMyStudents(): Promise<CloudStudent[]> {
   const { data, error } = await supabase.from('students').select('*').order('created_at');

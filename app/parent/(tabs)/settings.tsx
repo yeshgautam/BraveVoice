@@ -129,7 +129,7 @@ export default function ParentSettingsScreen() {
         <View style={{ flex: 1 }}>
           <Section label="Child settings" color="blue">
             <Card>
-              <Row icon="person" title="Child's name" right={value(childName)} />
+              <Row icon="person" title="Child's nickname" right={value(childName)} />
               <Row icon="sparkle" title="Child's code" divider right={value(child?.studentCode ?? '—')} />
               <Row
                 icon="lock"

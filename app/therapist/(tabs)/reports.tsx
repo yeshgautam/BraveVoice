@@ -14,7 +14,6 @@ import { AMBER, BigButton, CORAL, Label, LineChart, Pill, ProgressBar, StatTile 
 import { Card, Icon, Screen, T } from '@/components/app/ui';
 import { CANDY, CandyKey, useAppTheme } from '@/constants/app-theme';
 import { CloudSession, CloudStudent, listMyStudents, studentSessionsCloud } from '@/lib/accounts/cloud';
-import { getRosterName } from '@/lib/session-sync/database';
 
 const STRATEGIES: { name: string; color: CandyKey }[] = [
   { name: 'Easy Onset', color: 'teal' },
@@ -93,7 +92,7 @@ export default function TherapistReportsScreen() {
       const score = avg(scored);
       return {
         code: s.studentCode,
-        name: getRosterName(s.studentCode) || s.studentCode,
+        name: s.name || s.studentCode,
         score,
         last: mine[0]?.sessionDate ?? null,
         tier: scored.length ? tier(score) : null,

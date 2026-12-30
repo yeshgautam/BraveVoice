@@ -11,7 +11,7 @@ import { FOCUS_OPTIONS } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useProgress } from '@/contexts/progress-context';
 import { useSettings } from '@/contexts/settings-context';
-import { studentByCodeCloud } from '@/lib/accounts/cloud';
+import { setStudentNicknameCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
 import { currentStudentCode, signInCloudStudent } from '@/lib/accounts/session';
 
 export default function ProfileScreen() {
@@ -66,12 +66,16 @@ export default function ProfileScreen() {
               'This is the name Fin will call you on your home screen. No real names!',
               (v) => {
                 const name = (v || '').trim();
-                if (name) setUsername(name);
+                if (name) {
+                  setUsername(name);
+                  void setStudentNicknameCloud(code, name);
+                }
                 welcome();
               },
               'plain-text'
             );
           } else {
+            void setStudentNicknameCloud(code, username);
             welcome();
           }
         })();

@@ -14,7 +14,6 @@ import { WavingFin } from '@/components/onboarding/waving-fin';
 import { CandyKey, useAppTheme } from '@/constants/app-theme';
 import { CloudStudent, listMyStudents } from '@/lib/accounts/cloud';
 import { getSession } from '@/lib/accounts/session';
-import { getRosterName } from '@/lib/session-sync/database';
 import { shareText } from '@/lib/actions';
 
 const AVATAR_COLORS: CandyKey[] = ['blue', 'purple', 'teal', 'pink', 'orange'];
@@ -73,9 +72,10 @@ export default function TherapistDashboardScreen() {
       ) : (
         <View style={styles.grid}>
           {students.map((s, i) => {
-            // The cloud has no name — show the device-only roster name if we have it, else the code.
-            const roster = getRosterName(s.studentCode);
-            const label = roster || s.studentCode;
+            // Never show a real name. Show the child's own nickname (set by the kid, synced from the
+            // cloud) if there is one, otherwise a neutral label — and always the code below.
+            const nick = s.name.trim();
+            const label = nick || 'Student';
             return (
               <Animated.View
                 key={s.id}
@@ -83,13 +83,13 @@ export default function TherapistDashboardScreen() {
                 style={styles.cell}>
                 <Bouncy onPress={() => router.push(`/therapist/student/${s.id}`)} accessibilityLabel={label}>
                   <Card style={styles.student}>
-                    <Avatar initials={initialsOf(label)} size={58} color={AVATAR_COLORS[i % AVATAR_COLORS.length]} />
+                    <Avatar initials={nick ? initialsOf(nick) : 'ST'} size={58} color={AVATAR_COLORS[i % AVATAR_COLORS.length]} />
                     <View style={{ flex: 1, gap: 3 }}>
                       <T size={19} weight="titleSoft">
                         {label}
                       </T>
                       <T size={14} color={t.subtext}>
-                        {roster ? `Code ${s.studentCode}` : 'Student code'}
+                        {`Code ${s.studentCode}`}
                       </T>
                     </View>
                     <OptionsMenu

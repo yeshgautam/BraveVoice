@@ -5,7 +5,7 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { StudentCodeStep } from '@/components/onboarding/launch-and-classcode';
 import { BV } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
-import { studentByCodeCloud } from '@/lib/accounts/cloud';
+import { setStudentNicknameCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
 import { signInCloudStudent } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
@@ -40,7 +40,7 @@ export default function StudentCodeScreen() {
 function StudentCodeBody() {
   const router = useRouter();
   const { landscape } = useCanvas();
-  const { classCode, connectToTherapist } = useOnboarding();
+  const { classCode, connectToTherapist, username } = useOnboarding();
   const { jaw } = useFinLine('class_code');
 
   return (
@@ -54,6 +54,8 @@ function StudentCodeBody() {
             if (stu) {
               signInCloudStudent(stu);
               connectToTherapist(classCode || stu.classCode || code, stu.therapistName ?? undefined);
+              // Push the kid's chosen nickname (never a real name) to the cloud so the therapist sees it.
+              void setStudentNicknameCloud(code, username);
             }
             router.push('/onboarding/class-code-connected');
           })();

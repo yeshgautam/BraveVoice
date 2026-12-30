@@ -6,7 +6,8 @@ import { Card, DayNightSwitch, IconTile, Row, Screen, Section, T, Toggle } from 
 import { ACCENTS, DESIGNS, LANGUAGES, TEXT_SIZES, useAppTheme, WHO_SEES } from '@/constants/app-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useSettings } from '@/contexts/settings-context';
-import { signOut } from '@/lib/accounts/session';
+import { setStudentNicknameCloud } from '@/lib/accounts/cloud';
+import { currentStudentCode, signOut } from '@/lib/accounts/session';
 import { isMicDebugEnabled, onMicDebugToggle, setMicDebugEnabled } from '@/lib/brave-mic';
 
 export default function SettingsScreen() {
@@ -23,7 +24,11 @@ export default function SettingsScreen() {
       'This is the name Fin calls you on your home screen. No real names!',
       (v) => {
         const name = (v || '').trim();
-        if (name) setUsername(name);
+        if (name) {
+          setUsername(name);
+          // Keep the therapist/parent view in sync — they see this nickname, never a real name.
+          void setStudentNicknameCloud(currentStudentCode(), name);
+        }
       },
       'plain-text',
       username.trim()
