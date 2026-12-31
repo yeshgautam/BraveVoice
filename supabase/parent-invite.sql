@@ -57,8 +57,10 @@ $fn$;
 -- Create a one-time parent invite for a student. Authorized by knowing the
 -- student's code: the kid device holds its own code, and the therapist who owns
 -- the student already holds it too. Invalidates any earlier unused invite.
+-- Note: the OUT columns are named invite_code / invite_expires (NOT "code") so they can never
+-- collide with the parent_invites.code column inside the body — avoids a 42702 ambiguity error.
 create or replace function public.create_parent_invite(p_student_code text)
-returns table (code text, expires_at timestamptz)
+returns table (invite_code text, invite_expires timestamptz)
 language plpgsql security definer set search_path = public as $fn$
 declare
   v_student_id uuid;
@@ -76,7 +78,7 @@ begin
 
   loop
     v_code := public._gen_invite_code();
-    exit when not exists (select 1 from public.parent_invites pi where pi.code = v_code);
+    exit when not exists (select 1 from public.parent_invites where code = v_code);
   end loop;
 
   insert into public.parent_invites (code, student_id, expires_at)

@@ -194,7 +194,7 @@ export async function createParentInviteCloud(
     if (__DEV__ && error) console.warn('[cloud] create_parent_invite', error.message);
     return null;
   }
-  return { code: str(rows[0].code), expiresAt: str(rows[0].expires_at) };
+  return { code: str(rows[0].invite_code), expiresAt: str(rows[0].invite_expires) };
 }
 
 /** A parent redeems a one-time invite code to link to their child. Returns child + therapist name. */
