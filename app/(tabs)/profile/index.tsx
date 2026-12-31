@@ -2,7 +2,7 @@
 // (everything the child told Fin during onboarding). The gear opens Settings.
 
 import { useRouter } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
 
 import { Card, Chip, CircleButton, Row, Screen, Section, T } from '@/components/app/ui';
 import { WavingFin } from '@/components/onboarding/waving-fin';
@@ -11,7 +11,7 @@ import { FOCUS_OPTIONS } from '@/constants/onboarding-theme';
 import { useOnboarding } from '@/contexts/onboarding-context';
 import { useProgress } from '@/contexts/progress-context';
 import { useSettings } from '@/contexts/settings-context';
-import { setStudentNicknameCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
+import { createParentInviteCloud, setStudentNicknameCloud, studentByCodeCloud } from '@/lib/accounts/cloud';
 import { currentStudentCode, signInCloudStudent } from '@/lib/accounts/session';
 
 export default function ProfileScreen() {
@@ -83,6 +83,33 @@ export default function ProfileScreen() {
       'plain-text'
     );
 
+  // Invite a grown-up to follow along — mints a one-time code (expires in 20 min) and opens the
+  // share sheet. The permanent login code is never shared.
+  const inviteParent = () => {
+    const code = currentStudentCode();
+    if (!code) {
+      Alert.alert('Almost there', 'Finish setting up your account first, then you can invite a grown-up.');
+      return;
+    }
+    void (async () => {
+      const invite = await createParentInviteCloud(code);
+      if (!invite) {
+        Alert.alert('Hmm, try again', 'Could not make an invite code right now. Check your connection and try again.');
+        return;
+      }
+      const nick = username.trim() || 'your child';
+      const msg = `Follow ${nick}'s BraveVoice practice! Open BraveVoice → Parent → Settings → Link child, and enter this code:\n\n${invite.code}\n\nIt works once and expires in 20 minutes.`;
+      Alert.alert(
+        'Parent invite code 👋',
+        `Give this to your grown-up:\n\n${invite.code}\n\nIt works once and expires in 20 minutes.`,
+        [
+          { text: 'Share', onPress: () => void Share.share({ message: msg }) },
+          { text: 'Done', style: 'cancel' },
+        ]
+      );
+    })();
+  };
+
   const nickname = username.trim() || 'Brave Hero';
   const myCode = currentStudentCode();
   const gamesPlayed = Object.values(gameStats).reduce((n, g) => n + g.plays, 0);
@@ -152,6 +179,14 @@ export default function ProfileScreen() {
             title={classCode ? 'Change class code' : 'Join a class code'}
             subtitle={classCode ? 'Connect to a different therapist' : "Add your therapist's code to connect"}
             onPress={joinClassCode}
+          />
+          <Row
+            icon="person"
+            color="purple"
+            title="Invite a parent"
+            subtitle="Send a grown-up a one-time code so they can follow your progress"
+            divider
+            onPress={inviteParent}
           />
         </Card>
       </Section>

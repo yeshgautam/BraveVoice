@@ -183,11 +183,30 @@ export async function listMyStudents(): Promise<CloudStudent[]> {
   return (data as Row[]).map(toStudent);
 }
 
-/** A parent links themselves to a child by the child's code. Returns the child + therapist name. */
-export async function linkParentByCode(code: string): Promise<{ name: string; therapistName: string | null } | null> {
-  const { data, error } = await supabase.rpc('link_parent', { p_code: code });
+/** Kid or therapist mints a one-time parent-invite code (expires ~20 min, single use).
+ *  The permanent sign-in code is never shared — only this ephemeral code is. */
+export async function createParentInviteCloud(
+  studentCode: string
+): Promise<{ code: string; expiresAt: string } | null> {
+  const { data, error } = await supabase.rpc('create_parent_invite', { p_student_code: studentCode });
   const rows = (data as Row[]) ?? [];
-  if (error || !rows.length) return null;
+  if (error || !rows.length) {
+    if (__DEV__ && error) console.warn('[cloud] create_parent_invite', error.message);
+    return null;
+  }
+  return { code: str(rows[0].code), expiresAt: str(rows[0].expires_at) };
+}
+
+/** A parent redeems a one-time invite code to link to their child. Returns child + therapist name. */
+export async function redeemParentInviteCloud(
+  code: string
+): Promise<{ name: string; therapistName: string | null } | null> {
+  const { data, error } = await supabase.rpc('redeem_parent_invite', { p_code: code });
+  const rows = (data as Row[]) ?? [];
+  if (error || !rows.length) {
+    if (__DEV__ && error) console.warn('[cloud] redeem_parent_invite', error.message);
+    return null;
+  }
   return { name: str(rows[0].name), therapistName: strOrNull(rows[0].therapist_name) };
 }
 

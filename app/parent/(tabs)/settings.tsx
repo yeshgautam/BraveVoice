@@ -12,7 +12,7 @@ import { useOnboarding } from '@/contexts/onboarding-context';
 import { useMyStudents } from '@/hooks/use-my-students';
 import { openEmail } from '@/lib/actions';
 import { getSession, signOut } from '@/lib/accounts/session';
-import { cloudDeleteMyAccount, linkParentByCode, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
+import { cloudDeleteMyAccount, redeemParentInviteCloud, updateMyDisplayName, updateMyPassword } from '@/lib/accounts/cloud';
 
 const PRIVACY_URL = 'https://bravevoice.app/privacy';
 const TERMS_URL = 'https://bravevoice.app/terms';
@@ -43,18 +43,18 @@ export default function ParentSettingsScreen() {
 
   const linkChild = () =>
     Alert.prompt(
-      "Enter your child's code",
-      "Your child's sign-in code — from their therapist (e.g. T01YG22), or their own code (e.g. K2F2…).",
+      'Enter your invite code',
+      'Ask your child (or their therapist) to tap “Invite a parent” in the app — they’ll send you a 6-character code. It works once and expires after 20 minutes.',
       (v) => {
         const code = (v || '').trim().toUpperCase();
         if (!code) return;
         void (async () => {
-          const res = await linkParentByCode(code);
+          const res = await redeemParentInviteCloud(code);
           if (res) {
             await reload();
             Alert.alert('Linked! 🎉', `Connected to ${res.name}${res.therapistName ? ` · ${res.therapistName}` : ''}.`);
           } else {
-            Alert.alert('Not found', 'That code isn’t recognized — check it with your child’s therapist.');
+            Alert.alert('That code didn’t work', 'Invite codes expire after 20 minutes and can only be used once. Ask for a fresh code and try again.');
           }
         })();
       },

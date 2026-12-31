@@ -3,13 +3,13 @@
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Avatar, BigButton, BRAND, GREEN, Label, ProgressBar } from '@/components/app/grownup';
 import { Card, Icon, Screen, Segmented, T } from '@/components/app/ui';
 import { useAppTheme } from '@/constants/app-theme';
-import { CloudSession, CloudStudent, getStudentByIdCloud, studentSessionsCloud } from '@/lib/accounts/cloud';
+import { CloudSession, CloudStudent, createParentInviteCloud, getStudentByIdCloud, studentSessionsCloud } from '@/lib/accounts/cloud';
 
 type DetailTab = 'overview' | 'progress' | 'history';
 
@@ -99,6 +99,29 @@ export default function StudentDetailScreen() {
       </Screen>
     );
   }
+
+  // Mint a one-time parent-invite code for this student and open the share sheet, so a parent can
+  // link without ever being handed the child's permanent sign-in code.
+  const inviteParent = () => {
+    if (!student) return;
+    void (async () => {
+      const invite = await createParentInviteCloud(student.studentCode);
+      if (!invite) {
+        Alert.alert('Could not create code', 'Something went wrong. Please try again.');
+        return;
+      }
+      const who = student.name || 'this student';
+      const msg = `Follow ${who}'s BraveVoice progress. Open BraveVoice → Parent → Settings → Link child, and enter this code:\n\n${invite.code}\n\nIt works once and expires in 20 minutes.`;
+      Alert.alert(
+        'Parent invite code',
+        `Share this with the parent:\n\n${invite.code}\n\nIt works once and expires in 20 minutes.`,
+        [
+          { text: 'Share', onPress: () => void Share.share({ message: msg }) },
+          { text: 'Done', style: 'cancel' },
+        ]
+      );
+    })();
+  };
 
   const Empty = ({ text }: { text: string }) => (
     <Card padded style={styles.empty}>
@@ -203,6 +226,7 @@ export default function StudentDetailScreen() {
                 )
               }
             />
+            <BigButton label="Invite Parent" icon="person" variant="outline" onPress={inviteParent} />
           </View>
         </Animated.View>
       ) : tab === 'progress' ? (

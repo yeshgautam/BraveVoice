@@ -54,8 +54,8 @@ export default function ParentHomeScreen() {
             No child linked yet
           </T>
           <T size={15} color={t.subtext} style={{ textAlign: 'center' }}>
-            Open Settings and enter your child&apos;s code — the one from their therapist, or the code your
-            child signs in with — to connect.
+            Ask your child (or their therapist) to tap &ldquo;Invite a parent&rdquo; in the app. They&apos;ll
+            send you a 6-character code — open Settings and enter it to connect.
           </T>
           <View style={{ marginTop: 8 }}>
             <BigButton label="Go to Settings" icon="gear" onPress={() => router.push('/parent/settings')} />
