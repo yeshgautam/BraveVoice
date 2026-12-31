@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -43,35 +43,41 @@ const DECOR: { land: Decor[]; port: Decor[] } = {
 const ROLES: {
   value: OnboardingRole;
   title: string;
-  subtitle: string;
+  subLogin: string;
+  subSignup: string;
   chip: string;
   icon: (size: number) => ReactNode;
 }[] = [
   {
     value: 'therapist',
     title: "I'm a Therapist",
-    subtitle: 'Sign in to my dashboard',
+    subLogin: 'Sign in to my dashboard',
+    subSignup: 'Set up my students',
     chip: BV.chipGreen,
     icon: (size) => <HandHeartIcon size={size} color={BV.successDark} />,
   },
   {
     value: 'parent',
     title: "I'm a Parent",
-    subtitle: "See my child's progress",
+    subLogin: "See my child's progress",
+    subSignup: 'Set up for my child',
     chip: BV.chipGold,
     icon: (size) => <UsersIcon size={size} color={BV.goldInk} />,
   },
   {
     value: 'child',
     title: "I'm a Kid",
-    subtitle: 'Jump in with my code',
+    subLogin: 'Jump in with my code',
+    subSignup: 'Make my own code',
     chip: BV.chipBlue,
     icon: (size) => <SmileIcon size={size} color={BV.primary} />,
   },
 ];
 
-// "Who's logging in?" — the real role-select screen for Log In (replaces the old popup).
-// Grown-ups go to the username/password login; kids go to the code-entry screen.
+// The real role-select screen (replaces the old popup). Shared by Log In and Sign Up via ?mode=:
+//   login  — grown-ups go to username/password sign-in; a kid goes to the code-entry screen.
+//   signup — grown-ups go to account creation; a kid goes into the self-serve flow that mints
+//            their own login code (no therapist needed).
 export default function WhoAreYouScreen() {
   return (
     <OnboardingCanvas step="who-are-you" decor={DECOR}>
@@ -86,14 +92,19 @@ function WhoBody() {
   const box = useBox();
   const { jaw } = useFinLine('who');
   const { role, setRole } = useOnboarding();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const signup = mode === 'signup';
+  const headline = signup ? "Who's signing up?" : "Who's logging in?";
 
   const next = () => {
     if (role === 'child') {
-      router.push('/onboarding/kid-login');
+      // New kid with no therapist: run the short setup that mints their own code.
+      // Returning kid: enter the code they already have.
+      router.push(signup ? '/onboarding/name-age' : '/onboarding/kid-login');
       return;
     }
-    // Therapist / Parent both sign in with a username + password.
-    router.push('/onboarding/login');
+    // Therapist / Parent: create an account, or sign in to an existing one.
+    router.push(signup ? '/onboarding/signup' : '/onboarding/login');
   };
 
   const chip = (cx: number, cy: number, bg: string, icon: ReactNode) => (
@@ -112,7 +123,7 @@ function WhoBody() {
       <>
         <Disc cx={308} cy={438} r={220} />
         <FinArt pose="idle" cx={308} bottom={592} width={271} jaw={jaw} />
-        <Bubble x={540} y={293} w={905} h={199} text="Who's logging in?" />
+        <Bubble x={540} y={293} w={905} h={199} text={headline} />
         {ROLES.map((r, i) => (
           <SelectCard
             spin
@@ -122,7 +133,7 @@ function WhoBody() {
             w={525}
             h={438}
             radius={60}
-            label={`${r.title}. ${r.subtitle}`}
+            label={`${r.title}. ${(signup ? r.subSignup : r.subLogin)}`}
             selected={role === r.value}
             onPress={() => setRole(r.value)}
             check={{ dx: -50, dy: 46 }}>
@@ -134,7 +145,7 @@ function WhoBody() {
             </View>
             <View style={box(0, 290, 525, 50)}>
               <DText size={31} color={BV.subtext} align="center">
-                {r.subtitle}
+                {(signup ? r.subSignup : r.subLogin)}
               </DText>
             </View>
           </SelectCard>
@@ -143,7 +154,7 @@ function WhoBody() {
           label="Continue"
           isValid={!!role}
           onValidPress={next}
-          hint="Tap who's logging in!"
+          hint={signup ? "Tap who's signing up!" : "Tap who's logging in!"}
           x={685}
           y={1260}
           w={630}
@@ -159,7 +170,7 @@ function WhoBody() {
     <>
       <Disc cx={315} cy={425} r={212} />
       <FinArt pose="idle" cx={315} bottom={572} width={266} jaw={jaw} />
-      <Bubble x={540} y={293} w={845} h={262} text={"Who's\nlogging in?"} />
+      <Bubble x={540} y={293} w={845} h={262} text={headline} />
       {ROLES.map((r, i) => (
         <SelectCard
           spin
@@ -169,7 +180,7 @@ function WhoBody() {
           w={1170}
           h={240}
           radius={60}
-          label={`${r.title}. ${r.subtitle}`}
+          label={`${r.title}. ${(signup ? r.subSignup : r.subLogin)}`}
           selected={role === r.value}
           onPress={() => setRole(r.value)}
           check={{ dx: -60, dy: 45 }}>
@@ -181,7 +192,7 @@ function WhoBody() {
           </View>
           <View style={box(230, 115, 900, 50)}>
             <DText size={31} color={BV.subtext}>
-              {r.subtitle}
+              {(signup ? r.subSignup : r.subLogin)}
             </DText>
           </View>
         </SelectCard>
@@ -190,7 +201,7 @@ function WhoBody() {
         label="Continue"
         isValid={!!role}
         onValidPress={next}
-        hint="Tap who's logging in!"
+        hint={signup ? "Tap who's signing up!" : "Tap who's logging in!"}
         x={435}
         y={1655}
         w={628}

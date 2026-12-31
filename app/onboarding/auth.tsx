@@ -31,10 +31,10 @@ function AuthChooserBody() {
   const box = useBox();
   const { jaw } = useFinLine('auth');
 
-  // "Log In" opens a real role-select screen (Therapist / Parent / Kid) — no popups.
-  const logIn = () => router.push('/onboarding/who-are-you');
-  // "Sign Up" goes straight into account creation (the role is a toggle on that screen).
-  const signUp = () => router.push('/onboarding/signup');
+  // Both open the same real role-select screen (Therapist / Parent / Kid) — no popups. The mode
+  // decides where each role goes next (sign in vs. create account / make a kid code).
+  const logIn = () => router.push('/onboarding/who-are-you?mode=login');
+  const signUp = () => router.push('/onboarding/who-are-you?mode=signup');
   const code = () => router.push('/onboarding/class-code');
 
   if (landscape) {
