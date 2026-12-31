@@ -21,8 +21,6 @@ import { useFinLine } from '@/components/onboarding/fin-voice';
 import { RunawayButton } from '@/components/onboarding/onboarding-animations';
 import { BV } from '@/constants/onboarding-theme';
 import { OnboardingRole, useOnboarding } from '@/contexts/onboarding-context';
-import { cloudSignUp } from '@/lib/accounts/cloud';
-import { signInCloudProfile } from '@/lib/accounts/session';
 
 const DECOR: { land: Decor[]; port: Decor[] } = {
   land: [
@@ -50,30 +48,30 @@ const ROLES: {
   icon: (size: number) => ReactNode;
 }[] = [
   {
-    value: 'child',
-    title: "I'm a Child",
-    subtitle: "Let's play some games!",
-    chip: BV.chipBlue,
-    icon: (size) => <SmileIcon size={size} color={BV.primary} />,
+    value: 'therapist',
+    title: "I'm a Therapist",
+    subtitle: 'Sign in to my dashboard',
+    chip: BV.chipGreen,
+    icon: (size) => <HandHeartIcon size={size} color={BV.successDark} />,
   },
   {
     value: 'parent',
     title: "I'm a Parent",
-    subtitle: 'Set up for my child',
+    subtitle: "See my child's progress",
     chip: BV.chipGold,
     icon: (size) => <UsersIcon size={size} color={BV.goldInk} />,
   },
   {
-    value: 'therapist',
-    title: "I'm a Therapist",
-    subtitle: 'Connect my students',
-    chip: BV.chipGreen,
-    icon: (size) => <HandHeartIcon size={size} color={BV.successDark} />,
+    value: 'child',
+    title: "I'm a Kid",
+    subtitle: 'Jump in with my code',
+    chip: BV.chipBlue,
+    icon: (size) => <SmileIcon size={size} color={BV.primary} />,
   },
 ];
 
-// Step 2 — role. Children continue through the flow; parents and therapists go to their apps
-// Welcome (their dashboards aren't part of this onboarding-only build).
+// "Who's logging in?" — the real role-select screen for Log In (replaces the old popup).
+// Grown-ups go to the username/password login; kids go to the code-entry screen.
 export default function WhoAreYouScreen() {
   return (
     <OnboardingCanvas step="who-are-you" decor={DECOR}>
@@ -87,26 +85,15 @@ function WhoBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('who');
-  const { role, setRole, authSession } = useOnboarding();
+  const { role, setRole } = useOnboarding();
 
-  const next = async () => {
+  const next = () => {
     if (role === 'child') {
-      router.push('/onboarding/name-age');
+      router.push('/onboarding/kid-login');
       return;
     }
-    // Parent/therapist: create the real cloud account from the pending sign-up, then sign in.
-    const grownRole = role === 'parent' ? 'parent' : 'therapist';
-    if (authSession?.kind === 'signup' && authSession.password) {
-      try {
-        const profile = await cloudSignUp(grownRole, authSession.username, authSession.password, authSession.username);
-        signInCloudProfile(profile);
-      } catch {
-        // Username taken between screens (or offline) — send them to log in instead.
-        router.replace('/onboarding/login');
-        return;
-      }
-    }
-    router.replace(grownRole === 'parent' ? '/parent' : '/therapist');
+    // Therapist / Parent both sign in with a username + password.
+    router.push('/onboarding/login');
   };
 
   const chip = (cx: number, cy: number, bg: string, icon: ReactNode) => (
@@ -125,7 +112,7 @@ function WhoBody() {
       <>
         <Disc cx={308} cy={438} r={220} />
         <FinArt pose="idle" cx={308} bottom={592} width={271} jaw={jaw} />
-        <Bubble x={540} y={293} w={905} h={199} text="Who's using BraveVoice today?" />
+        <Bubble x={540} y={293} w={905} h={199} text="Who's logging in?" />
         {ROLES.map((r, i) => (
           <SelectCard
             spin
@@ -156,7 +143,7 @@ function WhoBody() {
           label="Continue"
           isValid={!!role}
           onValidPress={next}
-          hint="Tap who's using BraveVoice!"
+          hint="Tap who's logging in!"
           x={685}
           y={1260}
           w={630}
@@ -172,7 +159,7 @@ function WhoBody() {
     <>
       <Disc cx={315} cy={425} r={212} />
       <FinArt pose="idle" cx={315} bottom={572} width={266} jaw={jaw} />
-      <Bubble x={540} y={293} w={845} h={262} text={"Who's using BraveVoice\ntoday?"} />
+      <Bubble x={540} y={293} w={845} h={262} text={"Who's\nlogging in?"} />
       {ROLES.map((r, i) => (
         <SelectCard
           spin
@@ -203,7 +190,7 @@ function WhoBody() {
         label="Continue"
         isValid={!!role}
         onValidPress={next}
-        hint="Tap who's using BraveVoice!"
+        hint="Tap who's logging in!"
         x={435}
         y={1655}
         w={628}

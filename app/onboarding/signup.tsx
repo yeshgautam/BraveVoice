@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import {
   BackArrow,
@@ -37,7 +37,8 @@ function SignupBody() {
   const { landscape, s } = useCanvas();
   const box = useBox();
   const { jaw } = useFinLine('signup');
-  const { role, setAuthSession } = useOnboarding();
+  const { setAuthSession } = useOnboarding();
+  const [signupRole, setSignupRole] = useState<'parent' | 'therapist'>('parent');
   const passwordRef = useRef<TextInput>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -70,9 +71,9 @@ function SignupBody() {
     return true;
   };
 
-  // Create the grown-up account now (the role was chosen on the previous "Who are you?" step).
+  // Create the grown-up account now, using the role picked on the toggle above.
   const createAccount = async () => {
-    const grownRole = role === 'parent' ? 'parent' : 'therapist';
+    const grownRole = signupRole;
     try {
       const profile = await cloudSignUp(grownRole, username.trim(), password, username.trim());
       signInCloudProfile(profile);
@@ -148,10 +149,32 @@ function SignupBody() {
         onSubmitEditing={() => submit()}
         error={submitted && !!errors.password}
       />
-      <View style={[box(L.col.x, L.note, L.col.w, 95), styles.note, { borderRadius: 45 * s }]}>
-        <DText size={31} color={BV.noteInk} align="center">
-          For parents & therapists — kids never need an account
-        </DText>
+      <View
+        style={[
+          box(L.col.x, L.note, L.col.w, 95),
+          { flexDirection: 'row', backgroundColor: BV.noteFill, borderRadius: 48 * s, padding: 7 * s },
+        ]}>
+        {(['parent', 'therapist'] as const).map((r) => {
+          const on = signupRole === r;
+          return (
+            <Pressable
+              key={r}
+              onPress={() => setSignupRole(r)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 42 * s,
+                backgroundColor: on ? BV.primary : 'transparent',
+              }}>
+              <DText size={34} font={on ? 'semibold' : 'body'} color={on ? '#ffffff' : BV.body} align="center">
+                {r === 'parent' ? "I'm a Parent" : "I'm a Therapist"}
+              </DText>
+            </Pressable>
+          );
+        })}
       </View>
       {message ? (
         <View style={box(L.col.x, L.error - 25, L.col.w, 50)}>
@@ -170,11 +193,3 @@ function SignupBody() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  note: {
-    backgroundColor: BV.noteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
