@@ -76,7 +76,7 @@ begin
 
   loop
     v_code := public._gen_invite_code();
-    exit when not exists (select 1 from public.parent_invites where code = v_code);
+    exit when not exists (select 1 from public.parent_invites pi where pi.code = v_code);
   end loop;
 
   insert into public.parent_invites (code, student_id, expires_at)
